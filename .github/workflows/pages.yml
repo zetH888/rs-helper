@@ -1,0 +1,61 @@
+name: Publikuj profil Vicky_y
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pobierz repozytorium
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Odśwież dane z Jagex
+        id: refresh
+        shell: pwsh
+        run: ./Update-VickyY.ps1
+        continue-on-error: ${{ github.event_name == 'push' }}
+      - name: Przygotuj witrynę
+        shell: bash
+        env:
+          REFRESH_OUTCOME: ${{ steps.refresh.outcome }}
+          PUBLISHED_SNAPSHOT: https://zeth888.github.io/rs-helper/vicky_y.json
+        run: |
+          mkdir -p dist
+          cp site/index.html site/style.css site/app.js dist/
+          if [ "$REFRESH_OUTCOME" = failure ]; then
+            # Retain the last published data on a code push if Jagex is unavailable.
+            if curl --fail --silent --show-error --max-time 20 "$PUBLISHED_SNAPSHOT" --output dist/vicky_y.json; then
+              echo "::warning::Jagex is unavailable. Reusing the last published snapshot."
+            else
+              echo "::warning::No published snapshot was reachable. Using the snapshot included in the repository."
+              cp vicky_y.json dist/vicky_y.json
+            fi
+          else
+            cp vicky_y.json dist/vicky_y.json
+          fi
+      - name: Zapisz pliki dla Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Opublikuj w GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

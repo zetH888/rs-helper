@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Profil postaci Vicky_y w RuneScape 3. Umiejętności, questy i dziennik przygód z danych Jagex.">
+  <title>Vicky_y | RS Helper</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Przejdź do treści</a>
+  <header class="top"><div class="frame top-inner">
+    <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">V</span> RS Helper</a>
+    <nav aria-label="Sekcje profilu">
+      <a href="#skills">Umiejętności</a>
+      <a href="#quests">Questy</a>
+      <a href="#activity">Dziennik</a>
+    </nav>
+  </div></header>
+  <main class="frame" id="main">
+    <section class="hero" aria-labelledby="player">
+      <div>
+        <p class="eyebrow">RuneScape 3</p>
+        <h1 id="player">Vicky_y</h1>
+        <p class="stamp" id="snapshot">Wczytywanie danych z Jagex…</p>
+      </div>
+      <dl class="stats" aria-label="Statystyki postaci">
+        <div><dt>Poziom całkowity</dt><dd id="total-level">—</dd></div>
+        <div><dt>Łączne XP</dt><dd id="total-xp">—</dd></div>
+        <div><dt>Punkty questowe</dt><dd><span id="quest-points">—</span><small id="quest-max"></small></dd></div>
+        <div><dt>Ukończone questy i podquesty*</dt><dd id="completed">—</dd></div>
+      </dl>
+    </section>
+    <p id="load-error" class="notice" role="status" hidden></p>
+    <div class="overview">
+      <section class="panel" id="skills" aria-labelledby="skills-title">
+        <div class="section-head">
+          <div><p class="eyebrow">Umiejętności</p><h2 id="skills-title">Najwięcej XP</h2></div>
+          <span class="aside" id="skill-count"></span>
+        </div>
+        <div id="skill-chart" class="skill-chart"></div>
+        <details>
+          <summary>Pełna lista umiejętności</summary>
+          <div class="table-scroll"><table>
+            <thead><tr><th scope="col">Umiejętność</th><th scope="col">Poziom</th><th scope="col">XP</th></tr></thead>
+            <tbody id="skill-list"></tbody>
+          </table></div>
+        </details>
+      </section>
+      <section class="panel" id="activity" aria-labelledby="activity-title">
+        <div class="section-head">
+          <div><p class="eyebrow">Dziennik przygód</p><h2 id="activity-title">Ostatnie zdarzenia</h2></div>
+          <span class="aside" id="event-count"></span>
+        </div>
+        <ol id="recent-events" class="timeline"></ol>
+        <details id="more-events" hidden>
+          <summary>Pozostałe wpisy</summary>
+          <ol id="past-events" class="timeline" start="7"></ol>
+        </details>
+      </section>
+    </div>
+    <section class="panel quest-panel" id="quests" aria-labelledby="quest-title">
+      <div class="section-head">
+        <div><p class="eyebrow">Questy</p><h2 id="quest-title">Dziennik questów</h2></div>
+        <span class="aside" id="quest-count"></span>
+      </div>
+      <div class="quest-strip" id="quest-strip"></div>
+      <form id="quest-filters" class="filters" role="search" aria-label="Filtry questów">
+        <label class="query">Nazwa questa <input type="search" id="quest-search" placeholder="np. Plague’s End" autocomplete="off"></label>
+        <label>Status <select id="quest-status">
+          <option value="all">Wszystkie</option><option value="COMPLETED">Ukończone</option>
+          <option value="STARTED">Rozpoczęte</option><option value="NOT_STARTED">Nierozpoczęte</option>
+        </select></label>
+        <label class="check"><input type="checkbox" id="quest-eligible"> Tylko gotowe do rozpoczęcia</label>
+      </form>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Wyniki filtrowania questów">
+        <table><thead><tr><th scope="col">Nazwa</th><th scope="col">Status</th>
+          <th scope="col">Wymagania</th><th scope="col">QP</th><th scope="col">Dostęp</th></tr></thead>
+          <tbody id="quest-list"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span id="result-count" role="status"></span>
+        <div><button type="button" id="previous" disabled>Wstecz</button>
+        <button type="button" id="next" disabled>Dalej</button></div>
+      </div>
+      <p class="footnote">* Dane obejmują także miniquesty. Punkty questowe pochodzą z łącznego wyniku podanego przez Jagex.</p>
+    </section>
+  </main>
+  <footer class="frame footer">
+    <span>RS Helper · profil Vicky_y</span>
+    <a href="https://developer.runescape.com/platform/modules/adventurers-log/index.html">Źródło danych: Jagex Adventurer’s Log</a>
+  </footer>
+</body>
+</html>
