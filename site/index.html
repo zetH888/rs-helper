@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Statystyki, historia XP, questy i dziennik przygód postaci RuneScape 3.">
+  <meta name="rs-helper-api" content="">
   <title>RS Helper | Tracker RuneScape 3</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" defer></script>
@@ -11,8 +12,8 @@
 <body>
   <a class="skip" href="#main">Przejdź do treści</a>
   <header class="top"><div class="frame top-inner">
-    <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">RS</span> RS Helper</a>
-    <nav aria-label="Sekcje profilu">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">RS</span> RS Helper</a>
+    <nav id="profile-nav" aria-label="Sekcje profilu" hidden>
       <a href="#skills">Umiejętności</a>
       <a href="#history">Historia XP</a>
       <a href="#quests">Questy</a>
@@ -20,6 +21,21 @@
     </nav>
   </div></header>
   <main class="frame" id="main">
+    <section class="hero lookup" aria-labelledby="lookup-title">
+      <p class="eyebrow">RuneScape 3</p>
+      <h1 id="lookup-title">Znajdź gracza</h1>
+      <form class="player-search" id="player-search" role="search">
+        <label for="player-name">Nick postaci</label>
+        <div>
+          <input type="search" name="nick" id="player-name" placeholder="np. Zezima" maxlength="12" required autocomplete="off" spellcheck="false" aria-describedby="lookup-source">
+          <button type="submit" id="lookup-submit">Sprawdź w HiScores</button>
+        </div>
+        <p id="lookup-source">Wynik otworzy się w oficjalnym rankingu RuneScape.</p>
+        <p id="search-status" role="status"></p>
+      </form>
+      <a class="demo-link" href="?demo=1#profile">Zobacz przykładowy profil Vicky_y</a>
+    </section>
+    <div id="profile" hidden>
     <section class="hero" aria-labelledby="player">
       <div>
         <p class="eyebrow">RuneScape 3 / Profil gracza</p>
@@ -43,7 +59,7 @@
       </div>
       <p class="history-summary" id="history-summary">Wczytywanie odczytu…</p>
       <canvas id="history-chart" role="img" hidden></canvas>
-      <p class="footnote">Odczyty z tego profilu są zapisywane w przeglądarce podczas wizyt.</p>
+      <p class="footnote" id="history-source">Odczyty z tego profilu są zapisywane w przeglądarce podczas wizyt.</p>
     </section>
     <div class="overview">
       <section class="panel" id="skills" aria-labelledby="skills-title">
@@ -99,6 +115,7 @@
       </div>
       <p class="footnote">* Dane obejmują także miniquesty. Punkty questowe pochodzą z łącznego wyniku podanego przez Jagex.</p>
     </section>
+    </div>
   </main>
   <footer class="frame footer">
     <span>RS Helper · RuneScape 3</span>

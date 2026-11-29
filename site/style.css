@@ -152,6 +152,25 @@ body {
 .easter-egg { margin-right: 6px; }
 .fortune { color: #b3f5ea; font-size: .85rem; }
 .track span { background: linear-gradient(90deg, #2892ad, #61efd2); }
+.player-search { margin-top: 26px; }
+.player-search label { display: block; margin-bottom: 6px; color: var(--muted); }
+.player-search > div { display: flex; gap: 8px; }
+.player-search input { width: min(100%, 320px); min-width: 0; }
+.player-search button { flex: none; background: #183848; border-color: #427991; }
+.lookup { margin-bottom: 32px; }
+.lookup h1 { max-width: 14ch; }
+.lookup .player-search { max-width: 620px; }
+.lookup .player-search input { flex: 1; width: auto; min-height: 52px; border-radius: 9px; }
+.lookup .player-search button { border-radius: 9px; background: #61efd2; color: #091b23; font-weight: 700; }
+#lookup-source, #search-status { margin: 8px 0 0; font-size: .875rem; color: var(--muted); }
+#search-status:empty { display: none; }
+.demo-link { display: inline-block; margin-top: 22px; }
+@media (max-width: 460px) {
+  .lookup .player-search > div { flex-direction: column; }
+  .lookup .player-search input { width: 100%; }
+}
+#search-status { margin: 6px 0 0; color: var(--muted); }
+#search-status:empty { display: none; }
 @media (max-width: 460px) {
   .hero { padding: 20px; border-radius: 16px; }
   .history-panel .section-head { flex-wrap: wrap; }

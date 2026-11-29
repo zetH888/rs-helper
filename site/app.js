@@ -80,8 +80,10 @@ try {
   history = [];
 }
 
-function recordHistory(at, skills) {
-  if (!history.some(point => point.at === at)) {
+function recordHistory(at, skills, shared) {
+  if (shared) {
+    history = shared;
+  } else if (!history.some(point => point.at === at)) {
     history.push({
       at,
       total: skills.reduce((sum, skill) => sum + skill.xp, 0),
@@ -96,6 +98,9 @@ function recordHistory(at, skills) {
     }
   }
   const select = get('history-skill');
+  get('history-source').textContent = shared
+    ? 'Wspólne odczyty Jagex zapisywane od rozpoczęcia śledzenia.'
+    : 'Odczyty z tego profilu są zapisywane w przeglądarce podczas wizyt.';
   const selected = select.value;
   const names = skills.map(skill => skill.name).sort(alphabet.compare);
   select.replaceChildren(new Option('Łączne XP', ''), ...names.map(name => new Option(name, name)));
@@ -260,8 +265,10 @@ function display(snapshot) {
   const skills = Object.entries(playerData.skills).map(([key, skill]) => ({
     name: skillName(key), level: skill.level, xp: skill.fine_xp / 10,
   })).sort((a, b) => b.xp - a.xp || alphabet.compare(a.name, b.name));
-  quests = Object.values(playerData.quests).sort((a, b) => alphabet.compare(a.title, b.title));
-  const events = [...playerEvents.events].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  quests = Object.values(playerData.quests ?? {}).sort((a, b) => alphabet.compare(a.title, b.title));
+  const events = [...(playerEvents.events ?? [])].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  get('quests').hidden = !playerData.quests;
+  get('activity').hidden = !Array.isArray(playerEvents.events);
   get('player').textContent = playerData.name;
   const time = element('time', date.format(new Date(snapshot.updatedAtUtc)));
   time.dateTime = snapshot.updatedAtUtc;
@@ -271,21 +278,24 @@ function display(snapshot) {
   const totalXP = skills.reduce((sum, skill) => sum + skill.xp, 0);
   get('total-xp').textContent = formatXP(totalXP);
   get('total-xp').title = number.format(Math.floor(totalXP));
-  get('quest-points').textContent = number.format(playerData.qp);
-  get('quest-max').textContent = ` / ${number.format(playerData.qp_max)}`;
+  get('quest-points').textContent = Number.isFinite(playerData.qp) ? number.format(playerData.qp) : '—';
+  get('quest-max').textContent = Number.isFinite(playerData.qp_max) ? ` / ${number.format(playerData.qp_max)}` : '';
   renderSkills(skills);
-  recordHistory(snapshot.updatedAtUtc, skills);
+  recordHistory(snapshot.updatedAtUtc, skills, snapshot.history);
   renderEvents(events);
-  renderQuestStats();
+  if (playerData.quests) renderQuestStats();
+  else get('completed').textContent = '—';
   renderQuestList();
 }
 
 async function refresh() {
+  if (activeName) return;
   const notice = get('load-error');
   try {
     const response = await fetch('./vicky_y.json', { cache: 'no-cache' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const snapshot = await response.json();
+    if (activeName) return;
     if (!snapshot.playerData?.skills || !snapshot.playerData?.quests ||
       !Array.isArray(snapshot.playerEvents?.events) || !Number.isFinite(Date.parse(snapshot.updatedAtUtc))) {
       throw new Error('Nieprawidłowy format danych');
@@ -296,11 +306,84 @@ async function refresh() {
     }
     notice.hidden = true;
   } catch {
+    if (activeName) return;
     notice.textContent = latestSnapshot
       ? 'Nie udało się odczytać nowego pliku. Nadal wyświetlam ostatni udany odczyt.'
       : 'Nie udało się wczytać danych postaci. Spróbuj odświeżyć stronę za chwilę.';
     if (!latestSnapshot) get('snapshot').textContent = 'Dane chwilowo niedostępne';
     notice.hidden = false;
+  }
+}
+
+const api = document.querySelector('meta[name="rs-helper-api"]').content.trim();
+const params = new URLSearchParams(location.search);
+const demo = params.get('demo') === '1';
+const isDemoName = name => /^vicky[ _-]y$/i.test(name);
+
+function showProfile() {
+  get('profile').hidden = false;
+  get('profile-nav').hidden = false;
+}
+
+function openLookup(name) {
+  if (!/^[a-z\d _-]{1,12}$/i.test(name)) {
+    get('search-status').textContent = 'Wpisz poprawny nick RuneScape, maksymalnie 12 znaków.';
+    return;
+  }
+  if (api) {
+    searchPlayer(name);
+  } else if (isDemoName(name)) {
+    location.assign('?demo=1#profile');
+  } else {
+    location.assign('https://rs.runescape.com/hiscores/player/' +
+      encodeURIComponent(name.replace(/_/g, ' ').replace(/ +/g, ' ')));
+  }
+}
+let activeName = '';
+let pendingSearch;
+
+async function searchPlayer(name, background = false) {
+  pendingSearch?.abort();
+  const request = new AbortController();
+  pendingSearch = request;
+  const status = get('search-status');
+  if (!background) status.textContent = 'Sprawdzam HiScores…';
+  try {
+    const url = new URL(api, location.href);
+    url.searchParams.set('nick', name);
+    const response = await fetch(url, { signal: request.signal });
+    if (response.status === 404) {
+      const body = await response.json();
+      if (body.error === 'no_xp') throw new Error('Ta postać nie ma jeszcze 1 XP w żadnej umiejętności.');
+      throw new Error('Nie znaleziono postaci w HiScores. Sprawdź pisownię nicku.');
+    }
+    if (response.status === 400) throw new Error('Wpisz poprawny nick RuneScape, maksymalnie 12 znaków.');
+    if (!response.ok) throw new Error('Dane Jagex są chwilowo niedostępne. Spróbuj ponownie.');
+    const snapshot = await response.json();
+    if (!snapshot.playerData?.skills || !Array.isArray(snapshot.history)) throw new Error();
+    if (request.signal.aborted) return;
+    if (activeName.toLowerCase() !== name.toLowerCase()) {
+      currentPage = 0;
+      get('quest-filters').reset();
+      get('history-skill').value = '';
+    }
+    activeName = name;
+    latestSnapshot = snapshot.updatedAtUtc;
+    display(snapshot);
+    showProfile();
+    get('load-error').hidden = true;
+    status.textContent = '';
+    const page = new URL(location.href);
+    page.searchParams.set('nick', name);
+    window.history.replaceState(null, '', page);
+  } catch (error) {
+    if (!request.signal.aborted && !background) {
+      status.textContent = error instanceof TypeError || !error.message
+        ? 'Wyszukiwarka jest chwilowo niedostępna. Spróbuj ponownie.'
+        : error.message;
+    }
+  } finally {
+    if (pendingSearch === request) pendingSearch = undefined;
   }
 }
 
@@ -330,5 +413,24 @@ get('fortune').addEventListener('click', () => {
   const message = get('fortune-text');
   message.textContent = message.textContent ? '' : 'Bank standing też się liczy. Tylko nie do XP.';
 });
-refresh();
-window.setInterval(refresh, 60_000);
+get('player-search').addEventListener('submit', event => {
+  event.preventDefault();
+  openLookup(get('player-name').value.trim());
+});
+if (api) {
+  get('lookup-submit').textContent = 'Sprawdź profil';
+  get('lookup-source').textContent = 'Wyszukaj gracza w publicznych danych RuneScape.';
+}
+const initialName = params.get('nick')?.trim();
+if (initialName && !demo) {
+  get('player-name').value = initialName;
+  openLookup(initialName);
+}
+if (demo) {
+  showProfile();
+  refresh();
+  window.setInterval(refresh, 60_000);
+}
+window.setInterval(() => {
+  if (activeName && !pendingSearch && !document.hidden) searchPlayer(activeName, true);
+}, 300_000);
