@@ -15,6 +15,22 @@ const eventTranslations = new Map([
   ['Completed a tetracompass.', 'Ukończono tetracompass.'],
 ]);
 const number = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
+const compactNumber = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
+
+function formatXP(value) {
+  const units = ['k', 'm', 'b', 't'];
+  let scaled = Math.floor(value);
+  let unit = -1;
+  while (Math.abs(scaled) >= 1000 && unit < units.length - 1) {
+    scaled /= 1000;
+    unit++;
+  }
+  if (Math.round(Math.abs(scaled) * 10) >= 10000 && unit < units.length - 1) {
+    scaled /= 1000;
+    unit++;
+  }
+  return compactNumber.format(scaled) + (units[unit] ?? '');
+}
 const date = new Intl.DateTimeFormat('pl-PL', {
   timeZone: 'Europe/Warsaw',
   dateStyle: 'medium',
@@ -39,6 +55,97 @@ function skillName(key) {
   return names[key] ?? key[0].toUpperCase() + key.slice(1);
 }
 
+function skillLabel(name) {
+  const label = element('span', undefined, 'skill-label');
+  const icon = element('img');
+  icon.src = 'https://runescape.wiki/Special:FilePath/' + encodeURIComponent(name + '.png');
+  icon.alt = '';
+  icon.width = 20;
+  icon.height = 20;
+  icon.loading = 'lazy';
+  icon.addEventListener('error', () => icon.remove(), { once: true });
+  label.append(icon, document.createTextNode(name));
+  return label;
+}
+
+const historyKey = 'rs-helper:vicky-y:xp-history';
+let history = [];
+
+try {
+  history = JSON.parse(localStorage.getItem(historyKey) ?? '[]');
+  if (!Array.isArray(history)) history = [];
+  history = history.filter(point => point && Number.isFinite(Date.parse(point.at)) &&
+    Number.isFinite(point.total) && point.skills && typeof point.skills === 'object');
+} catch {
+  history = [];
+}
+
+function recordHistory(at, skills) {
+  if (!history.some(point => point.at === at)) {
+    history.push({
+      at,
+      total: skills.reduce((sum, skill) => sum + skill.xp, 0),
+      skills: Object.fromEntries(skills.map(skill => [skill.name, skill.xp])),
+    });
+    history.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    history = history.slice(-180);
+    try {
+      localStorage.setItem(historyKey, JSON.stringify(history));
+    } catch {
+      // The chart can still use readings from this visit.
+    }
+  }
+  const select = get('history-skill');
+  const selected = select.value;
+  const names = skills.map(skill => skill.name).sort(alphabet.compare);
+  select.replaceChildren(new Option('Łączne XP', ''), ...names.map(name => new Option(name, name)));
+  if (names.includes(selected)) select.value = selected;
+  renderHistory();
+}
+
+function renderHistory() {
+  const skill = get('history-skill').value;
+  const points = history.map(point => ({
+    at: Date.parse(point.at), xp: skill ? point.skills[skill] : point.total,
+  })).filter(point => Number.isFinite(point.xp));
+  const canvas = get('history-chart');
+  const summary = get('history-summary');
+  canvas.hidden = points.length < 2;
+  if (canvas.hidden) {
+    summary.textContent = 'Wykres pojawi się po zapisaniu co najmniej dwóch odczytów.';
+    return;
+  }
+  const first = points[0];
+  const last = points.at(-1);
+  const gain = Math.floor(last.xp) - Math.floor(first.xp);
+  const signed = gain > 0 ? '+' + formatXP(gain) : formatXP(gain);
+  summary.textContent = `${signed} XP · ${date.format(first.at)} – ${date.format(last.at)} · ${points.length} odczytów`;
+  summary.title = `${number.format(gain)} XP`;
+  canvas.setAttribute('aria-label', `Wykres ${skill || 'łącznego XP'}. ${summary.textContent}`);
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width < 24 || height < 24) return;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(ratio, ratio);
+  const min = Math.min(...points.map(point => point.xp));
+  const range = Math.max(...points.map(point => point.xp)) - min;
+  ctx.beginPath();
+  points.forEach((point, index) => {
+    const x = 12 + (width - 24) * (point.at - first.at) / (last.at - first.at);
+    const y = range ? height - 12 - (height - 24) * (point.xp - min) / range : height / 2;
+    if (index === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = '#61efd2';
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
 function renderSkills(skills) {
   const strongest = skills.slice(0, 5);
   const scale = strongest[0]?.xp || 1;
@@ -46,8 +153,9 @@ function renderSkills(skills) {
   get('skill-chart').replaceChildren(...strongest.map(skill => {
     const item = element('div', undefined, 'skill');
     const meta = element('div', undefined, 'skill-meta');
-    meta.append(element('span', skill.name),
-      element('span', `Poz. ${skill.level} · ${number.format(skill.xp)} XP`, 'numbers'));
+    const amount = element('span', `Poz. ${skill.level} · ${formatXP(skill.xp)} XP`, 'numbers');
+    amount.title = `${number.format(Math.floor(skill.xp))} XP`;
+    meta.append(skillLabel(skill.name), amount);
     const track = element('div', undefined, 'track');
     track.setAttribute('aria-hidden', 'true');
     track.style.setProperty('--bar-width', `${skill.xp / scale * 100}%`);
@@ -57,8 +165,11 @@ function renderSkills(skills) {
   }));
   get('skill-list').replaceChildren(...skills.map(skill => {
     const row = element('tr');
-    row.append(element('td', skill.name), element('td', number.format(skill.level)),
-      element('td', number.format(skill.xp)));
+    const label = element('td');
+    label.append(skillLabel(skill.name));
+    const amount = element('td', formatXP(skill.xp));
+    amount.title = number.format(Math.floor(skill.xp));
+    row.append(label, element('td', number.format(skill.level)), amount);
     return row;
   }));
 }
@@ -157,10 +268,13 @@ function display(snapshot) {
   get('snapshot').replaceChildren(document.createTextNode('Odczyt Jagex · '), time,
     document.createTextNode(' (czas polski)'));
   get('total-level').textContent = number.format(skills.reduce((sum, skill) => sum + skill.level, 0));
-  get('total-xp').textContent = number.format(skills.reduce((sum, skill) => sum + skill.xp, 0));
+  const totalXP = skills.reduce((sum, skill) => sum + skill.xp, 0);
+  get('total-xp').textContent = formatXP(totalXP);
+  get('total-xp').title = number.format(Math.floor(totalXP));
   get('quest-points').textContent = number.format(playerData.qp);
   get('quest-max').textContent = ` / ${number.format(playerData.qp_max)}`;
   renderSkills(skills);
+  recordHistory(snapshot.updatedAtUtc, skills);
   renderEvents(events);
   renderQuestStats();
   renderQuestList();
@@ -210,5 +324,11 @@ for (const [id, direction] of [['previous', -1], ['next', 1]]) {
     if (button.disabled) get(direction < 0 ? 'next' : 'previous').focus();
   });
 }
+get('history-skill').addEventListener('change', renderHistory);
+window.addEventListener('resize', renderHistory);
+get('fortune').addEventListener('click', () => {
+  const message = get('fortune-text');
+  message.textContent = message.textContent ? '' : 'Bank standing też się liczy. Tylko nie do XP.';
+});
 refresh();
 window.setInterval(refresh, 60_000);

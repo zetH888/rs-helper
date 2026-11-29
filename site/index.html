@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Profil postaci Vicky_y w RuneScape 3. Umiejętności, questy i dziennik przygód z danych Jagex.">
-  <title>Vicky_y | RS Helper</title>
+  <meta name="description" content="Statystyki, historia XP, questy i dziennik przygód postaci RuneScape 3.">
+  <title>RS Helper | Tracker RuneScape 3</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Przejdź do treści</a>
   <header class="top"><div class="frame top-inner">
-    <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">V</span> RS Helper</a>
+    <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">RS</span> RS Helper</a>
     <nav aria-label="Sekcje profilu">
       <a href="#skills">Umiejętności</a>
+      <a href="#history">Historia XP</a>
       <a href="#quests">Questy</a>
       <a href="#activity">Dziennik</a>
     </nav>
@@ -21,9 +22,11 @@
   <main class="frame" id="main">
     <section class="hero" aria-labelledby="player">
       <div>
-        <p class="eyebrow">RuneScape 3</p>
+        <p class="eyebrow">RuneScape 3 / Profil gracza</p>
         <h1 id="player">Vicky_y</h1>
         <p class="stamp" id="snapshot">Wczytywanie danych z Jagex…</p>
+        <button class="easter-egg" type="button" id="fortune" aria-label="Porozmawiaj z Wise Old Manem">🎩</button>
+        <span class="fortune" id="fortune-text" role="status"></span>
       </div>
       <dl class="stats" aria-label="Statystyki postaci">
         <div><dt>Poziom całkowity</dt><dd id="total-level">—</dd></div>
@@ -33,6 +36,15 @@
       </dl>
     </section>
     <p id="load-error" class="notice" role="status" hidden></p>
+    <section class="panel history-panel" id="history" aria-labelledby="history-title">
+      <div class="section-head">
+        <h2 id="history-title">Historia XP</h2>
+        <label class="history-select">Umiejętność <select id="history-skill"><option value="">Łączne XP</option></select></label>
+      </div>
+      <p class="history-summary" id="history-summary">Wczytywanie odczytu…</p>
+      <canvas id="history-chart" role="img" hidden></canvas>
+      <p class="footnote">Odczyty z tego profilu są zapisywane w przeglądarce podczas wizyt.</p>
+    </section>
     <div class="overview">
       <section class="panel" id="skills" aria-labelledby="skills-title">
         <div class="section-head">
@@ -62,7 +74,7 @@
     </div>
     <section class="panel quest-panel" id="quests" aria-labelledby="quest-title">
       <div class="section-head">
-        <div><p class="eyebrow">Questy</p><h2 id="quest-title">Dziennik questów</h2></div>
+        <div><h2 id="quest-title"><span aria-hidden="true">📜</span> Dziennik questów</h2></div>
         <span class="aside" id="quest-count"></span>
       </div>
       <div class="quest-strip" id="quest-strip"></div>
@@ -89,7 +101,7 @@
     </section>
   </main>
   <footer class="frame footer">
-    <span>RS Helper · profil Vicky_y</span>
+    <span>RS Helper · RuneScape 3</span>
     <a href="https://developer.runescape.com/platform/modules/adventurers-log/index.html">Źródło danych: Jagex Adventurer’s Log</a>
   </footer>
 </body>
