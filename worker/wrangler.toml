@@ -1,0 +1,15 @@
+name = "rs-helper-worker"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[observability]
+enabled = false
+
+[[ratelimits]]
+name = "PLAYER_LIMIT"
+namespace_id = "20261206"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60

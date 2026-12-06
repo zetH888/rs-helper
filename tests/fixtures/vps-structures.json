@@ -1,0 +1,210 @@
+{
+  "demo": {
+    "label": "demo",
+    "shape": {
+      "playerData": {
+        "quests": "object",
+        "name": "string",
+        "qp_max": "number",
+        "qp": "number",
+        "skills": "object"
+      },
+      "playerEvents": {
+        "name": "string",
+        "events": "array"
+      }
+    },
+    "payload": {
+      "playerData": {
+        "name": "Vicky_y",
+        "skills": {
+          "Attack": {
+            "level": 90,
+            "fine_xp": 54364650
+          },
+          "Defence": {
+            "level": 90,
+            "fine_xp": 54365720
+          }
+        },
+        "quests": {
+          "1": {
+            "difficulty": 0,
+            "eligible": true,
+            "members": true,
+            "title": "Quest",
+            "qp": 2,
+            "status": "COMPLETED"
+          }
+        },
+        "qp": 259,
+        "qp_max": 477
+      },
+      "playerEvents": {
+        "events": [
+          {
+            "date": "2026-12-05T19:46:48Z",
+            "details": "Example",
+            "text": "Example",
+            "type": "rs_plog_npc_kill_count"
+          }
+        ],
+        "name": "Vicky_y"
+      },
+      "updatedAtUtc": "2026-12-06T16:01:26+00:00",
+      "history": [
+        {
+          "at": "2026-11-29T16:54:20+00:00",
+          "skills": {
+            "Attack": 5434691,
+            "Defence": 5434798
+          },
+          "total": 167410427
+        }
+      ]
+    },
+    "status": 200
+  },
+  "space": {
+    "label": "space",
+    "shape": {
+      "playerData": {
+        "quests": "object",
+        "name": "string",
+        "qp_max": "number",
+        "qp": "number",
+        "skills": "object"
+      },
+      "playerEvents": {
+        "name": "string",
+        "events": "array"
+      }
+    },
+    "payload": {
+      "playerData": {
+        "name": "Vicky_y",
+        "skills": {
+          "Attack": {
+            "level": 90,
+            "fine_xp": 54364650
+          },
+          "Defence": {
+            "level": 90,
+            "fine_xp": 54365720
+          }
+        },
+        "quests": {
+          "1": {
+            "difficulty": 0,
+            "eligible": true,
+            "members": true,
+            "title": "Quest",
+            "qp": 2,
+            "status": "COMPLETED"
+          }
+        },
+        "qp": 259,
+        "qp_max": 477
+      },
+      "playerEvents": {
+        "events": [
+          {
+            "date": "2026-12-05T19:46:48Z",
+            "details": "Example",
+            "text": "Example",
+            "type": "rs_plog_npc_kill_count"
+          }
+        ],
+        "name": "Vicky_y"
+      },
+      "updatedAtUtc": "2026-12-06T16:01:26+00:00",
+      "history": [
+        {
+          "at": "2026-11-29T16:54:20+00:00",
+          "skills": {
+            "Attack": 5434691,
+            "Defence": 5434798
+          },
+          "total": 167410427
+        }
+      ]
+    },
+    "status": 200
+  },
+  "public": {
+    "label": "public",
+    "shape": {
+      "playerData": {
+        "quests": "object",
+        "name": "string",
+        "qp_max": "number",
+        "qp": "number",
+        "skills": "object"
+      },
+      "playerEvents": {
+        "name": "string",
+        "events": "array"
+      }
+    },
+    "payload": {
+      "playerData": {
+        "name": "Player Two",
+        "skills": {
+          "Attack": {
+            "level": 120,
+            "fine_xp": 2000000000
+          },
+          "Defence": {
+            "level": 99,
+            "fine_xp": 2000000000
+          }
+        },
+        "quests": {
+          "1": {
+            "difficulty": 0,
+            "eligible": true,
+            "members": true,
+            "title": "Quest",
+            "qp": 2,
+            "status": "COMPLETED"
+          }
+        },
+        "qp": 472,
+        "qp_max": 477
+      },
+      "playerEvents": {
+        "events": [
+          {
+            "date": "2026-12-01T18:21:44Z",
+            "details": "Example",
+            "text": "Example",
+            "type": "rs_plog_dungeons_boss_kills"
+          }
+        ],
+        "name": "Player Two"
+      },
+      "updatedAtUtc": "2026-12-06T16:05:47+00:00",
+      "history": [
+        {
+          "at": "2026-12-06T15:37:53+00:00",
+          "skills": {
+            "Attack": 200000000,
+            "Defence": 200000000
+          },
+          "total": 3837375826
+        }
+      ]
+    },
+    "status": 200
+  },
+  "missing": {
+    "label": "missing",
+    "error": "player_not_found",
+    "status": 404
+  },
+  "invalid": {
+    "label": "invalid",
+    "error": "invalid_name",
+    "status": 400
+  }
+}

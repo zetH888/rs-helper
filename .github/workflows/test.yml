@@ -1,0 +1,73 @@
+name: Testy RS Helper
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    name: Worker i Wrangler
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Testy kontraktu Workera
+        run: node --test worker/test/worker.test.js
+      - name: Próba HTTP w lokalnym Wranglerze
+        working-directory: worker
+        shell: bash
+        run: |
+          npm exec --yes --package=wrangler@4.171.0 -- wrangler dev --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/rs-helper-wrangler.log" 2>&1 &
+          wrangler_pid=$!
+          trap 'kill "$wrangler_pid" 2>/dev/null || true' EXIT
+          endpoint="http://127.0.0.1:8787/api/player"
+          origin="https://zeth888.github.io"
+          for attempt in {1..60}; do
+            if curl -sS -o /dev/null --max-time 2 "$endpoint"; then break; fi
+            if ! kill -0 "$wrangler_pid" 2>/dev/null; then
+              cat "$RUNNER_TEMP/rs-helper-wrangler.log"
+              exit 1
+            fi
+            sleep 1
+          done
+          curl -fsS -X OPTIONS -H "Origin: $origin" -D "$RUNNER_TEMP/rs-helper-preflight" -o /dev/null "$endpoint"
+          grep -qi "^access-control-allow-origin: $origin" "$RUNNER_TEMP/rs-helper-preflight"
+          curl -sS "$endpoint" | jq -e '.error == "invalid_name"'
+          if [[ "$GITHUB_HEAD_REF" == "rs-helper/stage-1-worker" ]]; then
+            for jagex_path in \
+                'm=hiscore/index_lite.json?player=Vicky_y' \
+                'm=adventurers-log/api/v1/playerData/Vicky_y?includeQuests=true' \
+                'm=adventurers-log/api/v1/playerEvents/Vicky_y'; do
+              echo "Jagex: $jagex_path"
+              curl -sS --max-time 15 -H "Origin: $origin" -D - -o /dev/null "https://secure.runescape.com/$jagex_path" |
+                grep -iE '^(HTTP/|access-control-allow-origin:)'
+            done
+            curl -fsS --max-time 15 -H "Origin: $origin" "$endpoint?nick=Vicky_y" |
+              jq -e '(.playerData.skills | type == "object") and (.playerEvents | type == "object") and (.updatedAtUtc | type == "string") and (has("history") | not)'
+          fi
+
+  ui:
+    name: Porównanie w Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/compare_ui.py
+      - run: python -m unittest discover -s tests -p test_refresh_players.py
