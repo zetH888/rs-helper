@@ -7,12 +7,15 @@
   <meta name="rs-helper-api" content="https://vps-vickyyy.tail54f557.ts.net/api/player">
   <title>RS Helper | Tracker RuneScape 3</title>
   <link rel="stylesheet" href="./style.css">
+  <script src="./data.js" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./compare.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Przejdź do treści</a>
   <header class="top"><div class="frame top-inner">
     <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">RS</span> RS Helper</a>
+    <a class="compare-link" href="#compare">Compare 😈</a>
     <nav id="profile-nav" aria-label="Sekcje profilu" hidden>
       <a href="#skills">Umiejętności</a>
       <a href="#history">Historia XP</a>
@@ -21,7 +24,7 @@
     </nav>
   </div></header>
   <main class="frame" id="main">
-    <section class="hero lookup" aria-labelledby="lookup-title">
+    <section id="lookup" class="hero lookup" aria-labelledby="lookup-title">
       <p class="eyebrow">RuneScape 3</p>
       <h1 id="lookup-title">Znajdź gracza</h1>
       <form class="player-search" id="player-search" role="search">
@@ -35,12 +38,50 @@
       </form>
       <a class="demo-link" href="?demo=1#profile">Zobacz przykładowy profil Vicky_y</a>
     </section>
+    <div id="lookup-loading" class="skeleton" aria-hidden="true" hidden></div>
+    <section id="compare" hidden aria-labelledby="compare-title">
+      <header class="hero">
+        <a href="#lookup" class="back-link">← Wyszukiwarka</a>
+        <h1 id="compare-title" tabindex="-1">Compare 😈</h1>
+        <form id="compare-form">
+          <div class="compare-fields">
+            <label>Gracz 1<input type="search" id="nick-1" required maxlength="12" autocomplete="off" spellcheck="false"></label>
+            <label>Gracz 2<input type="search" id="nick-2" required maxlength="12" autocomplete="off" spellcheck="false"></label>
+            <label>Gracz 3 (opcjonalnie)<input type="search" id="nick-3" maxlength="12" autocomplete="off" spellcheck="false"></label>
+            <button type="submit">Porównaj</button>
+          </div>
+          <p id="compare-status" role="status"></p>
+        </form>
+      </header>
+      <div id="compare-results" hidden>
+        <div class="panel">
+          <div class="compare-options">
+            <label>Okres<select id="period"><option value="0">Teraz</option><option value="7">7 dni</option><option value="30">30 dni</option></select></label>
+            <label>Poziomy<select id="level-mode"><option value="actual">Rzeczywiste</option><option value="virtual">Wirtualne (virtual levels)</option></select></label>
+            <label>Gracz odniesienia<select id="reference"></select></label>
+          </div>
+          <p id="period-note" class="footnote" hidden>Odczyt bazowy pochodzi z dnia UTC sprzed 7 lub 30 dni. Daty poniżej są podane w czasie polskim. API zapisuje XP. Poziomy rzeczywiste i liczbę ukończeń przeglądarka zapamiętuje podczas wizyt.</p>
+          <div id="player-states"></div>
+          <h2>Podsumowanie</h2>
+          <div id="compare-summary"></div>
+        </div>
+        <section class="panel"><h2>Umiejętności</h2><div id="compare-skills"></div></section>
+        <section class="panel">
+          <div class="section-head"><h2>Questy</h2><label>Widok<select id="quest-view">
+            <option value="diff">Różnice</option><option value="todo">Wspólne do zrobienia</option><option value="all">Pełna lista</option>
+          </select></label></div>
+          <p class="footnote">Aktualne statusy z Jagex. Licznik obejmuje ukończone pozycje z tej listy, w tym miniquesty i podquesty.</p>
+          <div id="compare-quests"></div>
+        </section>
+      </div>
+    </section>
     <div id="profile" hidden>
     <section class="hero" aria-labelledby="player">
       <div>
         <p class="eyebrow">RuneScape 3 / Profil gracza</p>
         <h1 id="player">Vicky_y</h1>
         <p class="stamp" id="snapshot">Wczytywanie danych z Jagex…</p>
+        <button id="profile-compare" type="button">Porównaj z…</button>
         <button class="easter-egg" type="button" id="fortune" aria-label="Porozmawiaj z Wise Old Manem">🎩</button>
         <span class="fortune" id="fortune-text" role="status"></span>
       </div>

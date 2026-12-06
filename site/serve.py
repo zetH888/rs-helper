@@ -11,6 +11,9 @@ ROUTES = {
     "/": (SITE / "index.html", "text/html; charset=utf-8"),
     "/index.html": (SITE / "index.html", "text/html; charset=utf-8"),
     "/style.css": (SITE / "style.css", "text/css; charset=utf-8"),
+    "/data.js": (SITE / "data.js", "text/javascript; charset=utf-8"),
+    "/compare.js": (SITE / "compare.js", "text/javascript; charset=utf-8"),
+    "/skill-icons.png": (SITE / "skill-icons.png", "image/png"),
     "/app.js": (SITE / "app.js", "text/javascript; charset=utf-8"),
     "/vicky_y.json": (SITE.parent / "vicky_y.json", "application/json; charset=utf-8"),
 }

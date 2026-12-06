@@ -1,0 +1,234 @@
+"""Run: python tests/compare_ui.py (Python Playwright + Chromium)."""
+import asyncio
+import copy
+import json
+import os
+import shutil
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from playwright.async_api import async_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLE = json.loads((ROOT / "vicky_y.json").read_text())
+END = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)
+NAMES = ["North Knight", "Second Miner", "Third Knight"]
+
+
+def fixture(index):
+    snap = copy.deepcopy(SAMPLE)
+    data = snap["playerData"]
+    data["name"] = NAMES[index]
+    for key, level, xp in [
+        ("mining", [80, 90, 95][index], [1986068, 5346332, 8771558][index]),
+        ("invention", 120, [194927408, 194927409, 200000000][index]),
+        ("defence", 99, 200000000),
+    ]:
+        data["skills"][key] = {"level": level, "fine_xp": xp * 10}
+    data["quests"] = {}
+    for i, status in enumerate([
+        ["COMPLETED", "STARTED", "NOT_STARTED"],
+        ["COMPLETED", "COMPLETED", "NOT_STARTED"],
+        ["NOT_STARTED", "STARTED", "NOT_STARTED"],
+        ["COMPLETED", "COMPLETED", "COMPLETED"],
+    ]):
+        title = f"Quest {i}" if index != 2 or i != 0 else "Renamed quest"
+        data["quests"][str(100 + i)] = {"title": title, "status": status[index], "qp": 1}
+    snap["updatedAtUtc"] = END.isoformat()
+    snap["history"] = []
+    for days in [7, 30] if index < 2 else []:
+        skills = {k.title(): v["fine_xp"] / 10 for k, v in data["skills"].items()}
+        skills["Mining"] -= days
+        snap["history"].append({"at": (END - timedelta(days=days)).isoformat(),
+                                "skills": skills, "total": sum(skills.values())})
+    return snap
+
+
+class WebTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.server = await asyncio.create_subprocess_exec(
+            sys.executable, str(ROOT / "site/serve.py"), "--port", "0",
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        self.url = (await self.server.stdout.readline()).decode().strip()
+        self.pw = await async_playwright().start()
+        self.browser = await self.pw.chromium.launch(
+            executable_path=os.environ.get("CHROMIUM") or shutil.which("chromium"),
+            args=["--no-sandbox"])
+        self.page = await self.browser.new_page(viewport={"width": 1280, "height": 900})
+        self.errors = []
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.delays = {}
+        self.snapshots = {name: fixture(i) for i, name in enumerate(NAMES)}
+        self.calls = []
+        await self.page.route("**/api/player?*", self.api)
+        await self.page.goto(self.url)
+
+    async def asyncTearDown(self):
+        await self.browser.close()
+        await self.pw.stop()
+        self.server.terminate()
+        await self.server.wait()
+        self.assertEqual(self.errors, [])
+
+    async def api(self, route):
+        name = parse_qs(urlsplit(route.request.url).query)["nick"][0]
+        self.calls.append(name)
+        if name in self.delays:
+            await self.delays[name].wait()
+        if name == "Offline":
+            await route.abort()
+        elif name == "Private":
+            await route.fulfill(status=403, body="{}")
+        elif name not in self.snapshots:
+            await route.fulfill(status=404, json={"error": "not_found"})
+        else:
+            await route.fulfill(json=self.snapshots[name])
+
+    async def compare(self, names):
+        for i in range(3):
+            await self.page.locator(f"#nick-{i+1}").fill(names[i] if i < len(names) else "")
+        await self.page.locator("#compare-form button").click()
+
+    def row(self, table, title):
+        return self.page.locator(f"#compare-{table} tbody tr").filter(
+            has=self.page.get_by_role("rowheader", name=title, exact=True))
+
+    async def test_comparison(self):
+        p = self.page
+        await p.locator(".compare-link").click()
+        await self.compare(NAMES[:2])
+        await expect(p.locator("#player-states")).to_contain_text("Wczytano profil Second Miner")
+        await expect(self.row("skills", "Mining").locator("td").nth(1)).to_contain_text("+10")
+        await self.compare(NAMES)
+        await expect(p.locator("#player-states")).to_contain_text("Wczytano profil Third Knight")
+        calls = len(self.calls)
+        await p.select_option("#reference", "1")
+        mining = self.row("skills", "Mining")
+        for i, delta in enumerate(["−10", "punkt odniesienia", "+5"]):
+            await expect(mining.locator("td").nth(i)).to_contain_text(delta)
+        await expect(self.row("skills", "Defence")).to_contain_text("0 · remis")
+        await p.select_option("#level-mode", "virtual")
+        for i, level in enumerate([149, 150, 150]):
+            await expect(self.row("skills", "Invention").locator("td").nth(i)).to_contain_text(f"{level} poz.")
+        await expect(self.row("skills", "Defence")).to_contain_text("120 poz.")
+        for mode, count in [("diff", 2), ("todo", 1), ("all", 4)]:
+            await p.select_option("#quest-view", mode)
+            await expect(p.locator("#compare-quests tbody tr")).to_have_count(count)
+        await expect(self.row("summary", "Ukończone questy").locator("td").first).to_contain_text("3")
+        for days in [7, 30]:
+            await p.select_option("#period", str(days))
+            await expect(mining.locator("td").first).to_contain_text(f"+{days} XP")
+            await expect(self.row("skills", "Defence").locator("td").first).to_contain_text("0 XP")
+            await expect(mining.locator("td").nth(2)).to_contain_text("Brak danych historycznych")
+            await expect(self.row("summary", "Ukończone questy")).to_contain_text("Brak danych historycznych")
+            await expect(p.locator(".player-state").first).to_contain_text("Od ")
+        await p.select_option("#level-mode", "actual")
+        await expect(mining.locator("td").first).to_contain_text("poz. · Brak danych historycznych")
+        await p.select_option("#period", "0")
+        for width in [390, 320]:
+            await p.set_viewport_size({"width": width, "height": 844})
+            self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+            self.assertEqual(await mining.locator(".cell-player").all_text_contents(), NAMES)
+            for cell in await mining.locator(".cell-player").all():
+                await expect(cell).to_be_visible()
+        self.assertEqual(len(self.calls), calls)
+        await self.compare(["North Knight", "north_knight"])
+        await expect(p.locator("#compare-status")).to_contain_text("różne nicki")
+        self.assertEqual(len(self.calls), calls)
+
+    async def test_profile_slow_partial_and_races(self):
+        p = self.page
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        await expect(p.locator("#recent-events li")).to_have_count(6)
+        await p.locator("#skills summary").click()
+        icons = p.locator("#skill-list img")
+        await expect(icons).to_have_count(29)
+        self.assertTrue(await icons.evaluate_all(
+            "imgs => imgs.every(i => i.complete && i.naturalWidth === 696 && i.naturalHeight === 24 && !i.hidden)"))
+        self.assertEqual(await icons.evaluate_all("imgs => new Set(imgs.map(i => i.style.objectPosition)).size"), 29)
+        await p.locator("#profile-compare").click()
+        await expect(p.locator("#nick-1")).to_have_value("Vicky_y")
+        await expect(p.locator("#nick-2")).to_be_focused()
+        self.delays[NAMES[2]] = asyncio.Event()
+        await self.compare(NAMES)
+        await expect(p.locator(".player-state").nth(2).locator(".skeleton")).to_be_visible()
+        await expect(self.row("skills", "Mining").locator("td").first).to_contain_text("80 poz.")
+        await p.emulate_media(reduced_motion="reduce")
+        self.assertEqual(await p.locator(".skeleton:visible").first.evaluate(
+            "node => getComputedStyle(node).animationName"), "none")
+        del self.snapshots[NAMES[1]]["playerData"]["quests"]
+        await self.compare(NAMES[:2])
+        self.delays[NAMES[2]].set()
+        await expect(p.locator("#player-states")).to_contain_text("Dane częściowe")
+        await expect(p.locator(".player-state")).to_have_count(2)
+        await p.select_option("#quest-view", "todo")
+        await expect(p.locator("#compare-quests")).to_contain_text("Brak potwierdzonych")
+        await p.select_option("#quest-view", "all")
+        await expect(self.row("quests", "Quest 0").locator("td").nth(1)).to_contain_text("Brak danych")
+        await p.locator(".back-link").click()
+        self.delays[NAMES[0]] = asyncio.Event()
+        async def lookup(name):
+            await p.locator("#player-name").fill(name)
+            await p.locator("#player-name").press("Enter")
+        await lookup(NAMES[0])
+        await expect(p.locator("#lookup-loading")).to_be_visible()
+        await lookup(NAMES[1])
+        await expect(p.locator("#player")).to_have_text(NAMES[1])
+        self.delays[NAMES[0]].set()
+        await expect(p.locator("#history-chart")).to_be_visible()
+        await p.select_option("#history-skill", "Constitution")
+        await expect(p.locator("#history-summary")).to_contain_text("odczytów")
+        await expect(p.locator("#player")).to_have_text(NAMES[1])
+        for name, message in [("Missing", "Nie znaleziono"), ("Private", "prywatne"), ("Offline", "połączyć")]:
+            await lookup(name)
+            await expect(p.locator("#search-status")).to_contain_text(message)
+            await expect(p.locator("#profile")).to_be_hidden()
+
+    async def test_thresholds_partial_skills_and_unavailable_icon(self):
+        p = self.page
+        await p.route("**/skill-icons.png", lambda route: route.abort())
+        for i, xp in enumerate([104273166, 104273167, 200000000]):
+            skills = self.snapshots[NAMES[i]]["playerData"]["skills"]
+            skills["defence"] = {"level": 99, "fine_xp": xp * 10}
+            skills["invention"] = {"level": [1, 2, 120][i], "fine_xp": [8299, 8300, 806186540][i]}
+        del self.snapshots[NAMES[2]]["playerData"]["skills"]["magic"]
+        await p.locator(".compare-link").click()
+        await self.compare(NAMES)
+        await expect(p.locator(".skeleton:visible")).to_have_count(0)
+        await p.select_option("#level-mode", "virtual")
+        for skill, expected in [("Defence", [119, 120, 120]), ("Invention", [1, 2, 120])]:
+            row = self.row("skills", skill)
+            for i, level in enumerate(expected):
+                await expect(row.locator("td").nth(i)).to_contain_text(f"{level} poz.")
+            await expect(row.locator("img")).to_be_hidden()
+            await expect(row.get_by_role("rowheader")).to_be_visible()
+        await expect(self.row("summary", "Poziom całkowity").locator("td").nth(2)).to_contain_text("Brak danych")
+        await expect(self.row("skills", "Magic").locator("td").nth(2)).to_contain_text("Brak danych")
+
+    async def test_recorded_levels_and_quests(self):
+        p = self.page
+        await p.locator(".compare-link").click()
+        for days in (30, 7):
+            old = fixture(0)
+            old["updatedAtUtc"] = (END - timedelta(days=days)).isoformat()
+            old["playerData"]["skills"]["mining"]["level"] = 79
+            old["playerData"]["quests"]["100"]["status"] = "STARTED"
+            self.snapshots[NAMES[0]] = old
+            await self.compare(NAMES[:2])
+            await expect(self.row("skills", "Mining").locator("td").first).to_contain_text("79 poz.")
+            await expect(p.locator(".skeleton:visible")).to_have_count(0)
+        self.snapshots[NAMES[0]] = fixture(0)
+        await self.compare(NAMES[:2])
+        await expect(self.row("skills", "Mining").locator("td").first).to_contain_text("80 poz.")
+        for days in (7, 30):
+            await p.select_option("#period", str(days))
+            await expect(self.row("skills", "Mining").locator("td").first).to_contain_text("+1 poz.")
+            await expect(self.row("summary", "Ukończone questy").locator("td").first).to_contain_text("+1")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
