@@ -147,6 +147,28 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#compare-status")).to_contain_text("różne nicki")
         self.assertEqual(len(self.calls), calls)
 
+    async def test_quest_blockers_from_vicky_profile(self):
+        p = self.page
+        await p.set_viewport_size({"width": 320, "height": 844})
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        await p.locator("#quest-search").fill("'Phite Club")
+        details = p.locator("#quest-list .quest-details")
+        await details.locator(":scope > summary").click()
+        await expect(details.locator(".quest-blockers")).to_contain_text(
+            "Our Man in the North · Ukończ quest")
+        await details.get_by_text("Braki w questach poprzedzających", exact=True).click()
+        croc = details.locator(".quest-prerequisite").filter(
+            has=p.get_by_text("Crocodile Tears", exact=True))
+        await expect(croc).to_contain_text("Hunter 61 / 73 · brakuje 12 poziomów")
+        await expect(croc).to_contain_text("Fishing 57 / 72 · brakuje 15 poziomów")
+        await expect(croc).not_to_contain_text("Woodcutting")
+        await croc.get_by_text("Sprawdź w grze", exact=True).click()
+        await expect(croc.get_by_text("Przedmioty — Rope", exact=True)).to_be_visible()
+        self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        await p.set_viewport_size({"width": 1280, "height": 900})
+        await expect(croc).to_be_visible()
+
     async def test_profile_slow_partial_and_races(self):
         p = self.page
         await p.goto(self.url + "?demo=1#profile")
