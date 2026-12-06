@@ -41,7 +41,7 @@ jobs:
           PUBLISHED_SNAPSHOT: https://zeth888.github.io/rs-helper/vicky_y.json
         run: |
           mkdir -p dist
-          cp site/index.html site/style.css site/app.js dist/
+          cp site/index.html site/style.css site/*.js site/skill-icons.png dist/
           if [ "$REFRESH_OUTCOME" = failure ]; then
             # Retain the last published data on a code push if Jagex is unavailable.
             if curl --fail --silent --show-error --max-time 20 "$PUBLISHED_SNAPSHOT" --output dist/vicky_y.json; then
