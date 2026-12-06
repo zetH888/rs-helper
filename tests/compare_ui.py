@@ -227,6 +227,23 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             await expect(p.locator("#search-status")).to_contain_text(message)
             await expect(p.locator("#profile")).to_be_hidden()
 
+    async def test_published_history_in_fresh_browser(self):
+        page = self.page
+        archived = END - timedelta(days=14)
+        snapshot = copy.deepcopy(SAMPLE)
+        snapshot["updatedAtUtc"] = END.isoformat()
+        skills = {name: skill["fine_xp"] / 10 for name, skill in snapshot["playerData"]["skills"].items()}
+        skills["mining"] -= 100
+        await page.route("**/vicky_y.json", lambda route: route.fulfill(json=snapshot))
+        await page.route("**/data/history/vicky_y.json", lambda route: route.fulfill(json=[
+            {"at": archived.isoformat(), "skills": skills},
+        ]))
+        await page.goto(self.url + "?demo=1#profile")
+        await expect(page.locator("#history-source")).to_contain_text("repozytorium GitHub")
+        await expect(page.locator("#history-from")).to_have_value(archived.date().isoformat())
+        await expect(page.locator("#history-summary")).to_contain_text("+100 XP")
+        self.assertEqual(await page.evaluate("localStorage.length"), 0)
+
     async def test_thresholds_partial_skills_and_unavailable_icon(self):
         p = self.page
         await p.route("**/skill-icons.png", lambda route: route.abort())

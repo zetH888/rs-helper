@@ -6,13 +6,13 @@
 
 [Profil postaci w GitHub Pages](https://zeth888.github.io/rs-helper/) korzysta z [opublikowanego JSON-a](https://zeth888.github.io/rs-helper/vicky_y.json). Otwarta karta sprawdza go co minutę. Plik w repozytorium jest zapasowym odczytem do pierwszej publikacji.
 
-## Odświeżanie danych
+## Odświeżanie danych i trwała historia
 
-GitHub Actions uruchamia skrypt przy zmianach na `main` oraz co cztery godziny. Aby odświeżyć dane na żądanie, w zakładce **Actions** wybierz **Publikuj profil Vicky_y**, a następnie **Run workflow**.
+Co cztery godziny GitHub Actions pobiera profile postaci zapisanych w `data/tracked-players.json`. Każdy udany odczyt dopisuje datę UTC, XP, poziomy i liczbę ukończonych questów do `data/history/<nick>.json`. Najnowszy profil trafia do `data/profiles/<nick>.json`. Dla Vicky_y nadal służy do tego `vicky_y.json`. GitHub Pages publikuje pliki, więc historia jest dostępna po wyczyszczeniu przeglądarki.
 
-Skrypt pobiera dane z dwóch endpointów [Jagex RuneScape Platform API](https://developer.runescape.com/platform/modules/adventurers-log/index.html). `playerData` otrzymuje parametry `includeSkills=true` i `includeQuests=true`, a `playerEvents` zwraca publiczny dziennik. Nick w obu adresach to `Vicky%20y`, a Jagex zwraca nazwę `Vicky_y`.
+Lista jest inicjalizowana nickiem Vicky_y, jedyną postacią z rzeczywistym odczytem w repozytorium. Publiczne wyszukiwanie działa przez istniejący endpoint. Dostępny publiczny odczyt postaci nie daje przeglądarce uprawnienia do zapisania nicku w GitHub.
 
-Skrypt zapisuje nowy JSON po poprawnym odczycie obu odpowiedzi. Jeśli zaplanowany odczyt się nie powiedzie, poprzednia wersja strony pozostaje dostępna.
+W zakładce **Actions → Archiwizuj i publikuj profile RS3 → Run workflow** można uruchomić odczyt z `main`. Opcjonalne pole `nick` dodaje jedną postać po potwierdzonym odczycie Jagex. Zmiany kodu publikują ostatnie zapisane dane. Błąd odczytu jednej postaci pozostawia jej poprzednie dane i pozwala zapisać udane odczyty pozostałych. Zadanie zapisu używa tokenu GitHub Actions z uprawnieniem `contents: write` ograniczonym do tego zadania.
 
 ## Porównanie postaci
 

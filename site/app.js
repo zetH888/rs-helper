@@ -38,10 +38,7 @@ const date = new Intl.DateTimeFormat('pl-PL', {
 });
 const alphabet = new Intl.Collator('en', { sensitivity: 'base' });
 const get = id => document.getElementById(id);
-const pageSize = 12;
-let currentPage = 0;
 let latestSnapshot = null;
-let quests = [];
 
 function element(tag, text, className) {
   const item = document.createElement(tag);
@@ -74,126 +71,6 @@ function setChoice(id, value) {
   for (const input of get(id).querySelectorAll('input[type=radio]')) {
     if (input.value === value) input.checked = true;
   }
-}
-
-const historyDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', dateStyle: 'short' });
-const historyTime = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', timeStyle: 'short' });
-let historySkill = '';
-let historyNames = [];
-let historyStart = '';
-function chooseHistorySkill(name) {
-  historySkill = name;
-  get('history-total').setAttribute('aria-pressed', String(!name));
-  const pick = get('history-pick');
-  pick.textContent = name || 'Umiejętności';
-  pick.setAttribute('aria-label', name ? 'Zmień umiejętność: ' + name : 'Wybierz umiejętność');
-  renderHistory();
-}
-
-function renderHistorySkills() {
-  const query = searchKey(get('history-skill-search').value);
-  const names = historyNames.filter(name => searchKey(name).includes(query));
-  get('history-skill-empty').hidden = names.length > 0;
-  get('history-skill-results').replaceChildren(...names.map(name => {
-    const button = element('button');
-    button.type = 'button';
-    button.setAttribute('aria-pressed', String(name === historySkill));
-    button.append(skillLabel(name));
-    button.addEventListener('click', () => {
-      chooseHistorySkill(name);
-      get('history-skills').close();
-    });
-    return button;
-  }));
-}
-
-let history = [];
-function recordHistory(player, skills) {
-  const { snapshot, current } = player;
-  const shared = Array.isArray(snapshot.history);
-  const all = [...player.readings, current];
-  const unique = new Map();
-  for (const point of all) {
-    const key = Date.parse(point.at);
-    if (key > Date.parse(current.at)) continue;
-    const previous = unique.get(key);
-    unique.set(key, { ...point, skills: { ...previous?.skills, ...point.skills },
-      total: point.total ?? previous?.total });
-  }
-  history = [...unique.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  if (!shared && nickKey(snapshot.playerData.name) === 'vicky y') {
-    try {
-      localStorage.setItem('rs-helper:vicky-y:xp-history', JSON.stringify(history.slice(-180)));
-    } catch { /* The chart still works without persistent storage. */ }
-  }
-  get('history-source').textContent = shared
-    ? 'Wspólne odczyty Jagex zapisywane od rozpoczęcia śledzenia.'
-    : 'Odczyty z tego profilu są zapisywane w przeglądarce podczas wizyt.';
-  historyNames = skills.map(skill => skill.name).sort(alphabet.compare);
-  get('history-pick').disabled = historyNames.length === 0;
-  chooseHistorySkill(historyNames.includes(historySkill) ? historySkill : '');
-}
-
-function renderHistory() {
-  const skill = historySkill;
-  const available = history.map(point => ({
-    at: Date.parse(point.at), xp: skill ? point.skills[skill] : point.total,
-  })).filter(point => Number.isFinite(point.xp));
-  const start = get('history-from');
-  start.disabled = !available.length;
-  start.min = available.length ? historyDay.format(available[0].at) : '';
-  start.max = available.length ? historyDay.format(available.at(-1).at) : '';
-  const effectiveStart = available.length && historyStart ? (historyStart < start.min ? start.min : historyStart > start.max ? start.max : historyStart) : start.min;
-  start.value = effectiveStart;
-  get('history-all').disabled = !available.length || !historyStart;
-  const points = available.filter(point => historyDay.format(point.at) >= effectiveStart);
-  const canvas = get('history-chart');
-  const plot = get('history-plot');
-  const summary = get('history-summary');
-  plot.hidden = canvas.hidden = points.length < 2;
-  if (canvas.hidden) {
-    summary.removeAttribute('title');
-    summary.textContent = points.length
-      ? 'Jeden odczyt w tym zakresie · ' + date.format(points[0].at)
-      : 'Brak odczytów dla tej serii.';
-    return;
-  }
-  const first = points[0];
-  const last = points.at(-1);
-  const gain = Math.floor(last.xp) - Math.floor(first.xp);
-  const signed = gain > 0 ? '+' + formatXP(gain) : formatXP(gain);
-  summary.textContent = `${signed} XP · ${date.format(first.at)} – ${date.format(last.at)} · ${points.length} odczytów`;
-  summary.title = `${number.format(gain)} XP`;
-  canvas.setAttribute('aria-label', `Wykres ${skill || 'łącznego XP'}. ${summary.textContent}`);
-  const min = Math.min(...points.map(point => point.xp));
-  const max = Math.max(...points.map(point => point.xp));
-  const range = max - min;
-  const axisDate = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeZone: 'Europe/Warsaw' });
-  const ticks = range ? [max, Math.round((max + min) / 2), min] : [min];
-  const compact = ticks.map(formatXP);
-  const tickLabels = new Set(compact).size === ticks.length ? compact : [...new Set(ticks)].map(xp => number.format(xp));
-  get('history-scale').replaceChildren(...tickLabels.map(label => element('span', label + ' XP')));
-  get('history-dates').replaceChildren(...[first.at, last.at].map(at => element('span', (historyDay.format(first.at) === historyDay.format(last.at) ? historyTime : axisDate).format(at))));
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
-  if (width < 24 || height < 24) return;
-  const ratio = window.devicePixelRatio || 1;
-  canvas.width = width * ratio;
-  canvas.height = height * ratio;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  ctx.scale(ratio, ratio);
-  ctx.beginPath();
-  points.forEach((point, index) => {
-    const x = 12 + (width - 24) * (point.at - first.at) / (last.at - first.at || 1);
-    const y = range ? height - 12 - (height - 24) * (point.xp - min) / range : height / 2;
-    if (index === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.strokeStyle = getComputedStyle(canvas).getPropertyValue('--chart').trim();
-  ctx.lineWidth = 2.5;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
 }
 
 let profileSkills = [];
@@ -240,94 +117,8 @@ function renderEvents(events) {
   if (events.length === 0) get('recent-events').append(element('li', 'Brak publicznych zdarzeń w odczycie.'));
 }
 
-function readyToStart(quest) {
-  return quest.status === 'NOT_STARTED' && quest.eligible;
-}
-
-function renderQuestStats() {
-  const completed = quests.filter(quest => quest.status === 'COMPLETED').length;
-  const started = quests.filter(quest => quest.status === 'STARTED').length;
-  const ready = quests.filter(readyToStart).length;
-  get('completed').textContent = number.format(completed);
-  get('quest-count').textContent = `${number.format(quests.length)} pozycji z API`;
-  get('quest-strip').replaceChildren(...[
-    [completed, 'ukończone'], [started, 'rozpoczęte'], [ready, 'gotowe do rozpoczęcia'],
-  ].map(([count, label]) => {
-    const item = element('span');
-    item.append(element('b', number.format(count)), document.createTextNode(` ${label}`));
-    return item;
-  }));
-}
-
 function searchKey(text) {
   return text.toLocaleLowerCase('en').replace(/[’‘]/g, "'").trim();
-}
-
-function questRequirementBadge(eligible) {
-  const state = eligible === true ? 'met' : eligible === false ? 'unmet' : 'unknown';
-  const [icon, label] = {
-    met: ['✓', 'Spełnione'],
-    unmet: ['!', 'Niespełnione'],
-    unknown: ['?', 'Brak danych'],
-  }[state];
-  const badge = element('span', undefined, 'quest-requirement');
-  badge.dataset.requirement = state;
-  const marker = element('span', icon, 'quest-requirement-icon');
-  marker.setAttribute('aria-hidden', 'true');
-  badge.append(marker, document.createTextNode(label));
-  return badge;
-}
-
-function renderQuestList() {
-  const query = searchKey(get('quest-search').value);
-  const status = choice('quest-status');
-  const onlyReady = get('quest-eligible').checked;
-  const matches = quests.filter(quest =>
-    searchKey(quest.title).includes(query) &&
-    (status === 'all' || quest.status === status) &&
-    (!onlyReady || readyToStart(quest))
-  );
-  const lastPage = Math.max(0, Math.ceil(matches.length / pageSize) - 1);
-  currentPage = Math.min(currentPage, lastPage);
-  const start = pageSize * currentPage;
-  const rows = matches.slice(start, start + pageSize).map(quest => {
-    const row = element('tr');
-    const state = element('span', labels[quest.status] ?? 'Brak danych', 'status');
-    state.dataset.status = quest.status;
-    const statusCell = element('td');
-    statusCell.append(state);
-    const nameCell = element('td', quest.title);
-    const details = element('details', undefined, 'quest-details');
-    const fields = [
-      ['QP', finite(quest.qp) ? number.format(quest.qp) : 'Brak danych'],
-      ['Dostęp', quest.members == null ? 'Brak danych' : quest.members ? 'Subskrypcja' : 'Darmowy'],
-    ];
-    details.append(element('summary', 'Szczegóły'));
-    const facts = element('dl');
-    const requirementDetail = element('dd');
-    requirementDetail.append(questRequirementBadge(quest.eligible));
-    facts.append(element('dt', 'Wymagania'), requirementDetail);
-    for (const [label, value] of fields) facts.append(element('dt', label), element('dd', value));
-    details.append(facts);
-    nameCell.append(details);
-    const requirementCell = element('td');
-    requirementCell.append(questRequirementBadge(quest.eligible));
-    row.append(nameCell, statusCell, requirementCell, ...fields.map(([, value]) => element('td', value)));
-    return row;
-  });
-  if (rows.length === 0) {
-    const row = element('tr');
-    const cell = element('td', 'Brak questów pasujących do filtrów.');
-    cell.colSpan = 5;
-    row.append(cell);
-    rows.push(row);
-  }
-  get('quest-list').replaceChildren(...rows);
-  get('result-count').textContent = matches.length
-    ? `${number.format(start + 1)}–${number.format(Math.min(start + pageSize, matches.length))} z ${number.format(matches.length)}`
-    : (latestSnapshot ? '0 wyników' : '');
-  get('previous').disabled = currentPage === 0;
-  get('next').disabled = currentPage === lastPage;
 }
 
 function display(snapshot) {
@@ -337,10 +128,8 @@ function display(snapshot) {
   const skills = skillNames.filter(name => finite(current.skills[name]) || finite(current.levels[name]))
     .map(name => ({ name, xp: current.skills[name], level: current.levels[name] }))
     .sort((a, b) => (b.xp ?? -1) - (a.xp ?? -1) || alphabet.compare(a.name, b.name));
-  quests = [...player.quests.values()].sort((a, b) => alphabet.compare(a.title, b.title));
   const events = (Array.isArray(playerEvents?.events) ? playerEvents.events : []).filter(e => Number.isFinite(Date.parse(e?.date)))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
-  get('quests').hidden = !quests.length;
   get('activity').hidden = !Array.isArray(playerEvents?.events);
   get('player').textContent = playerData.name;
   const time = element('time', date.format(new Date(snapshot.updatedAtUtc)));
@@ -354,18 +143,18 @@ function display(snapshot) {
   get('quest-points').textContent = Number.isFinite(playerData.qp) ? number.format(playerData.qp) : '—';
   get('quest-max').textContent = Number.isFinite(playerData.qp_max) ? ` / ${number.format(playerData.qp_max)}` : '';
   renderSkills(skills);
-  recordHistory(player, skills);
+  historyView.update(player, skills);
   renderEvents(events);
-  if (playerData.quests) renderQuestStats();
-  if (!finite(current.completed)) get('completed').textContent = 'Brak danych';
-  renderQuestList();
+  questView.update(player);
 }
 
 async function refresh() {
   if (activeName || pendingSearch || demoSuspended) return;
   const notice = get('load-error');
   try {
-    const response = await fetch('./vicky_y.json', { cache: 'no-cache' });
+    const [response, archiveHistory] = await Promise.all([
+      fetch('./vicky_y.json', { cache: 'no-cache' }), fetchArchivedHistory('Vicky_y'),
+    ]);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const snapshot = await response.json();
     if (activeName || pendingSearch || demoSuspended) return;
@@ -374,7 +163,7 @@ async function refresh() {
       throw new Error('Nieprawidłowy format danych');
     }
     if (latestSnapshot !== snapshot.updatedAtUtc) {
-      display(snapshot);
+      display({ ...snapshot, archiveHistory });
       latestSnapshot = snapshot.updatedAtUtc;
     }
     notice.hidden = true;
@@ -436,10 +225,8 @@ async function searchPlayer(name, background = false) {
     const snapshot = await fetchSnapshot(name, signal);
     if (request.signal.aborted) return;
     if (activeName.toLowerCase() !== name.toLowerCase()) {
-      currentPage = 0;
-      get('quest-filters').reset();
-      historyStart = '';
-      historySkill = '';
+      questView.reset();
+      historyView.reset();
     }
     activeName = name;
     latestSnapshot = snapshot.updatedAtUtc;
@@ -470,26 +257,6 @@ async function searchPlayer(name, background = false) {
   }
 }
 
-get('quest-filters').addEventListener('submit', event => event.preventDefault());
-for (const [id, event] of [['quest-search', 'input'], ['quest-status', 'change'], ['quest-eligible', 'change']]) {
-  get(id).addEventListener(event, () => {
-    if (id === 'quest-status' && !['all', 'NOT_STARTED'].includes(choice(id))) {
-      get('quest-eligible').checked = false;
-    } else if (id === 'quest-eligible' && get(id).checked) {
-      setChoice('quest-status', 'NOT_STARTED');
-    }
-    currentPage = 0;
-    renderQuestList();
-  });
-}
-for (const [id, direction] of [['previous', -1], ['next', 1]]) {
-  get(id).addEventListener('click', () => {
-    currentPage += direction;
-    renderQuestList();
-    const button = get(id);
-    if (button.disabled) get(direction < 0 ? 'next' : 'previous').focus();
-  });
-}
 function openPlayerLookup() {
   get('lookup').hidden = false;
   get('player-name').focus();
@@ -521,25 +288,9 @@ for (const button of themeButtons) {
     const theme = button.dataset.themeOption;
     applyTheme(theme);
     try { localStorage.setItem('rs-helper:theme', theme); } catch {}
-    if (!get('profile').hidden) renderHistory();
+    if (!get('profile').hidden) historyView.render();
   });
 }
-get('history-from').addEventListener('change', event => {
-  historyStart = event.target.value;
-  renderHistory();
-});
-get('history-all').addEventListener('click', () => {
-  historyStart = '';
-  renderHistory();
-});
-get('history-total').addEventListener('click', () => chooseHistorySkill(''));
-get('history-pick').addEventListener('click', () => {
-  get('history-skill-search').value = '';
-  renderHistorySkills();
-  get('history-skills').showModal();
-});
-get('history-skill-search').addEventListener('input', renderHistorySkills);
-window.addEventListener('resize', renderHistory);
 get('fortune').addEventListener('click', () => {
   const message = get('fortune-text');
   message.textContent = message.textContent ? '' : 'Bank standing też się liczy. Tylko nie do XP.';
@@ -552,6 +303,8 @@ if (api) {
   get('lookup-submit').textContent = 'Sprawdź profil';
   get('lookup-source').textContent = 'Wyszukaj gracza w publicznych danych RuneScape.';
 }
+const historyView = createHistoryView();
+const questView = createQuestView();
 const initialName = params.get('nick')?.trim();
 if (initialName && !demo) {
   get('player-name').value = initialName;
