@@ -102,8 +102,9 @@ function renderHistory() {
     at: Date.parse(point.at), xp: skill ? point.skills[skill] : point.total,
   })).filter(point => Number.isFinite(point.xp));
   const canvas = get('history-chart');
+  const plot = get('history-plot');
   const summary = get('history-summary');
-  canvas.hidden = points.length < 2;
+  plot.hidden = canvas.hidden = points.length < 2;
   if (canvas.hidden) {
     summary.textContent = 'Wykres pojawi się po zapisaniu co najmniej dwóch odczytów.';
     return;
@@ -115,6 +116,15 @@ function renderHistory() {
   summary.textContent = `${signed} XP · ${date.format(first.at)} – ${date.format(last.at)} · ${points.length} odczytów`;
   summary.title = `${number.format(gain)} XP`;
   canvas.setAttribute('aria-label', `Wykres ${skill || 'łącznego XP'}. ${summary.textContent}`);
+  const min = Math.min(...points.map(point => point.xp));
+  const max = Math.max(...points.map(point => point.xp));
+  const range = max - min;
+  const axisDate = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeZone: 'Europe/Warsaw' });
+  const ticks = range ? [max, Math.round((max + min) / 2), min] : [min];
+  const compact = ticks.map(formatXP);
+  const tickLabels = new Set(compact).size === ticks.length ? compact : [...new Set(ticks)].map(xp => number.format(xp));
+  get('history-scale').replaceChildren(...tickLabels.map(label => element('span', label + ' XP')));
+  get('history-dates').replaceChildren(...[first.at, last.at].map(at => element('span', axisDate.format(at))));
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (width < 24 || height < 24) return;
@@ -124,39 +134,31 @@ function renderHistory() {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.scale(ratio, ratio);
-  const min = Math.min(...points.map(point => point.xp));
-  const range = Math.max(...points.map(point => point.xp)) - min;
   ctx.beginPath();
   points.forEach((point, index) => {
-    const x = 12 + (width - 24) * (point.at - first.at) / (last.at - first.at);
+    const x = 12 + (width - 24) * (point.at - first.at) / (last.at - first.at || 1);
     const y = range ? height - 12 - (height - 24) * (point.xp - min) / range : height / 2;
     if (index === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   });
-  ctx.strokeStyle = '#61efd2';
+  ctx.strokeStyle = getComputedStyle(canvas).getPropertyValue('--chart').trim();
   ctx.lineWidth = 2.5;
   ctx.lineJoin = 'round';
   ctx.stroke();
 }
 
+let profileSkills = [];
 function renderSkills(skills) {
-  const strongest = skills.filter(skill => finite(skill.xp)).slice(0, 5);
-  const scale = strongest[0]?.xp || 1;
+  profileSkills = skills;
+  const sort = get('skill-sort').value;
+  const ordered = [...skills].sort((a, b) => {
+    if (sort === 'name') return alphabet.compare(a.name, b.name);
+    const left = finite(a[sort]) ? a[sort] : -1;
+    const right = finite(b[sort]) ? b[sort] : -1;
+    return right - left || alphabet.compare(a.name, b.name);
+  });
   get('skill-count').textContent = `${skills.length} umiejętności`;
-  get('skill-chart').replaceChildren(...strongest.map(skill => {
-    const item = element('div', undefined, 'skill');
-    const meta = element('div', undefined, 'skill-meta');
-    const amount = element('span', `Poz. ${skill.level ?? '—'} · ${formatXP(skill.xp)} XP`, 'numbers');
-    amount.title = `${number.format(Math.floor(skill.xp))} XP`;
-    meta.append(skillLabel(skill.name), amount);
-    const track = element('div', undefined, 'track');
-    track.setAttribute('aria-hidden', 'true');
-    track.style.setProperty('--bar-width', `${skill.xp / scale * 100}%`);
-    track.append(element('span'));
-    item.append(meta, track);
-    return item;
-  }));
-  get('skill-list').replaceChildren(...skills.map(skill => {
+  get('skill-list').replaceChildren(...ordered.map(skill => {
     const row = element('tr');
     const label = element('td');
     label.append(skillLabel(skill.name));
@@ -228,10 +230,19 @@ function renderQuestList() {
     state.dataset.status = quest.status;
     const statusCell = element('td');
     statusCell.append(state);
-    row.append(element('td', quest.title), statusCell,
-      element('td', quest.eligible == null ? 'Brak danych' : quest.eligible ? 'Spełnione' : 'Niespełnione'),
-      element('td', finite(quest.qp) ? number.format(quest.qp) : 'Brak danych'),
-      element('td', quest.members == null ? 'Brak danych' : quest.members ? 'Subskrypcja' : 'Darmowy'));
+    const nameCell = element('td', quest.title);
+    const details = element('details', undefined, 'quest-details');
+    const fields = [
+      ['Wymagania', quest.eligible == null ? 'Brak danych' : quest.eligible ? 'Spełnione' : 'Niespełnione'],
+      ['QP', finite(quest.qp) ? number.format(quest.qp) : 'Brak danych'],
+      ['Dostęp', quest.members == null ? 'Brak danych' : quest.members ? 'Subskrypcja' : 'Darmowy'],
+    ];
+    details.append(element('summary', 'Szczegóły'));
+    const facts = element('dl');
+    for (const [label, value] of fields) facts.append(element('dt', label), element('dd', value));
+    details.append(facts);
+    nameCell.append(details);
+    row.append(nameCell, statusCell, ...fields.map(([, value]) => element('td', value)));
     return row;
   });
   if (rows.length === 0) {
@@ -342,6 +353,7 @@ async function searchPlayer(name, background = false) {
   demoSuspended = true;
   const status = get('search-status');
   if (!background) {
+    get('lookup').hidden = false;
     status.textContent = `Pobieram profil ${name}…`;
     get('lookup-loading').hidden = false;
     get('profile').hidden = get('profile-nav').hidden = true;
@@ -360,10 +372,15 @@ async function searchPlayer(name, background = false) {
     }
     activeName = name;
     latestSnapshot = snapshot.updatedAtUtc;
+    if (!background) get('lookup').hidden = true;
     showProfile();
     display(snapshot);
-    get('load-error').hidden = true;
-    status.textContent = profileStatus(snapshot);
+    const message = profileStatus(snapshot);
+    const notice = get('load-error');
+    notice.textContent = message;
+    notice.hidden = !message.includes('Dane częściowe.');
+    if (!background) get('player').focus();
+    status.textContent = message;
     const page = new URL(location.href);
     page.searchParams.delete('demo');
     page.searchParams.set('nick', name);
@@ -402,6 +419,22 @@ for (const [id, direction] of [['previous', -1], ['next', 1]]) {
     if (button.disabled) get(direction < 0 ? 'next' : 'previous').focus();
   });
 }
+function openPlayerLookup() {
+  get('lookup').hidden = false;
+  get('player-name').focus();
+}
+get('change-player').addEventListener('click', openPlayerLookup);
+get('skill-sort').addEventListener('change', () => renderSkills(profileSkills));
+const theme = get('theme');
+try {
+  theme.value = localStorage.getItem('rs-helper:theme') === 'astral' ? 'astral' : 'gielinor';
+} catch {}
+document.documentElement.dataset.theme = theme.value;
+theme.addEventListener('change', () => {
+  document.documentElement.dataset.theme = theme.value;
+  try { localStorage.setItem('rs-helper:theme', theme.value); } catch {}
+  if (!get('profile').hidden) renderHistory();
+});
 get('history-skill').addEventListener('change', renderHistory);
 window.addEventListener('resize', renderHistory);
 get('fortune').addEventListener('click', () => {
@@ -422,6 +455,7 @@ if (initialName && !demo) {
   openLookup(initialName);
 }
 if (demo) {
+  get('lookup').hidden = location.hash !== '#lookup';
   showProfile();
   refresh();
   window.setInterval(refresh, 60_000);

@@ -13,6 +13,8 @@ function navigate() {
   if (comparing) {
     (prefillFocus ? compareInputs[1] : get('compare-title')).focus();
     prefillFocus = false;
+  } else if (location.hash === '#lookup') {
+    openPlayerLookup();
   } else if (!get('profile').hidden) {
     renderHistory();
   }
@@ -25,15 +27,32 @@ get('profile-compare').addEventListener('click', () => {
 });
 navigate();
 
+function updateRival() {
+  const reference = Number(get('reference').value);
+  const rival = get('rival');
+  const previous = rival.value;
+  rival.replaceChildren(...slots.flatMap((slot, index) =>
+    index === reference ? [] : [new Option(slot.name, String(index))]));
+  if ([...rival.options].some(option => option.value === previous)) rival.value = previous;
+  get('rival-control').hidden = slots.length < 3;
+}
+
 function makeTable(target, title, rows) {
+  const reference = Number(get('reference').value);
+  const rival = Number(get('rival').value);
+  const columnClass = index => index === reference ? 'reference-column' :
+    index === rival ? 'rival-column' : 'extra-column';
   const table = element('table', undefined, 'compare-table');
   table.setAttribute('aria-label', title);
   const header = table.createTHead().insertRow();
-  for (const text of [title, ...slots.map(slot => slot.name)]) {
-    const th = element('th', text);
+  header.append(element('th', title));
+  slots.forEach((slot, index) => {
+    const th = element('th', slot.name, columnClass(index));
     th.scope = 'col';
+    if (index === reference) th.append(element('small', 'Punkt odniesienia', 'reference-label'));
     header.append(th);
-  }
+  });
+  header.firstElementChild.scope = 'col';
   const body = table.createTBody();
   for (const [label, columns] of rows) {
     const tr = body.insertRow();
@@ -43,9 +62,8 @@ function makeTable(target, title, rows) {
     tr.append(th);
     columns.forEach((value, i) => {
       const td = tr.insertCell();
-      const nick = element('span', slots[i].name, 'cell-player');
-      nick.setAttribute('aria-hidden', 'true');
-      td.append(nick, value);
+      td.className = columnClass(i);
+      td.append(value);
     });
   }
   target.replaceChildren(table);
@@ -78,18 +96,21 @@ function metricCells(metric, name, unit, view) {
   return values.map(({ value, at, message }, i) => {
     const line = element('span', undefined, 'metric');
     if (message) {
-      line.textContent = unit ? `${unit} · ${message}` : message;
+      const placeholder = element('span', unit ? `${unit} —` : '—');
+      placeholder.setAttribute('aria-hidden', 'true');
+      line.title = message;
+      line.append(placeholder, element('span', unit ? `${unit} · ${message}` : message, 'visually-hidden'));
       return line;
     }
     const amount = view.days ? signed(value) : precise.format(value);
     line.append(document.createTextNode(unit ? `${amount} ${unit}` : amount));
     const delta = Math.round((value - baseline) * 10) / 10;
-    let detail = 'brak odniesienia';
-    if (i === view.reference) detail = 'punkt odniesienia';
-    else if (Number.isFinite(delta)) detail = delta === 0 ? '0 · remis' : signed(delta);
-    const difference = element('small', ' (' + detail + ')', 'delta');
-    if (i !== view.reference && Number.isFinite(delta)) difference.classList.add(delta > 0 ? 'positive' : delta < 0 ? 'negative' : 'tie');
-    line.append(difference);
+    if (i !== view.reference && Number.isFinite(delta)) {
+      const detail = delta === 0 ? '0 · remis' : signed(delta);
+      const difference = element('small', detail, 'delta');
+      difference.classList.add(delta > 0 ? 'positive' : delta < 0 ? 'negative' : 'tie');
+      line.append(difference);
+    }
     if (at) line.title = date.format(Date.parse(at)) + ' → ' + date.format(Date.parse(slots[i].player.current.at));
     return line;
   });
@@ -127,6 +148,7 @@ function renderMetrics() {
 
 function renderComparisonQuests() {
   const mode = get('quest-view').value;
+  const query = searchKey(get('compare-quest-search').value);
   const titles = new Map();
   for (const slot of slots) {
     for (const [id, quest] of slot.player?.quests ?? []) {
@@ -135,6 +157,7 @@ function renderComparisonQuests() {
   }
   const rows = [];
   for (const [id, title] of [...titles].sort((a, b) => alphabet.compare(a[1], b[1]))) {
+    if (!searchKey(title).includes(query)) continue;
     const states = slots.map(slot => slot.player?.quests.get(id)?.status);
     const unfinished = status => status === 'NOT_STARTED' || status === 'STARTED';
     if (mode === 'diff' && !(states.includes('COMPLETED') && states.some(unfinished))) continue;
@@ -146,6 +169,7 @@ function renderComparisonQuests() {
     })]);
   }
   const target = get('compare-quests');
+  get('compare-quest-count').textContent = `Liczba wyników: ${number.format(rows.length)}`;
   if (rows.length) makeTable(target, 'Quest', rows);
   else target.replaceChildren(element('p', slots.some(slot => slot.loading)
     ? 'Oczekiwanie na statusy questów…' : 'Brak potwierdzonych pozycji w tym widoku.'));
@@ -205,9 +229,21 @@ get('compare-form').addEventListener('submit', event => {
   get('player-states').replaceChildren();
   slots = names.map(newSlot);
   get('reference').replaceChildren(...names.map((name, i) => new Option(name, String(i))));
+  updateRival();
   renderMetrics();
   renderComparisonQuests();
   for (const slot of slots) loadSlot(slot, comparisonRequest);
 });
-for (const id of ['period', 'level-mode', 'reference']) get(id).addEventListener('change', renderMetrics);
+for (const id of ['period', 'level-mode']) get(id).addEventListener('change', renderMetrics);
 get('quest-view').addEventListener('change', renderComparisonQuests);
+
+get('reference').addEventListener('change', () => {
+  updateRival();
+  renderMetrics();
+  renderComparisonQuests();
+});
+get('rival').addEventListener('change', () => {
+  renderMetrics();
+  renderComparisonQuests();
+});
+get('compare-quest-search').addEventListener('input', renderComparisonQuests);
