@@ -4,6 +4,7 @@ function createQuestView() {
   const pageSize = 12;
   let currentPage = 0;
   let quests = [];
+  let currentPlayer;
 
   function readyToStart(quest) {
     return quest.status === 'NOT_STARTED' && quest.eligible;
@@ -40,6 +41,8 @@ function createQuestView() {
   }
 
   function renderQuestList() {
+    const open = new Set([...get('quest-list').querySelectorAll('details.quest-details[open]')]
+      .map(details => details.dataset.questId));
     const query = searchKey(get('quest-search').value);
     const status = choice('quest-status');
     const onlyReady = get('quest-eligible').checked;
@@ -59,6 +62,8 @@ function createQuestView() {
       statusCell.append(state);
       const nameCell = element('td', quest.title);
       const details = element('details', undefined, 'quest-details');
+      details.dataset.questId = quest.id;
+      details.open = open.has(quest.id);
       const fields = [
         ['QP', finite(quest.qp) ? number.format(quest.qp) : 'Brak danych'],
         ['Dostęp', quest.members == null ? 'Brak danych' : quest.members ? 'Subskrypcja' : 'Darmowy'],
@@ -68,6 +73,19 @@ function createQuestView() {
       const requirementDetail = element('dd');
       requirementDetail.append(questRequirementBadge(quest.eligible));
       facts.append(element('dt', 'Wymagania'), requirementDetail);
+      if (quest.status !== 'COMPLETED') {
+        const { panel, load } = questBlockerPanel(quest, quest.id, currentPlayer);
+        requirementDetail.append(panel);
+        if (details.open) load();
+        else {
+          function loadWhenOpened() {
+            if (!details.open) return;
+            details.removeEventListener('toggle', loadWhenOpened);
+            load();
+          }
+          details.addEventListener('toggle', loadWhenOpened);
+        }
+      }
       for (const [label, value] of fields) facts.append(element('dt', label), element('dd', value));
       details.append(facts);
       nameCell.append(details);
@@ -114,13 +132,16 @@ function createQuestView() {
 
   return {
     update(player) {
-      quests = [...player.quests.values()].sort((a, b) => alphabet.compare(a.title, b.title));
+      currentPlayer = player;
+      quests = [...player.quests].map(([id, quest]) => ({ ...quest, id }))
+        .sort((a, b) => alphabet.compare(a.title, b.title));
       get('quests').hidden = !quests.length;
       renderQuestStats();
       if (!finite(player.current.completed)) get('completed').textContent = 'Brak danych';
       renderQuestList();
     },
     reset() {
+      get('quest-list').replaceChildren();
       currentPage = 0;
       get('quest-filters').reset();
     },
