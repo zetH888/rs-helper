@@ -278,7 +278,21 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .reference-label, .delta { display: block; }
 .reference-label { font-weight: 400; }
 .compare-table .status { white-space: normal; }
-#rival-control, .quest-details { display: none; }
+#rival-control { display: none; }
+.quest-details { margin-top: 4px; padding-top: 2px; border: 0; }
+.quest-details dl { margin: 6px 0 0; }
+.quest-details dt { color: var(--muted); font-size: .78rem; }
+.quest-details dd { margin: 0 0 5px; }
+.quest-blockers { margin-top: 6px; }
+.quest-blockers:empty { display: none; }
+.quest-blockers :is(p, ul) { margin: 0 0 5px; }
+.quest-blockers ul { padding-inline-start: 1.15em; }
+.quest-blockers a { color: var(--accent); font-size: .85em; }
+.quest-blockers details { margin-top: 5px; border: 0; }
+.quest-prerequisite { margin-top: 6px; padding-inline-start: 9px; border-inline-start: 1px solid var(--line); }
+@media (min-width: 701px) {
+  .quest-details > dl > :not(:nth-child(-n+2)) { display: none; }
+}
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -300,10 +314,6 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
   .quest-panel table { min-width: 0; }
   .quest-panel th:nth-child(n+3), .quest-panel td:nth-child(n+3) { display: none; }
   .quest-panel td { vertical-align: top; }
-  .quest-details { display: block; margin-top: 4px; padding-top: 2px; border: 0; }
-  .quest-details dl { margin: 6px 0 0; }
-  .quest-details dt { color: var(--muted); font-size: .78rem; }
-  .quest-details dd { margin: 0 0 5px; }
 }
 @media (max-width: 400px) {
   .top-inner { align-items: center; flex-direction: row; }

@@ -17,6 +17,8 @@ ROUTES = {
     "/skill-icons.png": (SITE / "skill-icons.png", "image/png"),
     "/app.js": (SITE / "app.js", "text/javascript; charset=utf-8"),
     "/history.js": (SITE / "history.js", "text/javascript; charset=utf-8"),
+    "/quest-requirements.js": (SITE / "quest-requirements.js", "text/javascript; charset=utf-8"),
+    "/data/quest-requirements.json": (SITE.parent / "data/quest-requirements.json", "application/json; charset=utf-8"),
     "/quests.js": (SITE / "quests.js", "text/javascript; charset=utf-8"),
     "/vicky_y.json": (SITE.parent / "vicky_y.json", "application/json; charset=utf-8"),
 }
