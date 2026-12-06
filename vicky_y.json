@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-06T15:28:32.973711+00:00",
+  "updatedAtUtc": "2026-12-06T22:48:14.932130+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -8,7 +8,7 @@
     "skills": {
       "magic": {
         "level": 88,
-        "fine_xp": 45709575
+        "fine_xp": 47426587
       },
       "divination": {
         "level": 81,
@@ -28,7 +28,7 @@
       },
       "hitpoints": {
         "level": 97,
-        "fine_xp": 108067428
+        "fine_xp": 108631967
       },
       "smithing": {
         "level": 80,
@@ -100,7 +100,7 @@
       },
       "prayer": {
         "level": 88,
-        "fine_xp": 45864470
+        "fine_xp": 45985720
       },
       "runecraft": {
         "level": 58,
@@ -116,7 +116,7 @@
       },
       "invention": {
         "level": 63,
-        "fine_xp": 54838491
+        "fine_xp": 54840791
       },
       "thieving": {
         "level": 116,
@@ -3069,6 +3069,36 @@
     "name": "Vicky_y",
     "events": [
       {
+        "date": "2026-12-06T18:58:50Z",
+        "details": "I killed 5 Dagannoth Kings.",
+        "text": "I killed 5 Dagannoth Kings.",
+        "type": "rs_plog_npc_kill_count"
+      },
+      {
+        "date": "2026-12-06T18:53:08Z",
+        "details": "After killing a Dagannoth Rex, it dropped a berserker ring.",
+        "text": "I found a berserker ring",
+        "type": "rs_plog_item_drop"
+      },
+      {
+        "date": "2026-12-06T18:53:08Z",
+        "details": "I killed 63 Dagannoth Kings.",
+        "text": "I killed 63 Dagannoth Kings.",
+        "type": "rs_plog_npc_kill_count"
+      },
+      {
+        "date": "2026-12-06T17:48:47Z",
+        "details": "After killing a Dagannoth Rex, it dropped a warriors' ring.",
+        "text": "I found a warriors' ring",
+        "type": "rs_plog_item_drop"
+      },
+      {
+        "date": "2026-12-06T17:48:47Z",
+        "details": "I killed 29 Dagannoth Kings.",
+        "text": "I killed 29 Dagannoth Kings.",
+        "type": "rs_plog_npc_kill_count"
+      },
+      {
         "date": "2026-12-05T19:46:48Z",
         "details": "I killed 35 Dagannoth Kings.",
         "text": "I killed 35 Dagannoth Kings.",
@@ -3157,36 +3187,6 @@
         "details": "I have breached floor 28 of Daemonheim for the first time.",
         "text": "Dungeon floor 28 reached.",
         "type": "rs_plog_dungeons_deepest_level"
-      },
-      {
-        "date": "2026-11-29T19:14:25Z",
-        "details": "I have breached floor 27 of Daemonheim for the first time.",
-        "text": "Dungeon floor 27 reached.",
-        "type": "rs_plog_dungeons_deepest_level"
-      },
-      {
-        "date": "2026-11-29T19:14:25Z",
-        "details": "I levelled my Dungeoneering skill, I am now level 68.",
-        "text": "Levelled up Dungeoneering.",
-        "type": "rs_plog_levelup_count"
-      },
-      {
-        "date": "2026-11-29T18:54:19Z",
-        "details": "I have breached floor 26 of Daemonheim for the first time.",
-        "text": "Dungeon floor 26 reached.",
-        "type": "rs_plog_dungeons_deepest_level"
-      },
-      {
-        "date": "2026-11-29T18:44:45Z",
-        "details": "I have breached floor 25 of Daemonheim for the first time.",
-        "text": "Dungeon floor 25 reached.",
-        "type": "rs_plog_dungeons_deepest_level"
-      },
-      {
-        "date": "2026-11-29T18:44:45Z",
-        "details": "I levelled my Dungeoneering skill, I am now level 67.",
-        "text": "Levelled up Dungeoneering.",
-        "type": "rs_plog_levelup_count"
       }
     ]
   }
