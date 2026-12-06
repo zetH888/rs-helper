@@ -425,16 +425,24 @@ function openPlayerLookup() {
 }
 get('change-player').addEventListener('click', openPlayerLookup);
 get('skill-sort').addEventListener('change', () => renderSkills(profileSkills));
-const theme = get('theme');
-try {
-  theme.value = localStorage.getItem('rs-helper:theme') === 'astral' ? 'astral' : 'gielinor';
-} catch {}
-document.documentElement.dataset.theme = theme.value;
-theme.addEventListener('change', () => {
-  document.documentElement.dataset.theme = theme.value;
-  try { localStorage.setItem('rs-helper:theme', theme.value); } catch {}
-  if (!get('profile').hidden) renderHistory();
-});
+const themeButtons = document.querySelectorAll('[data-theme-option]');
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  for (const button of themeButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.themeOption === theme));
+  }
+}
+let savedTheme;
+try { savedTheme = localStorage.getItem('rs-helper:theme'); } catch {}
+applyTheme(savedTheme === 'astral' ? 'astral' : 'gielinor');
+for (const button of themeButtons) {
+  button.addEventListener('click', () => {
+    const theme = button.dataset.themeOption;
+    applyTheme(theme);
+    try { localStorage.setItem('rs-helper:theme', theme); } catch {}
+    if (!get('profile').hidden) renderHistory();
+  });
+}
 get('history-skill').addEventListener('change', renderHistory);
 window.addEventListener('resize', renderHistory);
 get('fortune').addEventListener('click', () => {

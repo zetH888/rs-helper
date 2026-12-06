@@ -198,7 +198,27 @@ body.comparing #lookup, body.comparing #profile, body.comparing #profile-nav,
 body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 
 .top-inner { flex-wrap: wrap; justify-content: start; gap: 8px 18px; padding-block: 8px; }
-.theme-picker { display: flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--muted); }
+.theme-picker {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--control);
+}
+.theme-picker button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+}
+.theme-picker button[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
+.theme-picker svg { width: 20px; height: 20px; }
 #profile-nav { flex: 1 1 100%; row-gap: 8px; }
 #change-player { margin-top: 12px; }
 #profile-compare { background: var(--accent); color: var(--on-accent); font-weight: 700; }
