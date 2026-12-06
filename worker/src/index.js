@@ -1,5 +1,6 @@
 const PAGES_ORIGIN = 'https://zeth888.github.io';
 const JAGEX = 'https://secure.runescape.com';
+const JAGEX_USER_AGENT = 'RS Helper (https://github.com/zetH888/rs-helper)';
 const ADVENTURERS_LOG = '/m=adventurers-log/api/v1';
 const UPSTREAM_TIMEOUT_MS = 8_000;
 const SUCCESS_TTL = 300;
@@ -52,7 +53,7 @@ function isObject(value) {
 async function readUpstream(fetchUpstream, path, signal, hiscores = false) {
   try {
     const response = await fetchUpstream(JAGEX + path, {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'User-Agent': JAGEX_USER_AGENT },
       redirect: 'error',
       signal,
     });
@@ -171,7 +172,7 @@ export function createWorker(options = {}) {
         return reply(payload, status, origin, { cache: 'HIT', retryAfter: status === 429 ? '45' : undefined });
       }
 
-      const result = await lookup(name, options.fetchUpstream ?? globalThis.fetch,
+      const result = await lookup(name, options.fetchUpstream ?? ((input, init) => globalThis.fetch(input, init)),
         options.timeoutMs ?? UPSTREAM_TIMEOUT_MS);
       const ttl = result.status === 200 ? SUCCESS_TTL : ERROR_TTL;
       if (cache) {

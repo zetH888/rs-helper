@@ -52,8 +52,38 @@ jobs:
               curl -sS --max-time 15 -H "Origin: $origin" -D - -o /dev/null "https://secure.runescape.com/$jagex_path" |
                 grep -iE '^(HTTP/|access-control-allow-origin:)'
             done
-            curl -fsS --max-time 15 -H "Origin: $origin" "$endpoint?nick=Vicky_y" |
-              jq -e '(.playerData.skills | type == "object") and (.playerEvents | type == "object") and (.updatedAtUtc | type == "string") and (has("history") | not)'
+            profile_status=$(curl -sS --max-time 15 -H "Origin: $origin" \
+              -o "$RUNNER_TEMP/rs-helper-profile.json" -w '%{http_code}' "$endpoint?nick=Vicky_y")
+            echo "Worker w Wranglerze: HTTP $profile_status"
+            if [[ "$profile_status" != "200" ]]; then
+              jq -c '{error}' "$RUNNER_TEMP/rs-helper-profile.json"
+              cat "$RUNNER_TEMP/rs-helper-wrangler.log"
+              export RS_HELPER_ORIGIN="$origin"
+              node --input-type=module <<'JS'
+          import { createWorker } from './src/index.js';
+          const worker = createWorker({
+            async fetchUpstream(url, options) {
+              const endpoint = url.includes('/m=hiscore/') ? 'Hiscores'
+                : url.includes('/playerData/') ? 'Profil i questy' : 'Dziennik przygód';
+              try {
+                const response = await fetch(url, options);
+                const body = await response.clone().json().catch(() => null);
+                console.log(endpoint, response.status, Object.keys(body ?? {}).sort());
+                return response;
+              } catch (error) {
+                console.log(endpoint, error.name, error.cause?.code ?? '');
+                throw error;
+              }
+            },
+          });
+          const response = await worker.fetch(new Request('https://worker.example/api/player?nick=Vicky_y',
+            { headers: { Origin: process.env.RS_HELPER_ORIGIN } }));
+          const body = await response.json();
+          console.log('Worker z Fetch API Node:', response.status, body.error ?? Object.keys(body));
+          JS
+              exit 1
+            fi
+            jq -e '(.playerData.skills | type == "object") and (.playerEvents | type == "object") and (.updatedAtUtc | type == "string") and (has("history") | not)' "$RUNNER_TEMP/rs-helper-profile.json"
           fi
 
   ui:
