@@ -263,6 +263,21 @@ function searchKey(text) {
   return text.toLocaleLowerCase('en').replace(/[’‘]/g, "'").trim();
 }
 
+function questRequirementBadge(eligible) {
+  const state = eligible === true ? 'met' : eligible === false ? 'unmet' : 'unknown';
+  const [icon, label] = {
+    met: ['✓', 'Spełnione'],
+    unmet: ['!', 'Niespełnione'],
+    unknown: ['?', 'Brak danych'],
+  }[state];
+  const badge = element('span', undefined, 'quest-requirement');
+  badge.dataset.requirement = state;
+  const marker = element('span', icon, 'quest-requirement-icon');
+  marker.setAttribute('aria-hidden', 'true');
+  badge.append(marker, document.createTextNode(label));
+  return badge;
+}
+
 function renderQuestList() {
   const query = searchKey(get('quest-search').value);
   const status = choice('quest-status');
@@ -284,16 +299,20 @@ function renderQuestList() {
     const nameCell = element('td', quest.title);
     const details = element('details', undefined, 'quest-details');
     const fields = [
-      ['Wymagania', quest.eligible == null ? 'Brak danych' : quest.eligible ? 'Spełnione' : 'Niespełnione'],
       ['QP', finite(quest.qp) ? number.format(quest.qp) : 'Brak danych'],
       ['Dostęp', quest.members == null ? 'Brak danych' : quest.members ? 'Subskrypcja' : 'Darmowy'],
     ];
     details.append(element('summary', 'Szczegóły'));
     const facts = element('dl');
+    const requirementDetail = element('dd');
+    requirementDetail.append(questRequirementBadge(quest.eligible));
+    facts.append(element('dt', 'Wymagania'), requirementDetail);
     for (const [label, value] of fields) facts.append(element('dt', label), element('dd', value));
     details.append(facts);
     nameCell.append(details);
-    row.append(nameCell, statusCell, ...fields.map(([, value]) => element('td', value)));
+    const requirementCell = element('td');
+    requirementCell.append(questRequirementBadge(quest.eligible));
+    row.append(nameCell, statusCell, requirementCell, ...fields.map(([, value]) => element('td', value)));
     return row;
   });
   if (rows.length === 0) {

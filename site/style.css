@@ -97,6 +97,18 @@ td:first-child { overflow-wrap: anywhere; }
 .status { display: inline-block; border-radius: 3px; white-space: nowrap; padding: 1px 6px; background: var(--status-idle); color: var(--ink); font-size: .77rem; }
 .status[data-status=COMPLETED] { color: #b8e7c7; background: var(--status-done); }
 .status[data-status=STARTED] { color: #ffde97; background: var(--status-active); }
+.quest-requirement {
+  display: inline-flex; align-items: center; gap: .4em;
+  padding: .2em .5em; border: 1px solid currentColor; border-radius: 6px;
+  background: var(--control); color: var(--muted); font-size: .85em; font-weight: 650;
+}
+.quest-requirement[data-requirement=met] { color: var(--positive); }
+.quest-requirement[data-requirement=unmet] { color: var(--negative); }
+.quest-requirement-icon {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.25em; height: 1.25em; border-radius: 50%; border: 1px solid currentColor;
+  line-height: 1;
+}
 .pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; }
 .pagination button { min-height: 34px; }
 .pagination span, .footnote { color: var(--muted); font-size: .8rem; }
