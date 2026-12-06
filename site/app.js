@@ -50,52 +50,40 @@ function element(tag, text, className) {
   return item;
 }
 
-function skillName(key) {
-  const names = { hitpoints: 'Constitution', runecraft: 'Runecrafting' };
-  return names[key] ?? key[0].toUpperCase() + key.slice(1);
-}
-
 function skillLabel(name) {
   const label = element('span', undefined, 'skill-label');
-  const icon = element('img');
-  icon.src = 'https://runescape.wiki/Special:FilePath/' + encodeURIComponent(name + '.png');
-  icon.alt = '';
-  icon.width = 20;
-  icon.height = 20;
-  icon.loading = 'lazy';
-  icon.addEventListener('error', () => icon.remove(), { once: true });
-  label.append(icon, document.createTextNode(name));
+  const index = skillNames.indexOf(name);
+  if (index >= 0) {
+    const icon = element('img');
+    icon.alt = '';
+    icon.width = icon.height = 24;
+    icon.src = './skill-icons.png';
+    icon.style.objectPosition = `-${index * 24}px 0px`;
+    icon.addEventListener('error', () => { icon.hidden = true; }, { once: true });
+    label.append(icon);
+  }
+  label.append(document.createTextNode(name));
   return label;
 }
 
-const historyKey = 'rs-helper:vicky-y:xp-history';
 let history = [];
-
-try {
-  history = JSON.parse(localStorage.getItem(historyKey) ?? '[]');
-  if (!Array.isArray(history)) history = [];
-  history = history.filter(point => point && Number.isFinite(Date.parse(point.at)) &&
-    Number.isFinite(point.total) && point.skills && typeof point.skills === 'object');
-} catch {
-  history = [];
-}
-
-function recordHistory(at, skills, shared) {
-  if (shared) {
-    history = shared;
-  } else if (!history.some(point => point.at === at)) {
-    history.push({
-      at,
-      total: skills.reduce((sum, skill) => sum + skill.xp, 0),
-      skills: Object.fromEntries(skills.map(skill => [skill.name, skill.xp])),
-    });
-    history.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-    history = history.slice(-180);
+function recordHistory(player, skills) {
+  const { snapshot, current } = player;
+  const shared = Array.isArray(snapshot.history);
+  const all = [...player.readings, current];
+  const unique = new Map();
+  for (const point of all) {
+    const key = Date.parse(point.at);
+    if (key > Date.parse(current.at)) continue;
+    const previous = unique.get(key);
+    unique.set(key, { ...point, skills: { ...previous?.skills, ...point.skills },
+      total: point.total ?? previous?.total });
+  }
+  history = [...unique.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  if (!shared && nickKey(snapshot.playerData.name) === 'vicky y') {
     try {
-      localStorage.setItem(historyKey, JSON.stringify(history));
-    } catch {
-      // The chart can still use readings from this visit.
-    }
+      localStorage.setItem('rs-helper:vicky-y:xp-history', JSON.stringify(history.slice(-180)));
+    } catch { /* The chart still works without persistent storage. */ }
   }
   const select = get('history-skill');
   get('history-source').textContent = shared
@@ -152,13 +140,13 @@ function renderHistory() {
 }
 
 function renderSkills(skills) {
-  const strongest = skills.slice(0, 5);
+  const strongest = skills.filter(skill => finite(skill.xp)).slice(0, 5);
   const scale = strongest[0]?.xp || 1;
   get('skill-count').textContent = `${skills.length} umiejętności`;
   get('skill-chart').replaceChildren(...strongest.map(skill => {
     const item = element('div', undefined, 'skill');
     const meta = element('div', undefined, 'skill-meta');
-    const amount = element('span', `Poz. ${skill.level} · ${formatXP(skill.xp)} XP`, 'numbers');
+    const amount = element('span', `Poz. ${skill.level ?? '—'} · ${formatXP(skill.xp)} XP`, 'numbers');
     amount.title = `${number.format(Math.floor(skill.xp))} XP`;
     meta.append(skillLabel(skill.name), amount);
     const track = element('div', undefined, 'track');
@@ -172,9 +160,9 @@ function renderSkills(skills) {
     const row = element('tr');
     const label = element('td');
     label.append(skillLabel(skill.name));
-    const amount = element('td', formatXP(skill.xp));
-    amount.title = number.format(Math.floor(skill.xp));
-    row.append(label, element('td', number.format(skill.level)), amount);
+    const amount = element('td', finite(skill.xp) ? formatXP(skill.xp) : 'Brak danych');
+    amount.title = finite(skill.xp) ? number.format(Math.floor(skill.xp)) : '';
+    row.append(label, element('td', finite(skill.level) ? number.format(skill.level) : 'Brak danych'), amount);
     return row;
   }));
 }
@@ -236,13 +224,14 @@ function renderQuestList() {
   const start = pageSize * currentPage;
   const rows = matches.slice(start, start + pageSize).map(quest => {
     const row = element('tr');
-    const state = element('span', labels[quest.status] ?? quest.status, 'status');
+    const state = element('span', labels[quest.status] ?? 'Brak danych', 'status');
     state.dataset.status = quest.status;
     const statusCell = element('td');
     statusCell.append(state);
     row.append(element('td', quest.title), statusCell,
-      element('td', quest.eligible ? 'Spełnione' : 'Niespełnione'),
-      element('td', number.format(quest.qp)), element('td', quest.members ? 'Members' : 'Free-to-play'));
+      element('td', quest.eligible == null ? 'Brak danych' : quest.eligible ? 'Spełnione' : 'Niespełnione'),
+      element('td', finite(quest.qp) ? number.format(quest.qp) : 'Brak danych'),
+      element('td', quest.members == null ? 'Brak danych' : quest.members ? 'Subskrypcja' : 'Darmowy'));
     return row;
   });
   if (rows.length === 0) {
@@ -262,40 +251,43 @@ function renderQuestList() {
 
 function display(snapshot) {
   const { playerData, playerEvents } = snapshot;
-  const skills = Object.entries(playerData.skills).map(([key, skill]) => ({
-    name: skillName(key), level: skill.level, xp: skill.fine_xp / 10,
-  })).sort((a, b) => b.xp - a.xp || alphabet.compare(a.name, b.name));
-  quests = Object.values(playerData.quests ?? {}).sort((a, b) => alphabet.compare(a.title, b.title));
-  const events = [...(playerEvents.events ?? [])].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
-  get('quests').hidden = !playerData.quests;
-  get('activity').hidden = !Array.isArray(playerEvents.events);
+  const player = preparePlayer(snapshot);
+  const { current } = player;
+  const skills = skillNames.filter(name => finite(current.skills[name]) || finite(current.levels[name]))
+    .map(name => ({ name, xp: current.skills[name], level: current.levels[name] }))
+    .sort((a, b) => (b.xp ?? -1) - (a.xp ?? -1) || alphabet.compare(a.name, b.name));
+  quests = [...player.quests.values()].sort((a, b) => alphabet.compare(a.title, b.title));
+  const events = (Array.isArray(playerEvents?.events) ? playerEvents.events : []).filter(e => Number.isFinite(Date.parse(e?.date)))
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  get('quests').hidden = !quests.length;
+  get('activity').hidden = !Array.isArray(playerEvents?.events);
   get('player').textContent = playerData.name;
   const time = element('time', date.format(new Date(snapshot.updatedAtUtc)));
   time.dateTime = snapshot.updatedAtUtc;
   get('snapshot').replaceChildren(document.createTextNode('Odczyt Jagex · '), time,
     document.createTextNode(' (czas polski)'));
-  get('total-level').textContent = number.format(skills.reduce((sum, skill) => sum + skill.level, 0));
-  const totalXP = skills.reduce((sum, skill) => sum + skill.xp, 0);
-  get('total-xp').textContent = formatXP(totalXP);
-  get('total-xp').title = number.format(Math.floor(totalXP));
+  const level = completeTotal(current.levels);
+  get('total-level').textContent = finite(level) ? number.format(level) : 'Brak danych';
+  get('total-xp').textContent = finite(current.total) ? formatXP(current.total) : 'Brak danych';
+  get('total-xp').title = finite(current.total) ? number.format(current.total) : '';
   get('quest-points').textContent = Number.isFinite(playerData.qp) ? number.format(playerData.qp) : '—';
   get('quest-max').textContent = Number.isFinite(playerData.qp_max) ? ` / ${number.format(playerData.qp_max)}` : '';
   renderSkills(skills);
-  recordHistory(snapshot.updatedAtUtc, skills, snapshot.history);
+  recordHistory(player, skills);
   renderEvents(events);
   if (playerData.quests) renderQuestStats();
-  else get('completed').textContent = '—';
+  if (!finite(current.completed)) get('completed').textContent = 'Brak danych';
   renderQuestList();
 }
 
 async function refresh() {
-  if (activeName) return;
+  if (activeName || pendingSearch || demoSuspended) return;
   const notice = get('load-error');
   try {
     const response = await fetch('./vicky_y.json', { cache: 'no-cache' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const snapshot = await response.json();
-    if (activeName) return;
+    if (activeName || pendingSearch || demoSuspended) return;
     if (!snapshot.playerData?.skills || !snapshot.playerData?.quests ||
       !Array.isArray(snapshot.playerEvents?.events) || !Number.isFinite(Date.parse(snapshot.updatedAtUtc))) {
       throw new Error('Nieprawidłowy format danych');
@@ -306,7 +298,7 @@ async function refresh() {
     }
     notice.hidden = true;
   } catch {
-    if (activeName) return;
+    if (activeName || pendingSearch || demoSuspended) return;
     notice.textContent = latestSnapshot
       ? 'Nie udało się odczytać nowego pliku. Nadal wyświetlam ostatni udany odczyt.'
       : 'Nie udało się wczytać danych postaci. Spróbuj odświeżyć stronę za chwilę.';
@@ -326,7 +318,7 @@ function showProfile() {
 }
 
 function openLookup(name) {
-  if (!/^[a-z\d _-]{1,12}$/i.test(name)) {
+  if (!validNick(name)) {
     get('search-status').textContent = 'Wpisz poprawny nick RuneScape, maksymalnie 12 znaków.';
     return;
   }
@@ -341,26 +333,25 @@ function openLookup(name) {
 }
 let activeName = '';
 let pendingSearch;
+let demoSuspended = false;
 
 async function searchPlayer(name, background = false) {
   pendingSearch?.abort();
   const request = new AbortController();
   pendingSearch = request;
+  demoSuspended = true;
   const status = get('search-status');
-  if (!background) status.textContent = 'Sprawdzam HiScores…';
+  if (!background) {
+    status.textContent = `Pobieram profil ${name}…`;
+    get('lookup-loading').hidden = false;
+    get('profile').hidden = get('profile-nav').hidden = true;
+  }
+  const slow = setTimeout(() => {
+    if (!background && pendingSearch === request) status.textContent = `Nadal czekam na dane gracza ${name}…`;
+  }, 4000);
   try {
-    const url = new URL(api, location.href);
-    url.searchParams.set('nick', name);
-    const response = await fetch(url, { signal: request.signal });
-    if (response.status === 404) {
-      const body = await response.json();
-      if (body.error === 'no_xp') throw new Error('Ta postać nie ma jeszcze 1 XP w żadnej umiejętności.');
-      throw new Error('Nie znaleziono postaci w HiScores. Sprawdź pisownię nicku.');
-    }
-    if (response.status === 400) throw new Error('Wpisz poprawny nick RuneScape, maksymalnie 12 znaków.');
-    if (!response.ok) throw new Error('Dane Jagex są chwilowo niedostępne. Spróbuj ponownie.');
-    const snapshot = await response.json();
-    if (!snapshot.playerData?.skills || !Array.isArray(snapshot.history)) throw new Error();
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(45000)]);
+    const snapshot = await fetchSnapshot(name, signal);
     if (request.signal.aborted) return;
     if (activeName.toLowerCase() !== name.toLowerCase()) {
       currentPage = 0;
@@ -369,21 +360,25 @@ async function searchPlayer(name, background = false) {
     }
     activeName = name;
     latestSnapshot = snapshot.updatedAtUtc;
-    display(snapshot);
     showProfile();
+    display(snapshot);
     get('load-error').hidden = true;
-    status.textContent = '';
+    status.textContent = profileStatus(snapshot);
     const page = new URL(location.href);
+    page.searchParams.delete('demo');
     page.searchParams.set('nick', name);
     window.history.replaceState(null, '', page);
   } catch (error) {
     if (!request.signal.aborted && !background) {
-      status.textContent = error instanceof TypeError || !error.message
-        ? 'Wyszukiwarka jest chwilowo niedostępna. Spróbuj ponownie.'
-        : error.message;
+      activeName = '';
+      status.textContent = requestError(error);
     }
   } finally {
-    if (pendingSearch === request) pendingSearch = undefined;
+    clearTimeout(slow);
+    if (pendingSearch === request) {
+      pendingSearch = undefined;
+      get('lookup-loading').hidden = true;
+    }
   }
 }
 

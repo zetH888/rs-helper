@@ -1,0 +1,186 @@
+'use strict';
+
+// Atlas order follows the English names on the RS3 Wiki Skills page.
+const skillNames = [
+  'Agility', 'Archaeology', 'Attack', 'Constitution', 'Construction', 'Cooking',
+  'Crafting', 'Defence', 'Divination', 'Dungeoneering', 'Farming', 'Firemaking',
+  'Fishing', 'Fletching', 'Herblore', 'Hunter', 'Invention', 'Magic', 'Mining',
+  'Necromancy', 'Prayer', 'Ranged', 'Runecrafting', 'Slayer', 'Smithing',
+  'Strength', 'Summoning', 'Thieving', 'Woodcutting',
+];
+const skillAliases = new Map(skillNames.map(name => [name.toLowerCase(), name]));
+skillAliases.set('hitpoints', 'Constitution');
+skillAliases.set('runecraft', 'Runecrafting');
+
+// RS3 Wiki Experience/Table, elite curve. Index 0 is level 1.
+const inventionXP = [
+  0, 830, 1861, 2902, 3980, 5126, 6380, 7787,
+  9400, 11275, 13605, 16372, 19656, 23546, 28134, 33520,
+  39809, 47109, 55535, 65209, 77190, 90811, 106221, 123573,
+  143025, 164742, 188893, 215651, 245196, 277713, 316311, 358547,
+  404634, 454796, 509259, 568254, 632019, 700797, 774834, 854383,
+  946227, 1044569, 1149696, 1261903, 1381488, 1508756, 1644015, 1787581,
+  1939773, 2100917, 2283490, 2476369, 2679917, 2894505, 3120508, 3358307,
+  3608290, 3870846, 4146374, 4435275, 4758122, 5096111, 5449685, 5819299,
+  6205407, 6608473, 7028964, 7467354, 7924122, 8399751, 8925664, 9472665,
+  10041285, 10632061, 11245538, 11882262, 12542789, 13227679, 13937496, 14672812,
+  15478994, 16313404, 17176661, 18069395, 18992239, 19945833, 20930821, 21947856,
+  22997593, 24080695, 25259906, 26475754, 27728955, 29020233, 30350318, 31719944,
+  33129852, 34580790, 36073511, 37608773, 39270442, 40978509, 42733789, 44537107,
+  46389292, 48291180, 50243611, 52247435, 54303504, 56412678, 58575824, 60793812,
+  63067521, 65397835, 67785643, 70231841, 72737330, 75303019, 77929820, 80618654,
+  83370445, 86186124, 89066630, 92012904, 95025896, 98106559, 101255855, 104474750,
+  107764216, 111125230, 114558777, 118065845, 121647430, 125304532, 129038159, 132849323,
+  136739041, 140708338, 144758242, 148889790, 153104021, 157401983, 161784728, 166253312,
+  170808801, 175452262, 180184770, 185007406, 189921255, 194927409,
+];
+const standardXP = [0];
+let points = 0;
+for (let level = 1; level < 120; level++) {
+  points += Math.floor(level + 300 * 2 ** (level / 7));
+  standardXP.push(Math.floor(points / 4));
+}
+
+function virtualLevel(name, xp) {
+  if (!Number.isFinite(xp)) return null;
+  const curve = name === 'Invention' ? inventionXP : standardXP;
+  const next = curve.findIndex(threshold => threshold > xp);
+  return next < 0 ? curve.length : next;
+}
+
+const dayMs = 86_400_000;
+const finite = value => Number.isFinite(value) && value >= 0;
+const nickKey = name => name.trim().replace(/[_ ]+/g, ' ').toLowerCase();
+const validNick = name => /^[a-z\d _-]{1,12}$/i.test(name) && /[a-z\d]/i.test(name);
+const knownStatus = status => ['COMPLETED', 'STARTED', 'NOT_STARTED'].includes(status);
+
+function normalizeSkills(raw, field) {
+  const values = {};
+  for (const [key, record] of Object.entries(raw ?? {})) {
+    const name = skillAliases.get(key.toLowerCase());
+    const value = field ? record?.[field] : record;
+    if (name && finite(value)) values[name] = field === 'fine_xp' ? value / 10 : value;
+  }
+  return values;
+}
+
+function completeTotal(values) {
+  if (!skillNames.every(name => finite(values?.[name]))) return null;
+  return Math.round(Object.values(values).reduce((a, b) => a + b, 0) * 10) / 10;
+}
+
+function normalizeHistory(rows) {
+  return (Array.isArray(rows) ? rows : []).filter(row => Number.isFinite(Date.parse(row?.at)))
+    .map(row => {
+      const skills = normalizeSkills(row.skills);
+      return { at: row.at, skills, total: finite(row.total) ? row.total : completeTotal(skills) };
+    }).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+function questRecords(raw) {
+  const records = new Map();
+  for (const [key, quest] of Object.entries(raw ?? {})) {
+    if (!quest?.title) continue;
+    const id = quest.id ?? (Array.isArray(raw) ? null : key);
+    records.set(id == null ? 'title:' + quest.title.toLowerCase() : String(id), quest);
+  }
+  return records;
+}
+
+function currentReading(snapshot) {
+  const player = snapshot.playerData;
+  const skills = normalizeSkills(player.skills, 'fine_xp');
+  const levels = normalizeSkills(player.skills, 'level');
+  const quests = [...questRecords(player.quests).values()];
+  const completed = quests.length && quests.every(q => knownStatus(q.status))
+    ? quests.filter(q => q.status === 'COMPLETED').length : null;
+  return { at: snapshot.updatedAtUtc, total: completeTotal(skills), skills, levels, completed };
+}
+
+// Keep one observed snapshot per UTC day and player, for measures absent from API history.
+function observedReadings(name, current) {
+  const key = 'rs-helper:observations:' + nickKey(name);
+  let rows = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved)) rows = saved.filter(row => Number.isFinite(Date.parse(row?.at)));
+  } catch { /* Storage is optional. */ }
+  const time = Date.parse(current.at);
+  if (!Number.isFinite(time)) return rows;
+  const day = Math.floor(time / dayMs);
+  const sameDay = rows.find(row => Math.floor(Date.parse(row.at) / dayMs) === day);
+  // A background response or an older demo must not displace a newer observation.
+  if (!sameDay || Date.parse(sameDay.at) < time) {
+    rows = rows.filter(row => row !== sameDay);
+    rows.push(current);
+    rows.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    rows = rows.slice(-45);
+    try { localStorage.setItem(key, JSON.stringify(rows)); } catch { /* Keep this visit usable. */ }
+  }
+  return rows;
+}
+
+function preparePlayer(snapshot) {
+  const current = currentReading(snapshot);
+  const observed = observedReadings(snapshot.playerData.name, current);
+  return {
+    snapshot, current, quests: questRecords(snapshot.playerData.quests),
+    readings: [...observed, ...normalizeHistory(snapshot.history), ...demoHistory(snapshot.playerData.name)],
+  };
+}
+
+function periodReadings(player, days) {
+  const target = Date.parse(player.current.at) - days * dayMs;
+  // Same UTC calendar day, nearest to the end reading's time of day.
+  return player.readings.filter(row => Math.floor(Date.parse(row.at) / dayMs) === Math.floor(target / dayMs))
+    .sort((a, b) => Math.abs(Date.parse(a.at) - target) - Math.abs(Date.parse(b.at) - target));
+}
+
+function measure(row, metric, name, virtual) {
+  if (metric === 'quest') return row.completed;
+  if (metric === 'xp') return name ? row.skills?.[name] : row.total;
+  if (!virtual) return name ? row.levels?.[name] : completeTotal(row.levels);
+  if (name) return virtualLevel(name, row.skills?.[name]);
+  const levels = Object.fromEntries(skillNames.map(n => [n, virtualLevel(n, row.skills?.[n])]));
+  return completeTotal(levels);
+}
+
+async function fetchSnapshot(name, signal) {
+  const url = new URL(api, location.href);
+  url.searchParams.set('nick', name);
+  const response = await fetch(url, { signal, cache: 'no-store' });
+  if (response.status === 404) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error === 'no_xp' ? 'Postać nie ma jeszcze 1 XP.' : 'Nie znaleziono postaci w HiScores.');
+  }
+  if (response.status === 403) throw new Error('Dane tej postaci są prywatne lub dostęp jest ograniczony.');
+  if (response.status === 400) throw new Error('Nieprawidłowy nick postaci.');
+  if (!response.ok) throw new Error('Serwer danych jest chwilowo niedostępny. Spróbuj ponownie.');
+  const snapshot = await response.json();
+  if (!snapshot?.playerData?.name || !Number.isFinite(Date.parse(snapshot.updatedAtUtc))) {
+    throw new Error('Serwer zwrócił niepełną odpowiedź bez nazwy lub daty odczytu.');
+  }
+  return snapshot;
+}
+
+function requestError(error) {
+  if (error.name === 'TimeoutError') return 'Serwer nie odpowiedział na czas. Spróbuj ponownie.';
+  if (error instanceof TypeError) return 'Nie udało się połączyć z serwerem. Spróbuj ponownie.';
+  if (error instanceof SyntaxError) return 'Serwer zwrócił nieczytelne dane. Spróbuj ponownie.';
+  return error.message;
+}
+
+function demoHistory(name) {
+  if (nickKey(name) !== 'vicky y') return [];
+  try {
+    return normalizeHistory(JSON.parse(localStorage.getItem('rs-helper:vicky-y:xp-history')));
+  } catch { return []; }
+}
+
+function profileStatus(snapshot) {
+  const { name, skills, quests } = snapshot.playerData;
+  const missing = [];
+  if (completeTotal(normalizeSkills(skills, 'fine_xp')) === null) missing.push('umiejętności');
+  if (!questRecords(quests).size) missing.push('questów');
+  return missing.length ? `${name} · Dane częściowe. Brak pełnych danych ${missing.join(' i ')}.` : `Wczytano profil ${name}.`;
+}

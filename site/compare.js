@@ -1,0 +1,213 @@
+'use strict';
+
+const compareInputs = [get('nick-1'), get('nick-2'), get('nick-3')];
+const precise = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
+let slots = [];
+let comparisonRequest;
+let prefillFocus = false;
+
+function navigate() {
+  const comparing = location.hash === '#compare';
+  document.body.classList.toggle('comparing', comparing);
+  get('compare').hidden = !comparing;
+  if (comparing) {
+    (prefillFocus ? compareInputs[1] : get('compare-title')).focus();
+    prefillFocus = false;
+  } else if (!get('profile').hidden) {
+    renderHistory();
+  }
+}
+window.addEventListener('hashchange', navigate);
+get('profile-compare').addEventListener('click', () => {
+  compareInputs[0].value = get('player').textContent;
+  prefillFocus = true;
+  location.hash = 'compare';
+});
+navigate();
+
+function makeTable(target, title, rows) {
+  const table = element('table', undefined, 'compare-table');
+  table.setAttribute('aria-label', title);
+  const header = table.createTHead().insertRow();
+  for (const text of [title, ...slots.map(slot => slot.name)]) {
+    const th = element('th', text);
+    th.scope = 'col';
+    header.append(th);
+  }
+  const body = table.createTBody();
+  for (const [label, columns] of rows) {
+    const tr = body.insertRow();
+    const th = element('th');
+    th.scope = 'row';
+    th.append(label);
+    tr.append(th);
+    columns.forEach((value, i) => {
+      const td = tr.insertCell();
+      const nick = element('span', slots[i].name, 'cell-player');
+      nick.setAttribute('aria-hidden', 'true');
+      td.append(nick, value);
+    });
+  }
+  target.replaceChildren(table);
+}
+
+function signed(value) {
+  return (value > 0 ? '+' : value < 0 ? '−' : '') + precise.format(Math.abs(value));
+}
+
+function measurement(slot, metric, name, view) {
+  if (slot.loading) return { message: 'Pobieranie…' };
+  if (!slot.player) return { message: view.days ? 'Brak danych historycznych' : 'Brak danych' };
+  const end = measure(slot.player.current, metric, name, view.virtual);
+  if (!view.days) return finite(end) ? { value: end } : { message: 'Brak danych' };
+  if (finite(end)) {
+    for (const row of slot.baselines) {
+      const start = measure(row, metric, name, view.virtual);
+      if (finite(start)) {
+        slot.usedDates.add(row.at);
+        return { value: Math.round((end - start) * 10) / 10, at: row.at };
+      }
+    }
+  }
+  return { message: 'Brak danych historycznych' };
+}
+
+function metricCells(metric, name, unit, view) {
+  const values = slots.map(slot => measurement(slot, metric, name, view));
+  const baseline = values[view.reference].value;
+  return values.map(({ value, at, message }, i) => {
+    const line = element('span', undefined, 'metric');
+    if (message) {
+      line.textContent = unit ? `${unit} · ${message}` : message;
+      return line;
+    }
+    const amount = view.days ? signed(value) : precise.format(value);
+    line.append(document.createTextNode(unit ? `${amount} ${unit}` : amount));
+    const delta = Math.round((value - baseline) * 10) / 10;
+    let detail = 'brak odniesienia';
+    if (i === view.reference) detail = 'punkt odniesienia';
+    else if (Number.isFinite(delta)) detail = delta === 0 ? '0 · remis' : signed(delta);
+    const difference = element('small', ' (' + detail + ')', 'delta');
+    if (i !== view.reference && Number.isFinite(delta)) difference.classList.add(delta > 0 ? 'positive' : delta < 0 ? 'negative' : 'tie');
+    line.append(difference);
+    if (at) line.title = date.format(Date.parse(at)) + ' → ' + date.format(Date.parse(slots[i].player.current.at));
+    return line;
+  });
+}
+
+function renderMetrics() {
+  const view = { days: Number(get('period').value), virtual: get('level-mode').value === 'virtual',
+    reference: Number(get('reference').value) };
+  get('period-note').hidden = !view.days;
+  for (const slot of slots) {
+    slot.baselines = view.days && slot.player ? periodReadings(slot.player, view.days) : [];
+    slot.usedDates = new Set();
+  }
+  const levelTitle = view.virtual ? 'Poziom wirtualny' : 'Poziom rzeczywisty';
+  const summary = [['Poziom całkowity', 'level'], ['Łączne XP', 'xp'], ['Ukończone questy', 'quest']];
+  makeTable(get('compare-summary'), view.days ? 'Przyrost' : 'Stan obecny', summary.map(([title, metric]) =>
+    [title, metricCells(metric, null, '', view)]));
+  makeTable(get('compare-skills'), levelTitle + ' i XP', skillNames.map(name => {
+    const levels = metricCells('level', name, 'poz.', view);
+    const xp = metricCells('xp', name, 'XP', view);
+    return [skillLabel(name), levels.map((level, i) => {
+      const cell = element('div');
+      cell.append(level, xp[i]);
+      return cell;
+    })];
+  }));
+  for (const slot of slots) {
+    if (!slot.player) continue;
+    const end = date.format(Date.parse(slot.player.current.at));
+    const starts = [...slot.usedDates].map(at => date.format(Date.parse(at)));
+    slot.dates.textContent = starts.length ? `Od ${[...new Set(starts)].join(' / ')} do ${end}` : `Odczyt: ${end}`;
+    if (view.days && !starts.length) slot.dates.append(' · Brak danych historycznych');
+  }
+}
+
+function renderComparisonQuests() {
+  const mode = get('quest-view').value;
+  const titles = new Map();
+  for (const slot of slots) {
+    for (const [id, quest] of slot.player?.quests ?? []) {
+      if (!titles.has(id)) titles.set(id, quest.title);
+    }
+  }
+  const rows = [];
+  for (const [id, title] of [...titles].sort((a, b) => alphabet.compare(a[1], b[1]))) {
+    const states = slots.map(slot => slot.player?.quests.get(id)?.status);
+    const unfinished = status => status === 'NOT_STARTED' || status === 'STARTED';
+    if (mode === 'diff' && !(states.includes('COMPLETED') && states.some(unfinished))) continue;
+    if (mode === 'todo' && !states.every(unfinished)) continue;
+    rows.push([title, states.map((status, i) => {
+      const node = element('span', slots[i].loading ? 'Pobieranie…' : labels[status] ?? 'Brak danych', 'status');
+      node.dataset.status = status ?? '';
+      return node;
+    })]);
+  }
+  const target = get('compare-quests');
+  if (rows.length) makeTable(target, 'Quest', rows);
+  else target.replaceChildren(element('p', slots.some(slot => slot.loading)
+    ? 'Oczekiwanie na statusy questów…' : 'Brak potwierdzonych pozycji w tym widoku.'));
+}
+
+async function loadSlot(slot, controller) {
+  const slow = setTimeout(() => {
+    if (!controller.signal.aborted) slot.status.textContent = 'Nadal czekam na odpowiedź serwera…';
+  }, 4000);
+  try {
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]);
+    const snapshot = await fetchSnapshot(slot.name, signal);
+    if (controller.signal.aborted) return;
+    slot.player = preparePlayer(snapshot);
+    slot.status.textContent = profileStatus(snapshot);
+  } catch (error) {
+    if (!controller.signal.aborted) slot.status.textContent = requestError(error);
+  } finally {
+    clearTimeout(slow);
+    if (!controller.signal.aborted) {
+      slot.loading = false;
+      slot.skeleton.remove();
+      renderMetrics();
+      renderComparisonQuests();
+    }
+  }
+}
+
+function newSlot(name) {
+  const card = element('div', undefined, 'player-state');
+  const status = element('p');
+  status.setAttribute('role', 'status');
+  const skeleton = element('div', undefined, 'skeleton');
+  skeleton.setAttribute('aria-hidden', 'true');
+  const dates = element('p');
+  card.append(element('strong', name), status, dates, skeleton);
+  get('player-states').append(card);
+  status.textContent = `Pobieram profil ${name}…`;
+  return { name, status, dates, skeleton, loading: true };
+}
+
+get('compare-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const names = compareInputs.map(input => input.value.trim());
+  if (!names[2]) names.pop();
+  const invalid = names.findIndex((name, i) => !validNick(name) || names.slice(0, i).some(n => nickKey(n) === nickKey(name)));
+  const status = get('compare-status');
+  if (invalid >= 0) {
+    status.textContent = validNick(names[invalid]) ? 'Podaj różne nicki graczy.' : 'Wpisz poprawny nick RuneScape, maksymalnie 12 znaków.';
+    compareInputs[invalid].focus();
+    return;
+  }
+  comparisonRequest?.abort();
+  comparisonRequest = new AbortController();
+  status.textContent = '';
+  get('compare-results').hidden = false;
+  get('player-states').replaceChildren();
+  slots = names.map(newSlot);
+  get('reference').replaceChildren(...names.map((name, i) => new Option(name, String(i))));
+  renderMetrics();
+  renderComparisonQuests();
+  for (const slot of slots) loadSlot(slot, comparisonRequest);
+});
+for (const id of ['period', 'level-mode', 'reference']) get(id).addEventListener('change', renderMetrics);
+get('quest-view').addEventListener('change', renderComparisonQuests);
