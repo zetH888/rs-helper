@@ -107,8 +107,9 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         calls = len(self.calls)
         await p.select_option("#reference", "1")
         mining = self.row("skills", "Mining")
-        for i, delta in enumerate(["−10", "punkt odniesienia", "+5"]):
+        for i, delta in [(0, "−10"), (2, "+5")]:
             await expect(mining.locator("td").nth(i)).to_contain_text(delta)
+        await expect(p.locator("#compare-skills th.reference-column")).to_contain_text("Punkt odniesienia")
         await expect(self.row("skills", "Defence")).to_contain_text("0 · remis")
         await p.select_option("#level-mode", "virtual")
         for i, level in enumerate([149, 150, 150]):
@@ -117,6 +118,11 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         for mode, count in [("diff", 2), ("todo", 1), ("all", 4)]:
             await p.select_option("#quest-view", mode)
             await expect(p.locator("#compare-quests tbody tr")).to_have_count(count)
+        await p.locator("#compare-quest-search").fill("renamed")
+        await expect(self.row("quests", "Renamed quest")).to_have_count(0)
+        await p.locator("#compare-quest-search").fill("quest 1")
+        await expect(p.locator("#compare-quest-count")).to_have_text("Liczba wyników: 1")
+        await p.locator("#compare-quest-search").clear()
         await expect(self.row("summary", "Ukończone questy").locator("td").first).to_contain_text("3")
         for days in [7, 30]:
             await p.select_option("#period", str(days))
@@ -131,9 +137,11 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         for width in [390, 320]:
             await p.set_viewport_size({"width": width, "height": 844})
             self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-            self.assertEqual(await mining.locator(".cell-player").all_text_contents(), NAMES)
-            for cell in await mining.locator(".cell-player").all():
-                await expect(cell).to_be_visible()
+            await expect(mining.locator("td:visible")).to_have_count(2)
+            await expect(mining.locator("td.reference-column")).to_be_visible()
+            await p.select_option("#rival", "2")
+            await expect(mining.locator("td").nth(2)).to_be_visible()
+            await expect(mining.locator("td").first).to_be_hidden()
         self.assertEqual(len(self.calls), calls)
         await self.compare(["North Knight", "north_knight"])
         await expect(p.locator("#compare-status")).to_contain_text("różne nicki")
@@ -144,7 +152,19 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.goto(self.url + "?demo=1#profile")
         await expect(p.locator("#player")).to_have_text("Vicky_y")
         await expect(p.locator("#recent-events li")).to_have_count(6)
-        await p.locator("#skills summary").click()
+        await expect(p.locator("#lookup")).to_be_hidden()
+        await p.select_option("#theme", "astral")
+        await p.reload()
+        await expect(p.locator("html")).to_have_attribute("data-theme", "astral")
+        await expect(p.locator("#recent-events li")).to_have_count(6)
+        await p.select_option("#skill-sort", "name")
+        await expect(p.locator("#skill-list tr").first).to_contain_text("Agility")
+        await p.set_viewport_size({"width": 320, "height": 844})
+        self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        details = p.locator("#quest-list .quest-details").first
+        await details.locator("summary").click()
+        await expect(details.locator("dl")).to_be_visible()
+        await p.set_viewport_size({"width": 1280, "height": 900})
         icons = p.locator("#skill-list img")
         await expect(icons).to_have_count(29)
         self.assertTrue(await icons.evaluate_all(
@@ -180,6 +200,10 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#player")).to_have_text(NAMES[1])
         self.delays[NAMES[0]].set()
         await expect(p.locator("#history-chart")).to_be_visible()
+        await expect(p.locator("#history-dates span")).to_have_count(2)
+        await expect(p.locator("#history-scale span").first).to_be_visible()
+        await p.locator("#change-player").click()
+        await expect(p.locator("#player-name")).to_be_focused()
         await p.select_option("#history-skill", "Constitution")
         await expect(p.locator("#history-summary")).to_contain_text("odczytów")
         await expect(p.locator("#player")).to_have_text(NAMES[1])
