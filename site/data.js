@@ -73,7 +73,10 @@ function normalizeHistory(rows) {
   return (Array.isArray(rows) ? rows : []).filter(row => Number.isFinite(Date.parse(row?.at)))
     .map(row => {
       const skills = normalizeSkills(row.skills);
-      return { at: row.at, skills, total: finite(row.total) ? row.total : completeTotal(skills) };
+      return {
+        at: row.at, skills, total: finite(row.total) ? row.total : completeTotal(skills),
+        levels: normalizeSkills(row.levels), completed: finite(row.completed) ? row.completed : null,
+      };
     }).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
@@ -120,12 +123,34 @@ function observedReadings(name, current) {
   return rows;
 }
 
+function mergeReadings(sources, latest) {
+  const merged = new Map();
+  for (const rows of sources) {
+    for (const row of rows) {
+      const time = Date.parse(row.at);
+      if (!Number.isFinite(time) || time > latest) continue;
+      const previous = merged.get(time);
+      merged.set(time, {
+        at: row.at,
+        skills: { ...previous?.skills, ...row.skills },
+        levels: { ...previous?.levels, ...row.levels },
+        total: row.total ?? previous?.total,
+        completed: row.completed ?? previous?.completed,
+      });
+    }
+  }
+  return [...merged.entries()].sort(([a], [b]) => a - b).map(([, row]) => row);
+}
+
 function preparePlayer(snapshot) {
   const current = currentReading(snapshot);
-  const observed = observedReadings(snapshot.playerData.name, current);
+  const archived = normalizeHistory(snapshot.archiveHistory);
+  const observed = archived.length ? [] : observedReadings(snapshot.playerData.name, current);
+  const legacy = archived.length ? [] : demoHistory(snapshot.playerData.name);
   return {
     snapshot, current, quests: questRecords(snapshot.playerData.quests),
-    readings: [...observed, ...normalizeHistory(snapshot.history), ...demoHistory(snapshot.playerData.name)],
+    readings: mergeReadings([observed, legacy, normalizeHistory(snapshot.history), archived, [current]],
+      Date.parse(current.at)),
   };
 }
 
@@ -145,7 +170,44 @@ function measure(row, metric, name, virtual) {
   return completeTotal(levels);
 }
 
+async function fetchArchivedHistory(name, signal) {
+  try {
+    const timeout = AbortSignal.timeout(4000);
+    const response = await fetch('./data/history/' + encodeURIComponent(nickKey(name).replace(/ /g, '_')) + '.json', {
+      cache: 'no-cache', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+    if (response.ok) {
+      const rows = await response.json();
+      if (Array.isArray(rows)) return rows;
+    }
+  } catch { /* The latest profile can still be displayed on its own. */ }
+  return [];
+}
+
+async function fetchPublishedProfile(name, signal) {
+  const key = nickKey(name).replace(/ /g, '_');
+  const path = key === 'vicky_y' ? './vicky_y.json' : './data/profiles/' + encodeURIComponent(key) + '.json';
+  const response = await fetch(path, { signal, cache: 'no-cache' });
+  if (!response.ok) return null;
+  const snapshot = await response.json();
+  if (nickKey(snapshot?.playerData?.name ?? '') !== nickKey(name) ||
+      !Number.isFinite(Date.parse(snapshot.updatedAtUtc))) return null;
+  snapshot.archiveHistory = await fetchArchivedHistory(name, signal);
+  return snapshot;
+}
+
 async function fetchSnapshot(name, signal) {
+  try {
+    return await fetchLiveSnapshot(name, signal);
+  } catch (error) {
+    if (signal?.aborted || !(error instanceof TypeError || error.status >= 500)) throw error;
+    const archived = await fetchPublishedProfile(name, signal).catch(() => null);
+    if (archived) return archived;
+    throw error;
+  }
+}
+
+async function fetchLiveSnapshot(name, signal) {
   const url = new URL(api, location.href);
   url.searchParams.set('nick', name);
   const response = await fetch(url, { signal, cache: 'no-store' });
@@ -155,11 +217,16 @@ async function fetchSnapshot(name, signal) {
   }
   if (response.status === 403) throw new Error('Dane tej postaci są prywatne lub dostęp jest ograniczony.');
   if (response.status === 400) throw new Error('Nieprawidłowy nick postaci.');
-  if (!response.ok) throw new Error('Serwer danych jest chwilowo niedostępny. Spróbuj ponownie.');
+  if (!response.ok) {
+    const error = new Error('Serwer danych jest chwilowo niedostępny. Spróbuj ponownie.');
+    error.status = response.status;
+    throw error;
+  }
   const snapshot = await response.json();
   if (!snapshot?.playerData?.name || !Number.isFinite(Date.parse(snapshot.updatedAtUtc))) {
     throw new Error('Serwer zwrócił niepełną odpowiedź bez nazwy lub daty odczytu.');
   }
+  snapshot.archiveHistory = await fetchArchivedHistory(snapshot.playerData.name, signal);
   return snapshot;
 }
 

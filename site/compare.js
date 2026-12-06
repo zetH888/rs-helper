@@ -16,7 +16,7 @@ function navigate() {
   } else if (location.hash === '#lookup') {
     openPlayerLookup();
   } else if (!get('profile').hidden) {
-    renderHistory();
+    historyView.render();
   }
 }
 window.addEventListener('hashchange', navigate);

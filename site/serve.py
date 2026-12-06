@@ -1,6 +1,7 @@
 """Serve the RS Helper site and its latest snapshot on local loopback."""
 
 import argparse
+import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -15,6 +16,8 @@ ROUTES = {
     "/compare.js": (SITE / "compare.js", "text/javascript; charset=utf-8"),
     "/skill-icons.png": (SITE / "skill-icons.png", "image/png"),
     "/app.js": (SITE / "app.js", "text/javascript; charset=utf-8"),
+    "/history.js": (SITE / "history.js", "text/javascript; charset=utf-8"),
+    "/quests.js": (SITE / "quests.js", "text/javascript; charset=utf-8"),
     "/vicky_y.json": (SITE.parent / "vicky_y.json", "application/json; charset=utf-8"),
 }
 
@@ -27,7 +30,14 @@ class SiteHandler(BaseHTTPRequestHandler):
         self.send_asset(include_body=False)
 
     def send_asset(self, include_body=True):
-        route = ROUTES.get(urlsplit(self.path).path)
+        path = urlsplit(self.path).path
+        route = ROUTES.get(path)
+        if re.fullmatch(r"/data/(?:history|profiles)/[a-z0-9_-]+\.json", path):
+            route = (SITE.parent / path.lstrip("/"), "application/json; charset=utf-8")
+            if not route[0].is_file():
+                route = None
+        if re.fullmatch(r"/fonts/(?:alegreya|cinzel)-latin(?:-ext)?-wght-normal\.woff2", path):
+            route = (SITE / path.lstrip("/"), "font/woff2")
         if route is None:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
