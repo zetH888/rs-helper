@@ -6,16 +6,18 @@
   <meta name="description" content="Statystyki, historia XP, questy i dziennik przygód postaci RuneScape 3.">
   <meta name="rs-helper-api" content="https://vps-vickyyy.tail54f557.ts.net/api/player">
   <title>RS Helper | Tracker RuneScape 3</title>
-  <link rel="stylesheet" href="./style.css?v=theme-buttons">
+  <link rel="stylesheet" href="./style.css?v=progress-controls">
   <script src="./data.js" defer></script>
-  <script src="./app.js?v=theme-buttons" defer></script>
-  <script src="./compare.js?v=aff2f21" defer></script>
+  <script src="./app.js?v=progress-controls" defer></script>
+  <script src="./compare.js?v=progress-controls" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Przejdź do treści</a>
   <header class="top"><div class="frame top-inner">
     <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">RS</span> RS Helper</a>
-    <a class="compare-link" href="#compare">Compare 😈</a>
+    <a class="compare-link" href="#compare" aria-label="Porównaj graczy" title="Porównaj graczy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h16M7 16V9m5 7V4m5 12v-5"/></svg><span>Porównaj</span>
+    </a>
     <div class="theme-picker" role="group" aria-label="Motyw kolorystyczny">
       <button type="button" data-theme-option="gielinor" aria-label="Gielinor" aria-pressed="true" title="Gielinor">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c4-5 7-8 12-11M8 16C4 8 11 4 20 4c0 9-4 16-12 12Z"/></svg>
@@ -50,7 +52,7 @@
     <section id="compare" hidden aria-labelledby="compare-title">
       <header class="hero">
         <a href="#lookup" class="back-link">← Wyszukiwarka</a>
-        <h1 id="compare-title" tabindex="-1">Compare 😈</h1>
+        <h1 id="compare-title" tabindex="-1">Porównaj</h1>
         <form id="compare-form">
           <div class="compare-fields">
             <label>Gracz 1<input type="search" id="nick-1" required maxlength="12" autocomplete="off" spellcheck="false"></label>
@@ -64,10 +66,10 @@
       <div id="compare-results" hidden>
         <div class="panel">
           <div class="compare-options">
-            <label>Okres<select id="period"><option value="0">Teraz</option><option value="7">7 dni</option><option value="30">30 dni</option></select></label>
-            <label>Poziomy<select id="level-mode"><option value="actual">Rzeczywiste</option><option value="virtual">Wirtualne (virtual levels)</option></select></label>
-            <label>Gracz odniesienia<select id="reference"></select></label>
-            <label id="rival-control" hidden>Drugi widoczny gracz<select id="rival"></select></label>
+            <fieldset class="choices" id="period"><legend>Okres</legend><div class="choice-items"><label><input type="radio" name="period" value="0" checked><span>Teraz</span></label><label><input type="radio" name="period" value="7"><span>7 dni</span></label><label><input type="radio" name="period" value="30"><span>30 dni</span></label></div></fieldset>
+            <fieldset class="choices" id="level-mode"><legend>Poziomy</legend><div class="choice-items"><label><input type="radio" name="level-mode" value="actual" checked><span>Rzeczywiste</span></label><label><input type="radio" name="level-mode" value="virtual"><span>Wirtualne</span></label></div></fieldset>
+            <fieldset class="choices" id="reference"><legend>Gracz odniesienia</legend><div class="choice-items"></div></fieldset>
+            <fieldset class="choices" id="rival-control" hidden><legend>Drugi widoczny gracz</legend><div class="choice-items" id="rival"></div></fieldset>
           </div>
           <p id="period-note" class="footnote" hidden>Odczyt bazowy pochodzi z dnia UTC sprzed 7 lub 30 dni. Daty poniżej są podane w czasie polskim. API zapisuje XP. Poziomy rzeczywiste i liczbę ukończeń przeglądarka zapamiętuje podczas wizyt.</p>
           <div id="player-states"></div>
@@ -76,9 +78,7 @@
         </div>
         <section class="panel"><h2>Umiejętności</h2><div id="compare-skills"></div></section>
         <section class="panel">
-          <div class="section-head"><h2>Questy</h2><label>Widok<select id="quest-view">
-            <option value="diff">Różnice</option><option value="todo">Wspólne do zrobienia</option><option value="all">Pełna lista</option>
-          </select></label></div>
+          <div class="section-head"><h2>Questy</h2><fieldset class="choices" id="quest-view"><legend>Widok</legend><div class="choice-items"><label><input type="radio" name="quest-view" value="diff" checked><span>Różnice</span></label><label><input type="radio" name="quest-view" value="todo"><span>Wspólne do zrobienia</span></label><label><input type="radio" name="quest-view" value="all"><span>Pełna lista</span></label></div></fieldset></div>
           <p class="footnote">Aktualne statusy z Jagex. Licznik obejmuje ukończone pozycje z tej listy, w tym miniquesty i podquesty.</p>
           <label class="compare-quest-search">Nazwa questa <input type="search" id="compare-quest-search" autocomplete="off"></label>
           <p class="footnote" id="compare-quest-count" role="status"></p>
@@ -108,8 +108,25 @@
     <section class="panel history-panel" id="history" aria-labelledby="history-title">
       <div class="section-head">
         <h2 id="history-title">Historia XP</h2>
-        <label class="history-select">Umiejętność <select id="history-skill"><option value="">Łączne XP</option></select></label>
+        <div class="history-controls" role="group" aria-label="Seria XP">
+          <button type="button" id="history-total" aria-pressed="true">Łączne XP</button>
+          <button type="button" id="history-pick" aria-haspopup="dialog" aria-controls="history-skills">Umiejętności</button>
+        </div>
       </div>
+      <div class="history-controls">
+        <label for="history-from">Od</label>
+        <input type="date" id="history-from" disabled>
+        <button type="button" id="history-all" disabled>Cała historia</button>
+      </div>
+      <dialog id="history-skills" aria-labelledby="history-skills-title">
+        <form method="dialog" class="section-head">
+          <h2 id="history-skills-title">Wybierz umiejętność</h2>
+          <button aria-label="Zamknij wybór umiejętności">×</button>
+        </form>
+        <label>Szukaj <input type="search" id="history-skill-search" autofocus autocomplete="off"></label>
+        <div id="history-skill-results" class="history-skill-grid"></div>
+        <p id="history-skill-empty" role="status" hidden>Brak pasujących umiejętności.</p>
+      </dialog>
       <p class="history-summary" id="history-summary">Wczytywanie odczytu…</p>
       <div id="history-plot" class="history-plot" hidden>
         <div id="history-scale" aria-hidden="true"></div>
@@ -124,11 +141,8 @@
           <h2 id="skills-title">Umiejętności</h2>
           <span class="aside" id="skill-count"></span>
         </div>
-        <label class="skill-sort">Sortuj według <select id="skill-sort">
-          <option value="xp">XP</option><option value="level">Poziomu</option><option value="name">Nazwy</option>
-        </select></label>
         <div class="table-scroll"><table>
-          <thead><tr><th scope="col">Umiejętność</th><th scope="col">Poziom</th><th scope="col">XP</th></tr></thead>
+          <thead><tr><th scope="col"><button type="button" data-sort-skill="name">Umiejętność<span aria-hidden="true"></span></button></th><th scope="col"><button type="button" data-sort-skill="level">Poziom<span aria-hidden="true"></span></button></th><th scope="col" aria-sort="descending"><button type="button" data-sort-skill="xp">XP<span aria-hidden="true"></span></button></th></tr></thead>
           <tbody id="skill-list"></tbody>
         </table></div>
       </section>
@@ -152,10 +166,7 @@
       <div class="quest-strip" id="quest-strip"></div>
       <form id="quest-filters" class="filters" role="search" aria-label="Filtry questów">
         <label class="query">Nazwa questa <input type="search" id="quest-search" placeholder="np. Plague’s End" autocomplete="off"></label>
-        <label>Status <select id="quest-status">
-          <option value="all">Wszystkie</option><option value="COMPLETED">Ukończone</option>
-          <option value="STARTED">Rozpoczęte</option><option value="NOT_STARTED">Nierozpoczęte</option>
-        </select></label>
+        <fieldset class="choices" id="quest-status"><legend>Status</legend><div class="choice-items"><label><input type="radio" name="quest-status" value="all" checked><span>Wszystkie</span></label><label><input type="radio" name="quest-status" value="COMPLETED"><span>✓ Ukończone</span></label><label><input type="radio" name="quest-status" value="STARTED"><span>◐ Rozpoczęte</span></label><label><input type="radio" name="quest-status" value="NOT_STARTED"><span>○ Nierozpoczęte</span></label></div></fieldset>
         <label class="check"><input type="checkbox" id="quest-eligible"> Tylko gotowe do rozpoczęcia</label>
       </form>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Wyniki filtrowania questów">

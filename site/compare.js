@@ -27,19 +27,32 @@ get('profile-compare').addEventListener('click', () => {
 });
 navigate();
 
+function playerChoices(id, values, selected) {
+  const options = values.map(([name, index]) => {
+    const label = element('label');
+    const input = element('input');
+    input.type = 'radio';
+    input.name = id;
+    input.value = String(index);
+    input.checked = index === selected;
+    label.append(input, element('span', name));
+    return label;
+  });
+  const group = get(id);
+  (group.querySelector('.choice-items') ?? group).replaceChildren(...options);
+}
+
 function updateRival() {
-  const reference = Number(get('reference').value);
-  const rival = get('rival');
-  const previous = rival.value;
-  rival.replaceChildren(...slots.flatMap((slot, index) =>
-    index === reference ? [] : [new Option(slot.name, String(index))]));
-  if ([...rival.options].some(option => option.value === previous)) rival.value = previous;
+  const reference = Number(choice('reference'));
+  const previous = Number(choice('rival'));
+  const rivals = slots.map((slot, index) => [slot.name, index]).filter(([, index]) => index !== reference);
+  playerChoices('rival', rivals, rivals.some(([, index]) => index === previous) ? previous : rivals[0][1]);
   get('rival-control').hidden = slots.length < 3;
 }
 
 function makeTable(target, title, rows) {
-  const reference = Number(get('reference').value);
-  const rival = Number(get('rival').value);
+  const reference = Number(choice('reference'));
+  const rival = Number(choice('rival'));
   const columnClass = index => index === reference ? 'reference-column' :
     index === rival ? 'rival-column' : 'extra-column';
   const table = element('table', undefined, 'compare-table');
@@ -117,8 +130,8 @@ function metricCells(metric, name, unit, view) {
 }
 
 function renderMetrics() {
-  const view = { days: Number(get('period').value), virtual: get('level-mode').value === 'virtual',
-    reference: Number(get('reference').value) };
+  const view = { days: Number(choice('period')), virtual: choice('level-mode') === 'virtual',
+    reference: Number(choice('reference')) };
   get('period-note').hidden = !view.days;
   for (const slot of slots) {
     slot.baselines = view.days && slot.player ? periodReadings(slot.player, view.days) : [];
@@ -147,7 +160,7 @@ function renderMetrics() {
 }
 
 function renderComparisonQuests() {
-  const mode = get('quest-view').value;
+  const mode = choice('quest-view');
   const query = searchKey(get('compare-quest-search').value);
   const titles = new Map();
   for (const slot of slots) {
@@ -228,7 +241,7 @@ get('compare-form').addEventListener('submit', event => {
   get('compare-results').hidden = false;
   get('player-states').replaceChildren();
   slots = names.map(newSlot);
-  get('reference').replaceChildren(...names.map((name, i) => new Option(name, String(i))));
+  playerChoices('reference', names.map((name, index) => [name, index]), 0);
   updateRival();
   renderMetrics();
   renderComparisonQuests();

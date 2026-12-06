@@ -66,6 +66,47 @@ function skillLabel(name) {
   return label;
 }
 
+function choice(id) {
+  return get(id).querySelector('input:checked')?.value;
+}
+
+function setChoice(id, value) {
+  for (const input of get(id).querySelectorAll('input[type=radio]')) {
+    if (input.value === value) input.checked = true;
+  }
+}
+
+const historyDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', dateStyle: 'short' });
+const historyTime = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', timeStyle: 'short' });
+let historySkill = '';
+let historyNames = [];
+let historyStart = '';
+function chooseHistorySkill(name) {
+  historySkill = name;
+  get('history-total').setAttribute('aria-pressed', String(!name));
+  const pick = get('history-pick');
+  pick.textContent = name || 'Umiejętności';
+  pick.setAttribute('aria-label', name ? 'Zmień umiejętność: ' + name : 'Wybierz umiejętność');
+  renderHistory();
+}
+
+function renderHistorySkills() {
+  const query = searchKey(get('history-skill-search').value);
+  const names = historyNames.filter(name => searchKey(name).includes(query));
+  get('history-skill-empty').hidden = names.length > 0;
+  get('history-skill-results').replaceChildren(...names.map(name => {
+    const button = element('button');
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(name === historySkill));
+    button.append(skillLabel(name));
+    button.addEventListener('click', () => {
+      chooseHistorySkill(name);
+      get('history-skills').close();
+    });
+    return button;
+  }));
+}
+
 let history = [];
 function recordHistory(player, skills) {
   const { snapshot, current } = player;
@@ -85,28 +126,36 @@ function recordHistory(player, skills) {
       localStorage.setItem('rs-helper:vicky-y:xp-history', JSON.stringify(history.slice(-180)));
     } catch { /* The chart still works without persistent storage. */ }
   }
-  const select = get('history-skill');
   get('history-source').textContent = shared
     ? 'Wspólne odczyty Jagex zapisywane od rozpoczęcia śledzenia.'
     : 'Odczyty z tego profilu są zapisywane w przeglądarce podczas wizyt.';
-  const selected = select.value;
-  const names = skills.map(skill => skill.name).sort(alphabet.compare);
-  select.replaceChildren(new Option('Łączne XP', ''), ...names.map(name => new Option(name, name)));
-  if (names.includes(selected)) select.value = selected;
-  renderHistory();
+  historyNames = skills.map(skill => skill.name).sort(alphabet.compare);
+  get('history-pick').disabled = historyNames.length === 0;
+  chooseHistorySkill(historyNames.includes(historySkill) ? historySkill : '');
 }
 
 function renderHistory() {
-  const skill = get('history-skill').value;
-  const points = history.map(point => ({
+  const skill = historySkill;
+  const available = history.map(point => ({
     at: Date.parse(point.at), xp: skill ? point.skills[skill] : point.total,
   })).filter(point => Number.isFinite(point.xp));
+  const start = get('history-from');
+  start.disabled = !available.length;
+  start.min = available.length ? historyDay.format(available[0].at) : '';
+  start.max = available.length ? historyDay.format(available.at(-1).at) : '';
+  const effectiveStart = available.length && historyStart ? (historyStart < start.min ? start.min : historyStart > start.max ? start.max : historyStart) : start.min;
+  start.value = effectiveStart;
+  get('history-all').disabled = !available.length || !historyStart;
+  const points = available.filter(point => historyDay.format(point.at) >= effectiveStart);
   const canvas = get('history-chart');
   const plot = get('history-plot');
   const summary = get('history-summary');
   plot.hidden = canvas.hidden = points.length < 2;
   if (canvas.hidden) {
-    summary.textContent = 'Wykres pojawi się po zapisaniu co najmniej dwóch odczytów.';
+    summary.removeAttribute('title');
+    summary.textContent = points.length
+      ? 'Jeden odczyt w tym zakresie · ' + date.format(points[0].at)
+      : 'Brak odczytów dla tej serii.';
     return;
   }
   const first = points[0];
@@ -124,7 +173,7 @@ function renderHistory() {
   const compact = ticks.map(formatXP);
   const tickLabels = new Set(compact).size === ticks.length ? compact : [...new Set(ticks)].map(xp => number.format(xp));
   get('history-scale').replaceChildren(...tickLabels.map(label => element('span', label + ' XP')));
-  get('history-dates').replaceChildren(...[first.at, last.at].map(at => element('span', axisDate.format(at))));
+  get('history-dates').replaceChildren(...[first.at, last.at].map(at => element('span', (historyDay.format(first.at) === historyDay.format(last.at) ? historyTime : axisDate).format(at))));
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (width < 24 || height < 24) return;
@@ -148,14 +197,16 @@ function renderHistory() {
 }
 
 let profileSkills = [];
+let skillSort = { key: 'xp', direction: -1 };
 function renderSkills(skills) {
   profileSkills = skills;
-  const sort = get('skill-sort').value;
+  const { key: sort, direction } = skillSort;
   const ordered = [...skills].sort((a, b) => {
-    if (sort === 'name') return alphabet.compare(a.name, b.name);
+    if (sort === 'name') return direction * alphabet.compare(a.name, b.name);
     const left = finite(a[sort]) ? a[sort] : -1;
     const right = finite(b[sort]) ? b[sort] : -1;
-    return right - left || alphabet.compare(a.name, b.name);
+    if (left === -1 || right === -1) return right - left || alphabet.compare(a.name, b.name);
+    return direction * (left - right) || alphabet.compare(a.name, b.name);
   });
   get('skill-count').textContent = `${skills.length} umiejętności`;
   get('skill-list').replaceChildren(...ordered.map(skill => {
@@ -214,7 +265,7 @@ function searchKey(text) {
 
 function renderQuestList() {
   const query = searchKey(get('quest-search').value);
-  const status = get('quest-status').value;
+  const status = choice('quest-status');
   const onlyReady = get('quest-eligible').checked;
   const matches = quests.filter(quest =>
     searchKey(quest.title).includes(query) &&
@@ -368,7 +419,8 @@ async function searchPlayer(name, background = false) {
     if (activeName.toLowerCase() !== name.toLowerCase()) {
       currentPage = 0;
       get('quest-filters').reset();
-      get('history-skill').value = '';
+      historyStart = '';
+      historySkill = '';
     }
     activeName = name;
     latestSnapshot = snapshot.updatedAtUtc;
@@ -402,10 +454,10 @@ async function searchPlayer(name, background = false) {
 get('quest-filters').addEventListener('submit', event => event.preventDefault());
 for (const [id, event] of [['quest-search', 'input'], ['quest-status', 'change'], ['quest-eligible', 'change']]) {
   get(id).addEventListener(event, () => {
-    if (id === 'quest-status' && !['all', 'NOT_STARTED'].includes(get(id).value)) {
+    if (id === 'quest-status' && !['all', 'NOT_STARTED'].includes(choice(id))) {
       get('quest-eligible').checked = false;
     } else if (id === 'quest-eligible' && get(id).checked) {
-      get('quest-status').value = 'NOT_STARTED';
+      setChoice('quest-status', 'NOT_STARTED');
     }
     currentPage = 0;
     renderQuestList();
@@ -424,7 +476,17 @@ function openPlayerLookup() {
   get('player-name').focus();
 }
 get('change-player').addEventListener('click', openPlayerLookup);
-get('skill-sort').addEventListener('change', () => renderSkills(profileSkills));
+const sortButtons = document.querySelectorAll('[data-sort-skill]');
+for (const button of sortButtons) {
+  button.addEventListener('click', () => {
+    const key = button.dataset.sortSkill;
+    const direction = key === skillSort.key ? -skillSort.direction : key === 'name' ? 1 : -1;
+    skillSort = { key, direction };
+    for (const other of sortButtons) other.parentElement.removeAttribute('aria-sort');
+    button.parentElement.setAttribute('aria-sort', direction > 0 ? 'ascending' : 'descending');
+    renderSkills(profileSkills);
+  });
+}
 const themeButtons = document.querySelectorAll('[data-theme-option]');
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -443,7 +505,21 @@ for (const button of themeButtons) {
     if (!get('profile').hidden) renderHistory();
   });
 }
-get('history-skill').addEventListener('change', renderHistory);
+get('history-from').addEventListener('change', event => {
+  historyStart = event.target.value;
+  renderHistory();
+});
+get('history-all').addEventListener('click', () => {
+  historyStart = '';
+  renderHistory();
+});
+get('history-total').addEventListener('click', () => chooseHistorySkill(''));
+get('history-pick').addEventListener('click', () => {
+  get('history-skill-search').value = '';
+  renderHistorySkills();
+  get('history-skills').showModal();
+});
+get('history-skill-search').addEventListener('input', renderHistorySkills);
 window.addEventListener('resize', renderHistory);
 get('fortune').addEventListener('click', () => {
   const message = get('fortune-text');
