@@ -54,9 +54,10 @@ async function readUpstream(fetchUpstream, path, signal, hiscores = false) {
   try {
     const response = await fetchUpstream(JAGEX + path, {
       headers: { Accept: 'application/json', 'User-Agent': JAGEX_USER_AGENT },
-      redirect: 'error',
+      redirect: 'manual',
       signal,
     });
+    if (response.status >= 300 && response.status < 400) return { error: 'upstream_error' };
     if (response.status === 429) return { error: 'rate_limited' };
     if (response.status === 504) return { error: 'upstream_timeout' };
     if (hiscores && response.status === 404) return { error: 'player_not_found' };

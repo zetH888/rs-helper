@@ -74,6 +74,7 @@ test('zwraca dane VPS i zachowuje jednostki XP dla dwóch postaci', async () => 
     assert.equal(upstream.calls.length, 3);
     const signals = upstream.calls.map(call => call.init.signal);
     assert.ok(signals.every(signal => signal === signals[0]));
+    assert.ok(upstream.calls.every(call => call.init.redirect === 'manual'));
     assert.equal(upstream.calls[0].url.searchParams.get('player'), nick.toLowerCase().replace('_', ' '));
     assert.equal(upstream.calls[1].url.searchParams.get('includeQuests'), 'true');
   }
@@ -118,6 +119,7 @@ test('zwraca rozróżnialne błędy Jagex i krótko je cache’uje', async () =>
     [403, 'profile_private', { profile: () => Response.json({ error: 'PROFILE_PRIVATE' }, { status: 403 }) }],
     [429, 'rate_limited', { events: () => new Response('', { status: 429 }) }],
     [502, 'upstream_error', { profile: () => new Response('HTML', { status: 502 }) }],
+    [502, 'upstream_error', { profile: () => new Response(null, { status: 302 }) }],
     [502, 'upstream_error', { events: () => Response.json({ error: 'INTERNAL_ERROR' }, { status: 500 }) }],
     [502, 'upstream_error', { hiscores: () => Response.json({ skills: [{ id: 1 }] }) }],
     [504, 'upstream_timeout', { profile: () => new Response('', { status: 504 }) }],
