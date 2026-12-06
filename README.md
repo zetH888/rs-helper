@@ -24,3 +24,9 @@ Sekcja [Compare 😈](https://zeth888.github.io/rs-helper/#compare) zestawia dw�
 - Rekordy questów są łączone po ID Jagex. Licznik zlicza statusy COMPLETED z tej samej listy, także miniquesty i podquesty. Angielskie nazwy są zachowane w brzmieniu Jagex. Część tytułów na Wiki posiada dodatkowy prefiks serii. [Lista questów](https://runescape.wiki/w/List_of_quests) · [Miniquesty](https://runescape.wiki/w/Miniquests)
 
 Testy interfejsu korzystają z kontrolowanych odpowiedzi API. Uruchom `python tests/compare_ui.py` z zainstalowanymi Python Playwright i Chromium. Zmienna `CHROMIUM` pozwala wskazać plik wykonywalny przeglądarki.
+
+## Brakujące wymagania questów
+
+Szczegóły questa porównują rzeczywiste poziomy, punkty questowe i statusy gracza z katalogiem `data/quest-requirements.json` pobieranym po rozwinięciu szczegółów. Dla nieukończonych questów poprzedzających widok podaje ich własne braki. Warunki niedostępne w publicznym profilu, przedmioty i wymagania o bardziej złożonych zasadach pojawiają się pod „Sprawdź w grze”. Status gotowości i filtr wciąż korzystają z pola `eligible` Jagex.
+
+Katalog powstał z szablonów `Quest details` na stronach questów i z [Module:Questreq/data](https://runescape.wiki/w/Module:Questreq/data). Zawiera przetworzone dane autorów RuneScape Wiki na licencji [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Pole `rev` wskazuje rewizję strony Wiki, a `retrievedOn` datę odczytu. W katalogu stosujemy ID Jagex oraz warianty tytułów dla pozycji bez ID.
