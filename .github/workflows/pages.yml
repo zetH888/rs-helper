@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -56,6 +57,32 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      - name: Poczekaj na dostępność artefaktu w API GitHub
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deadline=$((SECONDS + 60))
+          attempt=0
+          while (( SECONDS < deadline )); do
+            attempt=$((attempt + 1))
+            remaining=$((deadline - SECONDS))
+            if (( remaining <= 0 )); then break; fi
+            if response=$(curl --fail --silent --show-error --max-time "$((remaining < 5 ? remaining : 5))" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages") &&
+              jq -e '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length == 1' <<< "$response" >/dev/null; then
+              echo "Artefakt github-pages dostępny (próba $attempt)."
+              exit 0
+            fi
+            echo "Próba $attempt: artefakt jeszcze niedostępny."
+            remaining=$((deadline - SECONDS))
+            if (( remaining <= 0 )); then break; fi
+            sleep "$((remaining < 5 ? remaining : 5))"
+          done
+          echo "::error::Artefakt github-pages nie jest dostępny w API po 60 sekundach."
+          exit 1
       - name: Opublikuj w GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
