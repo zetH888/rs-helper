@@ -1,29 +1,28 @@
-name: Deploy RS Helper Worker
+name: Verify production Worker
 on:
   workflow_dispatch:
   push:
     branches: [main, rs-helper/stage-1-worker]
-    paths:
-      - 'worker/**'
-      - '.github/workflows/deploy-worker.yml'
-permissions:
-  contents: read
-concurrency:
-  group: rs-helper-worker-production
-  cancel-in-progress: false
+    paths: ['worker/**', '.github/workflows/deploy-worker.yml', 'site/index.html']
+permissions: {}
 jobs:
-  deploy:
+  verify:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: worker
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm test
-      - name: Deploy Worker
-        run: npm exec --yes --package=wrangler@4.171.0 -- wrangler deploy
+      - name: Check public profile, CORS and cache
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          API: https://rs-helper-worker.zrth888.workers.dev/api/player
+          ORIGIN: https://zeth888.github.io
+        run: |
+          set -euo pipefail
+          test "$(curl -sS -X OPTIONS -H "Origin: $ORIGIN" -D headers -o /dev/null -w '%{http_code}' "$API")" = 204
+          grep -Fi "access-control-allow-origin: $ORIGIN" headers
+          test "$(curl -sS -X OPTIONS -H 'Origin: https://example.org' -o /dev/null -w '%{http_code}' "$API")" = 403
+          for nick in Vicky_y Vicky%20y; do
+            curl -fsS --max-time 20 -H "Origin: $ORIGIN" -D headers "$API?nick=$nick" -o profile.json
+            grep -Fi "access-control-allow-origin: $ORIGIN" headers
+            grep -i '^x-cache:' headers
+            jq -e '(.playerData.skills | length) > 0 and (.playerData.quests | length) > 0' profile.json
+          done
+          grep -i '^x-cache: HIT' headers
