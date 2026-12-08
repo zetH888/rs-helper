@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-08T02:05:51.277209+00:00",
+  "updatedAtUtc": "2026-12-08T15:32:49.103011+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -2235,6 +2235,14 @@
         "title": "A Guild of Our Own (miniquest)",
         "qp": 0,
         "status": "COMPLETED"
+      },
+      "537": {
+        "difficulty": 0,
+        "eligible": true,
+        "members": false,
+        "title": "Holiday Chicanery",
+        "qp": 0,
+        "status": "NOT_STARTED"
       },
       "416": {
         "difficulty": 1,
