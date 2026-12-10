@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-09T17:57:42.672244+00:00",
+  "updatedAtUtc": "2026-12-10T08:51:40.296477+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -7,8 +7,8 @@
   "playerData": {
     "skills": {
       "magic": {
-        "level": 88,
-        "fine_xp": 48364643
+        "level": 89,
+        "fine_xp": 49111620
       },
       "divination": {
         "level": 81,
@@ -28,7 +28,7 @@
       },
       "hitpoints": {
         "level": 97,
-        "fine_xp": 108939467
+        "fine_xp": 109185439
       },
       "smithing": {
         "level": 80,
@@ -84,7 +84,7 @@
       },
       "fishing": {
         "level": 57,
-        "fine_xp": 2100698
+        "fine_xp": 2106148
       },
       "necromancy": {
         "level": 102,
@@ -100,7 +100,7 @@
       },
       "prayer": {
         "level": 88,
-        "fine_xp": 46050720
+        "fine_xp": 46104470
       },
       "runecraft": {
         "level": 58,
@@ -116,7 +116,7 @@
       },
       "invention": {
         "level": 63,
-        "fine_xp": 54841373
+        "fine_xp": 54841952
       },
       "thieving": {
         "level": 116,
@@ -2242,7 +2242,7 @@
         "members": false,
         "title": "Holiday Chicanery",
         "qp": 0,
-        "status": "NOT_STARTED"
+        "status": "STARTED"
       },
       "416": {
         "difficulty": 1,
@@ -3077,6 +3077,18 @@
     "name": "Vicky_y",
     "events": [
       {
+        "date": "2026-12-09T19:30:43Z",
+        "details": "I killed 23 Dagannoth Kings.",
+        "text": "I killed 23 Dagannoth Kings.",
+        "type": "rs_plog_npc_kill_count"
+      },
+      {
+        "date": "2026-12-09T18:41:17Z",
+        "details": "I killed 16 Dagannoth Kings.",
+        "text": "I killed 16 Dagannoth Kings.",
+        "type": "rs_plog_npc_kill_count"
+      },
+      {
         "date": "2026-12-09T17:51:50Z",
         "details": "I levelled my Magic skill, I am now level 89.",
         "text": "Levelled up Magic.",
@@ -3183,18 +3195,6 @@
         "details": "I killed  a Dagannoth King.",
         "text": "I killed  Dagannoth King.",
         "type": "rs_plog_npc_kill_count"
-      },
-      {
-        "date": "2026-12-04T19:34:07Z",
-        "details": "I killed 2 Dagannoth Kings.",
-        "text": "I killed 2 Dagannoth Kings.",
-        "type": "rs_plog_npc_kill_count"
-      },
-      {
-        "date": "2026-12-04T19:31:58Z",
-        "details": "After killing a Dagannoth Rex, it dropped a warriors' ring.",
-        "text": "I found a warriors' ring",
-        "type": "rs_plog_item_drop"
       }
     ]
   }
