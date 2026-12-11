@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-10T08:51:40.296477+00:00",
+  "updatedAtUtc": "2026-12-11T05:54:45.464952+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -8,7 +8,7 @@
     "skills": {
       "magic": {
         "level": 89,
-        "fine_xp": 49111620
+        "fine_xp": 51182649
       },
       "divination": {
         "level": 81,
@@ -20,7 +20,7 @@
       },
       "defence": {
         "level": 90,
-        "fine_xp": 54365726
+        "fine_xp": 54377744
       },
       "herblore": {
         "level": 80,
@@ -28,7 +28,7 @@
       },
       "hitpoints": {
         "level": 97,
-        "fine_xp": 109185439
+        "fine_xp": 109871933
       },
       "smithing": {
         "level": 80,
@@ -44,7 +44,7 @@
       },
       "attack": {
         "level": 90,
-        "fine_xp": 54364658
+        "fine_xp": 54376676
       },
       "farming": {
         "level": 60,
@@ -72,7 +72,7 @@
       },
       "summoning": {
         "level": 77,
-        "fine_xp": 15636366
+        "fine_xp": 15653155
       },
       "slayer": {
         "level": 90,
@@ -80,7 +80,7 @@
       },
       "fletching": {
         "level": 72,
-        "fine_xp": 9773633
+        "fine_xp": 9775933
       },
       "fishing": {
         "level": 57,
@@ -100,7 +100,7 @@
       },
       "prayer": {
         "level": 88,
-        "fine_xp": 46104470
+        "fine_xp": 46214470
       },
       "runecraft": {
         "level": 58,
@@ -116,7 +116,7 @@
       },
       "invention": {
         "level": 63,
-        "fine_xp": 54841952
+        "fine_xp": 54843651
       },
       "thieving": {
         "level": 116,
@@ -3077,6 +3077,36 @@
     "name": "Vicky_y",
     "events": [
       {
+        "date": "2026-12-10T19:31:31Z",
+        "details": "I killed 15 Dagannoth Kings.",
+        "text": "I killed 15 Dagannoth Kings.",
+        "type": "rs_plog_npc_kill_count"
+      },
+      {
+        "date": "2026-12-10T17:17:46Z",
+        "details": "I killed 38 Dagannoth Kings.",
+        "text": "I killed 38 Dagannoth Kings.",
+        "type": "rs_plog_npc_kill_count"
+      },
+      {
+        "date": "2026-12-10T15:04:36Z",
+        "details": "I killed 22 Dagannoth Kings.",
+        "text": "I killed 22 Dagannoth Kings.",
+        "type": "rs_plog_npc_kill_count"
+      },
+      {
+        "date": "2026-12-10T14:41:31Z",
+        "details": "After killing a Dagannoth Rex, it dropped a shrivelled dagannoth claw.",
+        "text": "I found a shrivelled dagannoth claw",
+        "type": "rs_plog_item_drop"
+      },
+      {
+        "date": "2026-12-10T14:41:31Z",
+        "details": "I killed 13 Dagannoth Kings.",
+        "text": "I killed 13 Dagannoth Kings.",
+        "type": "rs_plog_npc_kill_count"
+      },
+      {
         "date": "2026-12-09T19:30:43Z",
         "details": "I killed 23 Dagannoth Kings.",
         "text": "I killed 23 Dagannoth Kings.",
@@ -3164,36 +3194,6 @@
         "date": "2026-12-06T17:48:47Z",
         "details": "I killed 29 Dagannoth Kings.",
         "text": "I killed 29 Dagannoth Kings.",
-        "type": "rs_plog_npc_kill_count"
-      },
-      {
-        "date": "2026-12-05T19:46:48Z",
-        "details": "I killed 35 Dagannoth Kings.",
-        "text": "I killed 35 Dagannoth Kings.",
-        "type": "rs_plog_npc_kill_count"
-      },
-      {
-        "date": "2026-12-05T19:00:40Z",
-        "details": "After killing a Dagannoth Rex, it dropped a dragon hatchet.",
-        "text": "I found a dragon hatchet",
-        "type": "rs_plog_item_drop"
-      },
-      {
-        "date": "2026-12-05T19:00:40Z",
-        "details": "I killed 24 Dagannoth Kings.",
-        "text": "I killed 24 Dagannoth Kings.",
-        "type": "rs_plog_npc_kill_count"
-      },
-      {
-        "date": "2026-12-05T18:11:50Z",
-        "details": "After killing a Dagannoth Rex, it dropped a berserker ring.",
-        "text": "I found a berserker ring",
-        "type": "rs_plog_item_drop"
-      },
-      {
-        "date": "2026-12-05T18:11:50Z",
-        "details": "I killed  a Dagannoth King.",
-        "text": "I killed  Dagannoth King.",
         "type": "rs_plog_npc_kill_count"
       }
     ]
