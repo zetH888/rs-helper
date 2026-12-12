@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-11T05:54:45.464952+00:00",
+  "updatedAtUtc": "2026-12-12T01:33:52.943088+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -7,8 +7,8 @@
   "playerData": {
     "skills": {
       "magic": {
-        "level": 89,
-        "fine_xp": 51182649
+        "level": 90,
+        "fine_xp": 53557724
       },
       "divination": {
         "level": 81,
@@ -16,11 +16,11 @@
       },
       "strength": {
         "level": 90,
-        "fine_xp": 54432233
+        "fine_xp": 57659957
       },
       "defence": {
         "level": 90,
-        "fine_xp": 54377744
+        "fine_xp": 57662744
       },
       "herblore": {
         "level": 80,
@@ -28,7 +28,7 @@
       },
       "hitpoints": {
         "level": 97,
-        "fine_xp": 109871933
+        "fine_xp": 113883329
       },
       "smithing": {
         "level": 80,
@@ -44,7 +44,7 @@
       },
       "attack": {
         "level": 90,
-        "fine_xp": 54376676
+        "fine_xp": 57662299
       },
       "farming": {
         "level": 60,
@@ -72,7 +72,7 @@
       },
       "summoning": {
         "level": 77,
-        "fine_xp": 15653155
+        "fine_xp": 15960055
       },
       "slayer": {
         "level": 90,
@@ -116,7 +116,7 @@
       },
       "invention": {
         "level": 63,
-        "fine_xp": 54843651
+        "fine_xp": 54843851
       },
       "thieving": {
         "level": 116,
@@ -3077,6 +3077,12 @@
     "name": "Vicky_y",
     "events": [
       {
+        "date": "2026-12-11T19:43:16Z",
+        "details": "I levelled my Magic skill, I am now level 90.",
+        "text": "Levelled up Magic.",
+        "type": "rs_plog_levelup_count"
+      },
+      {
         "date": "2026-12-10T19:31:31Z",
         "details": "I killed 15 Dagannoth Kings.",
         "text": "I killed 15 Dagannoth Kings.",
@@ -3189,12 +3195,6 @@
         "details": "After killing a Dagannoth Rex, it dropped a warriors' ring.",
         "text": "I found a warriors' ring",
         "type": "rs_plog_item_drop"
-      },
-      {
-        "date": "2026-12-06T17:48:47Z",
-        "details": "I killed 29 Dagannoth Kings.",
-        "text": "I killed 29 Dagannoth Kings.",
-        "type": "rs_plog_npc_kill_count"
       }
     ]
   }
