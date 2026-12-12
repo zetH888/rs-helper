@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-12T01:33:52.943088+00:00",
+  "updatedAtUtc": "2026-12-12T19:43:34.276599+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -16,11 +16,11 @@
       },
       "strength": {
         "level": 90,
-        "fine_xp": 57659957
+        "fine_xp": 58538630
       },
       "defence": {
         "level": 90,
-        "fine_xp": 57662744
+        "fine_xp": 58541417
       },
       "herblore": {
         "level": 80,
@@ -28,7 +28,7 @@
       },
       "hitpoints": {
         "level": 97,
-        "fine_xp": 113883329
+        "fine_xp": 114752575
       },
       "smithing": {
         "level": 80,
@@ -44,7 +44,7 @@
       },
       "attack": {
         "level": 90,
-        "fine_xp": 57662299
+        "fine_xp": 58540972
       },
       "farming": {
         "level": 60,
@@ -72,7 +72,7 @@
       },
       "summoning": {
         "level": 77,
-        "fine_xp": 15960055
+        "fine_xp": 16032655
       },
       "slayer": {
         "level": 90,
