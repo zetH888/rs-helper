@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-14T03:48:42.445392+00:00",
+  "updatedAtUtc": "2026-12-14T20:57:38.525078+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -112,7 +112,7 @@
       },
       "agility": {
         "level": 90,
-        "fine_xp": 57705844
+        "fine_xp": 57705884
       },
       "invention": {
         "level": 63,
@@ -578,7 +578,7 @@
         "members": true,
         "title": "Temple of Ikov",
         "qp": 1,
-        "status": "NOT_STARTED"
+        "status": "STARTED"
       },
       "369": {
         "difficulty": 0,
