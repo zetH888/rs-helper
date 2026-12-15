@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-14T20:57:38.525078+00:00",
+  "updatedAtUtc": "2026-12-15T19:35:13.886128+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -28,7 +28,7 @@
       },
       "hitpoints": {
         "level": 98,
-        "fine_xp": 118655556
+        "fine_xp": 118656033
       },
       "smithing": {
         "level": 80,
@@ -40,7 +40,7 @@
       },
       "ranged": {
         "level": 90,
-        "fine_xp": 54397368
+        "fine_xp": 54503818
       },
       "attack": {
         "level": 91,
@@ -80,7 +80,7 @@
       },
       "fletching": {
         "level": 72,
-        "fine_xp": 9775933
+        "fine_xp": 9855933
       },
       "fishing": {
         "level": 57,
@@ -116,7 +116,7 @@
       },
       "invention": {
         "level": 63,
-        "fine_xp": 54844713
+        "fine_xp": 54844714
       },
       "thieving": {
         "level": 116,
@@ -578,7 +578,7 @@
         "members": true,
         "title": "Temple of Ikov",
         "qp": 1,
-        "status": "STARTED"
+        "status": "COMPLETED"
       },
       "369": {
         "difficulty": 0,
@@ -2062,7 +2062,7 @@
       },
       "405": {
         "difficulty": 1,
-        "eligible": false,
+        "eligible": true,
         "members": true,
         "title": "Curse of the Empty Lord (miniquest)",
         "qp": 0,
@@ -3071,11 +3071,23 @@
     },
     "name": "Vicky_y",
     "qp_max": 477,
-    "qp": 259
+    "qp": 260
   },
   "playerEvents": {
     "name": "Vicky_y",
     "events": [
+      {
+        "date": "2026-12-15T11:18:10Z",
+        "details": "Completing Temple of Ikov has given me enough Quest Points to pass the 260 QP milestone.",
+        "text": "260 Quest Points obtained",
+        "type": "rs_plog_qp_milestone"
+      },
+      {
+        "date": "2026-12-15T11:18:10Z",
+        "details": "A mysterious stranger called Lucien hired me to steal the Staff of Armadyl from the Temple of Ikov. I had no idea it was a god weapon!",
+        "text": "Quest complete: Temple of Ikov",
+        "type": "rs_plog_quest"
+      },
       {
         "date": "2026-12-13T14:44:40Z",
         "details": "I levelled my Summoning skill, I am now level 78.",
@@ -3182,18 +3194,6 @@
         "date": "2026-12-09T17:27:24Z",
         "details": "After killing a Dagannoth Rex, it dropped a dragon hatchet.",
         "text": "I found a dragon hatchet",
-        "type": "rs_plog_item_drop"
-      },
-      {
-        "date": "2026-12-09T17:27:24Z",
-        "details": "I killed 26 Dagannoth Kings.",
-        "text": "I killed 26 Dagannoth Kings.",
-        "type": "rs_plog_npc_kill_count"
-      },
-      {
-        "date": "2026-12-09T17:01:13Z",
-        "details": "After killing a Dagannoth Rex, it dropped a berserker ring.",
-        "text": "I found a berserker ring",
         "type": "rs_plog_item_drop"
       }
     ]
