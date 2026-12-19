@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-19T05:17:30.360349+00:00",
+  "updatedAtUtc": "2026-12-19T14:14:56.191671+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -8,7 +8,7 @@
     "skills": {
       "magic": {
         "level": 90,
-        "fine_xp": 53566964
+        "fine_xp": 53572009
       },
       "divination": {
         "level": 81,
@@ -28,7 +28,7 @@
       },
       "hitpoints": {
         "level": 98,
-        "fine_xp": 118656033
+        "fine_xp": 119457731
       },
       "smithing": {
         "level": 80,
@@ -40,7 +40,7 @@
       },
       "ranged": {
         "level": 90,
-        "fine_xp": 54503818
+        "fine_xp": 56938604
       },
       "attack": {
         "level": 91,
@@ -60,7 +60,7 @@
       },
       "construction": {
         "level": 79,
-        "fine_xp": 18486332
+        "fine_xp": 18491332
       },
       "cooking": {
         "level": 67,
@@ -72,7 +72,7 @@
       },
       "summoning": {
         "level": 78,
-        "fine_xp": 16332775
+        "fine_xp": 16377812
       },
       "slayer": {
         "level": 90,
