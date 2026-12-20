@@ -14,9 +14,10 @@ namespace_id = "20261206"
   limit = 30
   period = 60
 
-# Worker Previews: Cloudflare runs `wrangler preview` for non-production
-# branches and fails without this block. Previews don't inherit production
-# bindings, so the rate limit is repeated here.
+# Worker Previews: for non-production branches Cloudflare Workers Builds runs
+# `cd worker && npx wrangler preview` (Previews Base settings), which fails
+# without this block. Previews don't inherit production bindings, so the rate
+# limit is repeated here.
 [[previews.ratelimits]]
 name = "PLAYER_LIMIT"
 namespace_id = "20261206"
