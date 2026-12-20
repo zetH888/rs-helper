@@ -157,6 +157,7 @@ function renderMetrics() {
       return cell;
     })];
   }));
+  renderVerdict(view);
   for (const slot of slots) {
     if (!slot.player) continue;
     const end = date.format(Date.parse(slot.player.current.at));
@@ -164,6 +165,58 @@ function renderMetrics() {
     slot.dates.textContent = starts.length ? `Od ${[...new Set(starts)].join(' / ')} do ${end}` : `Odczyt: ${end}`;
     if (view.days && !starts.length) slot.dates.append(' · Brak danych historycznych');
   }
+}
+
+// Plain-language result of each player against the reference player.
+function renderVerdict(view) {
+  const reference = slots[view.reference];
+  const cards = [];
+  const xpOf = (slot, name) => measurement({ ...slot, usedDates: new Set() }, 'xp', name, view).value;
+  slots.forEach((slot, index) => {
+    if (index === view.reference || !slot.player || !reference?.player) return;
+    let ahead = 0, behind = 0, tied = 0;
+    let best = null, worst = null;
+    for (const name of skillNames) {
+      const mine = xpOf(slot, name);
+      const theirs = xpOf(reference, name);
+      if (!Number.isFinite(mine) || !Number.isFinite(theirs)) continue;
+      const gap = mine - theirs;
+      if (gap > 0) ahead++; else if (gap < 0) behind++; else tied++;
+      if (gap > 0 && (!best || gap > best.gap)) best = { name, gap };
+      if (gap < 0 && (!worst || gap < worst.gap)) worst = { name, gap };
+    }
+    const counted = ahead + behind + tied;
+    const card = element('article', undefined, 'verdict');
+    const heading = element('h3');
+    heading.append(element('strong', slot.name), document.createTextNode(` vs ${reference.name}`));
+    const score = element('p', undefined, 'verdict-score');
+    score.append(element('b', number.format(ahead)), document.createTextNode(` z ${number.format(counted)} umiejętności ${view.days ? 'z większym przyrostem XP' : 'z przewagą XP'}`));
+    const split = element('div', undefined, 'verdict-split');
+    split.setAttribute('aria-hidden', 'true');
+    for (const [count, state] of [[ahead, 'ahead'], [tied, 'tied'], [behind, 'behind']]) {
+      const part = element('span');
+      part.dataset.state = state;
+      part.style.flexGrow = count;
+      split.append(part);
+    }
+    const facts = [];
+    const total = xpOf(slot, null) - xpOf(reference, null);
+    if (Number.isFinite(total)) facts.push([view.days ? 'Przyrost łącznego XP' : 'Łączne XP', `${total > 0 ? '+' : total < 0 ? '−' : ''}${formatXP(Math.abs(total))} XP`, total]);
+    if (best) facts.push(['Największa przewaga', `${best.name} +${formatXP(best.gap)} XP`, 1]);
+    if (worst) facts.push(['Największa strata', `${worst.name} −${formatXP(-worst.gap)} XP`, -1]);
+    const [doneMine, doneTheirs] = [slot, reference].map(player => measure(player.player.current, 'quest'));
+    const quests = finite(doneMine) && finite(doneTheirs) ? doneMine - doneTheirs : NaN;
+    if (!view.days && Number.isFinite(quests)) facts.push(['Ukończone questy', quests ? signed(quests) : 'remis', quests]);
+    const list = element('dl', undefined, 'verdict-facts');
+    for (const [label, value, sign] of facts) {
+      const dd = element('dd', value);
+      if (sign) dd.className = sign > 0 ? 'positive' : 'negative';
+      list.append(element('dt', label), dd);
+    }
+    card.append(heading, score, split, list);
+    cards.push(card);
+  });
+  get('compare-verdict').replaceChildren(...cards);
 }
 
 function renderComparisonQuests() {

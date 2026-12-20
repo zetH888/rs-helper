@@ -186,8 +186,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("html")).to_have_attribute("data-theme", "astral")
         await expect(astral).to_have_attribute("aria-pressed", "true")
         await expect(p.locator("#recent-events li")).to_have_count(6)
-        await p.get_by_role("button", name="Umiejętność", exact=True).click()
-        await expect(p.locator("#skill-list tr").first).to_contain_text("Agility")
+        await p.get_by_role("button", name="Nazwa", exact=True).click()
+        await expect(p.locator("#skill-list li").first).to_contain_text("Agility")
         await p.set_viewport_size({"width": 320, "height": 844})
         self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         details = p.locator("#quest-list .quest-details").first
