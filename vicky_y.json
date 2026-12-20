@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-20T05:07:27.432944+00:00",
+  "updatedAtUtc": "2026-12-20T14:35:13.022771+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -28,7 +28,7 @@
       },
       "hitpoints": {
         "level": 98,
-        "fine_xp": 119930129
+        "fine_xp": 120184263
       },
       "smithing": {
         "level": 80,
@@ -39,8 +39,8 @@
         "fine_xp": 6845108
       },
       "ranged": {
-        "level": 90,
-        "fine_xp": 58372679
+        "level": 91,
+        "fine_xp": 59143793
       },
       "attack": {
         "level": 91,
@@ -72,7 +72,7 @@
       },
       "summoning": {
         "level": 78,
-        "fine_xp": 16401077
+        "fine_xp": 16413077
       },
       "slayer": {
         "level": 90,
@@ -3077,6 +3077,12 @@
     "name": "Vicky_y",
     "events": [
       {
+        "date": "2026-12-20T10:32:13Z",
+        "details": "I levelled my Ranged skill, I am now level 91.",
+        "text": "Levelled up Ranged.",
+        "type": "rs_plog_levelup_count"
+      },
+      {
         "date": "2026-12-15T11:18:10Z",
         "details": "Completing Temple of Ikov has given me enough Quest Points to pass the 260 QP milestone.",
         "text": "260 Quest Points obtained",
@@ -3189,12 +3195,6 @@
         "details": "I killed 2 Dagannoth Kings.",
         "text": "I killed 2 Dagannoth Kings.",
         "type": "rs_plog_npc_kill_count"
-      },
-      {
-        "date": "2026-12-09T17:27:24Z",
-        "details": "After killing a Dagannoth Rex, it dropped a dragon hatchet.",
-        "text": "I found a dragon hatchet",
-        "type": "rs_plog_item_drop"
       }
     ]
   }
