@@ -214,6 +214,17 @@ nav a:hover, nav a:focus-visible { color: var(--accent); }
 .footnote { margin-bottom: 0; }
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding-block: 22px 32px; color: var(--muted); font-size: .82rem; }
 
+/* Podpowiedź po dotknięciu elementu z atrybutem title (ekrany bez kursora). */
+.touch-tip {
+  position: absolute; z-index: 10; max-width: min(320px, calc(100vw - 16px));
+  padding: 6px 10px; border: 1px solid var(--control-line); border-radius: 8px;
+  background: var(--panel); color: var(--ink); box-shadow: 0 6px 20px -8px #000;
+  font-size: .8rem; white-space: pre-line; font-variant-numeric: tabular-nums;
+}
+@media (hover: none) {
+  [title]:not(button, a, input, label, summary) { cursor: pointer; }
+}
+
 /* ==========================================================================
    5. Wspólne elementy danych: tabele, statusy, paski, ikony, szkielet
    ========================================================================== */
@@ -363,6 +374,10 @@ td:first-child { overflow-wrap: anywhere; }
 .event-type[data-type=levelup_count] { color: var(--done); background: color-mix(in srgb, var(--done) 15%, transparent); }
 .event-type[data-type=xp_milestone] { color: var(--chart); background: color-mix(in srgb, var(--chart) 15%, transparent); }
 .event-type[data-type=quest] { color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, transparent); }
+.event-type[data-type=npc_kill_count] { color: var(--negative); background: color-mix(in srgb, var(--negative) 13%, transparent); }
+.event-type[data-type=item_drop] { color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.event-type[data-type=qp_milestone] { color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, transparent); }
+.timeline .event-group { grid-column: 1 / -1; color: var(--muted); font-size: .76rem; cursor: help; }
 details .timeline { margin-top: 14px; }
 
 /* ==========================================================================
@@ -450,6 +465,9 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .compare-table .reference-column { border-inline-start: 2px solid var(--accent); }
 .compare-table .metric { display: block; font-variant-numeric: tabular-nums; }
 .compare-table .status { white-space: normal; }
+.compare-meter { height: 5px; margin: 4px 0 2px; max-width: 220px; }
+.compare-meter > span { background: var(--chart); }
+.compare-meter[data-leader] > span { background: var(--gold); }
 .reference-label { display: block; font-weight: 400; }
 .delta { display: block; color: var(--muted); font-size: .78rem; }
 .delta.positive { color: var(--positive); }

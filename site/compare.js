@@ -103,9 +103,11 @@ function measurement(slot, metric, name, view) {
   return { message: 'Brak danych historycznych' };
 }
 
-function metricCells(metric, name, unit, view) {
+function metricCells(metric, name, unit, view, bars = false) {
   const values = slots.map(slot => measurement(slot, metric, name, view));
   const baseline = values[view.reference].value;
+  // Bars compare players within one row: the leader fills the bar, the rest scale to it.
+  const best = Math.max(0, ...values.map(({ value }) => Number.isFinite(value) ? value : 0));
   return values.map(({ value, at, message }, i) => {
     const line = element('span', undefined, 'metric');
     if (message) {
@@ -125,6 +127,11 @@ function metricCells(metric, name, unit, view) {
       line.append(difference);
     }
     if (at) line.title = date.format(Date.parse(at)) + ' → ' + date.format(Date.parse(slots[i].player.current.at));
+    if (bars && best > 0) {
+      const bar = meter(Math.max(0, value) / best, 'meter compare-meter');
+      if (value === best) bar.dataset.leader = '';
+      line.append(bar);
+    }
     return line;
   });
 }
@@ -140,10 +147,10 @@ function renderMetrics() {
   const levelTitle = view.virtual ? 'Poziom wirtualny' : 'Poziom rzeczywisty';
   const summary = [['Poziom całkowity', 'level'], ['Łączne XP', 'xp'], ['Ukończone questy', 'quest']];
   makeTable(get('compare-summary'), view.days ? 'Przyrost' : 'Stan obecny', summary.map(([title, metric]) =>
-    [title, metricCells(metric, null, '', view)]));
+    [title, metricCells(metric, null, '', view, true)]));
   makeTable(get('compare-skills'), levelTitle + ' i XP', skillNames.map(name => {
     const levels = metricCells('level', name, 'poz.', view);
-    const xp = metricCells('xp', name, 'XP', view);
+    const xp = metricCells('xp', name, 'XP', view, true);
     return [skillLabel(name), levels.map((level, i) => {
       const cell = element('div');
       cell.append(level, xp[i]);

@@ -9,13 +9,33 @@ const eventLabels = {
   rs_plog_levelup_count: 'Poziom',
   rs_plog_xp_milestone: 'Próg XP',
   rs_plog_quest: 'Quest',
+  rs_plog_qp_milestone: 'Próg QP',
+  rs_plog_npc_kill_count: 'Boss',
+  rs_plog_item_drop: 'Drop',
   rs_plog_special_event: 'Zdarzenie',
 };
 const eventTranslations = new Map([
   ['Completed a tetracompass.', 'Ukończono tetracompass.'],
 ]);
+// Jagex writes the adventurer's log in English; known phrasings get a Polish line.
+const eventPatterns = [
+  [/^I levelled my (.+?) skill, I am now level (\d+)\.$/, (_, skill, level) => `${skill} osiąga poziom ${level}.`, 'details'],
+  [/^I killed (\d+) (.+?)\.?$/, (_, count, npc) => `Pokonano: ${npc} ×${count}.`],
+  [/^I found (?:an? |some |the )?(.+?)\.?$/, (_, item) => `Zdobyto przedmiot: ${item}.`],
+  [/^(\d+) Quest Points obtained\.?$/, (_, points) => `Zdobyto ${points} punktów questowych.`],
+  [/^Quest complete: (.+)$/, (_, quest) => `Ukończono quest: ${quest}.`],
+  [/^(\d+)XP in (.+?)\.?$/, (_, xp, skill) => `${formatXP(Number(xp))} XP w umiejętności ${skill}.`],
+];
+
+function describeEvent(event) {
+  for (const [pattern, format, field = 'text'] of eventPatterns) {
+    const match = event[field]?.match(pattern);
+    if (match) return format(...match);
+  }
+  return eventTranslations.get(event.text) ?? event.text;
+}
 const number = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
-const compactNumber = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
+const compactNumber = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function formatXP(value) {
   const units = ['k', 'm', 'b', 't'];
@@ -29,7 +49,8 @@ function formatXP(value) {
     scaled /= 1000;
     unit++;
   }
-  return compactNumber.format(scaled) + (units[unit] ?? '');
+  // Units below 1k are whole numbers; scaled ones always keep one decimal (2,0m, 18,6m).
+  return (unit < 0 ? number.format(scaled) : compactNumber.format(scaled)) + (units[unit] ?? '');
 }
 const date = new Intl.DateTimeFormat('pl-PL', {
   timeZone: 'Europe/Warsaw',
@@ -147,24 +168,53 @@ function renderTrend(player) {
   trend.dataset.direction = gain > 0 ? 'up' : 'flat';
 }
 
+// Repeated kill counts of one boss collapse into a single entry, kept at the newest position.
+function groupEvents(events) {
+  const groups = [];
+  const kills = new Map();
+  for (const event of events) {
+    const kill = event.type === 'rs_plog_npc_kill_count' && event.text?.match(/^I killed (\d+) (.+?)\.?$/);
+    if (!kill) {
+      groups.push({ event, entries: [event] });
+      continue;
+    }
+    const key = kill[2].toLowerCase();
+    const group = kills.get(key);
+    if (group) {
+      group.entries.push(event);
+      group.count += Number(kill[1]);
+    } else {
+      const created = { event, entries: [event], count: Number(kill[1]), npc: kill[2] };
+      kills.set(key, created);
+      groups.push(created);
+    }
+  }
+  return groups;
+}
+
 function renderEvents(events) {
-  function itemFor(event) {
+  function itemFor({ event, entries, count, npc }) {
     const item = element('li');
     const time = element('time', date.format(new Date(event.date)));
     time.dateTime = event.date;
     const type = element('span', eventLabels[event.type] ?? 'Zdarzenie', 'event-type');
     type.dataset.type = event.type in eventLabels ? event.type.replace('rs_plog_', '') : 'other';
-    const level = event.details?.match(/^I levelled my (.+?) skill, I am now level (\d+)\.$/);
-    const description = level
-      ? `${level[1]} osiąga poziom ${level[2]}.`
-      : (eventTranslations.get(event.text) ?? event.text);
-    item.append(time, type, element('p', description));
+    const grouped = entries.length > 1;
+    item.append(time, type, element('p', grouped ? `Pokonano: ${npc} ×${number.format(count)}.` : describeEvent(event)));
+    if (grouped) {
+      const oldest = new Date(entries.at(-1).date);
+      const note = element('small', `${entries.length} wpisów od ${shortDate.format(oldest)}`, 'event-group');
+      note.title = entries.map(entry => `${date.format(new Date(entry.date))} · ${describeEvent(entry)}`).join('\n');
+      item.append(note);
+    }
     return item;
   }
+  const groups = groupEvents(events);
   get('event-count').textContent = number.format(events.length);
-  get('recent-events').replaceChildren(...events.slice(0, 6).map(itemFor));
-  get('past-events').replaceChildren(...events.slice(6).map(itemFor));
-  get('more-events').hidden = events.length <= 6;
+  get('event-count').title = groups.length < events.length ? `${number.format(groups.length)} pozycji po zgrupowaniu` : '';
+  get('recent-events').replaceChildren(...groups.slice(0, 6).map(itemFor));
+  get('past-events').replaceChildren(...groups.slice(6).map(itemFor));
+  get('more-events').hidden = groups.length <= 6;
   if (events.length === 0) get('recent-events').append(element('li', 'Brak publicznych zdarzeń w odczycie.'));
 }
 
@@ -344,6 +394,34 @@ for (const button of themeButtons) {
     if (!get('profile').hidden) historyView.render();
   });
 }
+// Touch screens have no hover, so a tap shows the same detail that a mouse finds in title.
+const touchTip = element('div', undefined, 'touch-tip');
+touchTip.setAttribute('role', 'status');
+touchTip.hidden = true;
+document.body.append(touchTip);
+let touchTipSource = null;
+function hideTouchTip() {
+  touchTip.hidden = true;
+  touchTipSource = null;
+}
+document.addEventListener('click', event => {
+  if (!matchMedia('(hover: none)').matches) return;
+  const source = event.target.closest?.('[title]');
+  if (!source?.title || source.closest('button, a, input, label, summary') || source === touchTipSource) {
+    hideTouchTip();
+    return;
+  }
+  touchTipSource = source;
+  touchTip.textContent = source.title;
+  touchTip.hidden = false;
+  const box = source.getBoundingClientRect();
+  const left = Math.min(Math.max(8, box.left + box.width / 2 - touchTip.offsetWidth / 2), innerWidth - touchTip.offsetWidth - 8);
+  const above = box.top - touchTip.offsetHeight - 8;
+  touchTip.style.left = `${left + scrollX}px`;
+  touchTip.style.top = `${(above > 8 ? above : box.bottom + 8) + scrollY}px`;
+});
+window.addEventListener('resize', hideTouchTip);
+
 get('fortune').addEventListener('click', () => {
   const message = get('fortune-text');
   message.textContent = message.textContent ? '' : 'Bank standing też się liczy. Tylko nie do XP.';
