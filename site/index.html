@@ -6,13 +6,13 @@
   <meta name="description" content="Statystyki, historia XP, questy i dziennik przygód postaci RuneScape 3.">
   <meta name="rs-helper-api" content="https://rs-helper-worker.zrth888.workers.dev/api/player">
   <title>RS Helper | Tracker RuneScape 3</title>
-  <link rel="stylesheet" href="./style.css?v=quest-requirements">
-  <script src="./data.js?v=tracked-players" defer></script>
-  <script src="./history.js" defer></script>
-  <script src="./quest-requirements.js" defer></script>
-  <script src="./quests.js?v=requirements" defer></script>
-  <script src="./app.js?v=tracked-players" defer></script>
-  <script src="./compare.js?v=tracked-players" defer></script>
+  <link rel="stylesheet" href="./style.css?v=visual-refresh">
+  <script src="./data.js?v=visual-refresh" defer></script>
+  <script src="./history.js?v=visual-refresh" defer></script>
+  <script src="./quest-requirements.js?v=visual-refresh" defer></script>
+  <script src="./quests.js?v=visual-refresh" defer></script>
+  <script src="./app.js?v=visual-refresh" defer></script>
+  <script src="./compare.js?v=visual-refresh" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Przejdź do treści</a>
@@ -102,9 +102,9 @@
       </div>
       <dl class="stats" aria-label="Statystyki postaci">
         <div><dt>Poziom całkowity</dt><dd id="total-level">—</dd></div>
-        <div><dt>Łączne XP</dt><dd id="total-xp">—</dd></div>
-        <div><dt>Punkty questowe</dt><dd><span id="quest-points">—</span><small id="quest-max"></small></dd></div>
-        <div><dt>Ukończone questy i podquesty*</dt><dd id="completed">—</dd></div>
+        <div><dt>Łączne XP</dt><dd><span id="total-xp">—</span><small id="xp-trend" class="trend" hidden></small></dd></div>
+        <div><dt>Punkty questowe</dt><dd><span id="quest-points">—</span><small id="quest-max"></small><span class="meter" id="qp-meter" hidden><span></span></span></dd></div>
+        <div><dt>Ukończone questy i podquesty*</dt><dd><span id="completed">—</span><small id="completed-max"></small><span class="meter" id="completed-meter" hidden><span></span></span></dd></div>
       </dl>
     </section>
     <p id="load-error" class="notice" role="status" hidden></p>
@@ -116,7 +116,7 @@
           <button type="button" id="history-pick" aria-haspopup="dialog" aria-controls="history-skills">Umiejętności</button>
         </div>
       </div>
-      <div class="history-controls">
+      <div class="history-controls history-range">
         <label for="history-from">Od</label>
         <input type="date" id="history-from" disabled>
         <button type="button" id="history-all" disabled>Cała historia</button>
@@ -133,7 +133,10 @@
       <p class="history-summary" id="history-summary">Wczytywanie odczytu…</p>
       <div id="history-plot" class="history-plot" hidden>
         <div id="history-scale" aria-hidden="true"></div>
-        <canvas id="history-chart" role="img" hidden></canvas>
+        <div class="chart-area">
+          <canvas id="history-chart" role="img" hidden></canvas>
+          <div id="history-tip" class="chart-tip" aria-hidden="true" hidden></div>
+        </div>
         <div id="history-dates" aria-hidden="true"></div>
       </div>
       <p class="footnote" id="history-source">Odczyty z tego profilu są zapisywane w przeglądarce podczas wizyt.</p>
@@ -145,7 +148,7 @@
           <span class="aside" id="skill-count"></span>
         </div>
         <div class="table-scroll"><table>
-          <thead><tr><th scope="col"><button type="button" data-sort-skill="name">Umiejętność<span aria-hidden="true"></span></button></th><th scope="col"><button type="button" data-sort-skill="level">Poziom<span aria-hidden="true"></span></button></th><th scope="col" aria-sort="descending"><button type="button" data-sort-skill="xp">XP<span aria-hidden="true"></span></button></th></tr></thead>
+          <thead><tr><th scope="col"><button type="button" data-sort-skill="name">Umiejętność<span aria-hidden="true"></span></button></th><th scope="col"><button type="button" data-sort-skill="level">Poziom<span aria-hidden="true"></span></button></th><th scope="col" aria-sort="descending"><button type="button" data-sort-skill="xp">XP<span aria-hidden="true"></span></button></th><th scope="col" class="progress-col" title="Postęp do następnego poziomu">Postęp</th></tr></thead>
           <tbody id="skill-list"></tbody>
         </table></div>
       </section>

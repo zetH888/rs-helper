@@ -16,13 +16,25 @@ function createQuestView() {
     const ready = quests.filter(readyToStart).length;
     get('completed').textContent = number.format(completed);
     get('quest-count').textContent = `${number.format(quests.length)} pozycji z API`;
-    get('quest-strip').replaceChildren(...[
-      [completed, 'ukończone'], [started, 'rozpoczęte'], [ready, 'gotowe do rozpoczęcia'],
-    ].map(([count, label]) => {
+    get('completed-max').textContent = quests.length ? ` / ${number.format(quests.length)}` : '';
+    setMeter('completed-meter', completed, quests.length);
+    const bar = element('div', undefined, 'quest-progress');
+    bar.setAttribute('aria-hidden', 'true');
+    for (const [count, state] of [[completed, 'COMPLETED'], [started, 'STARTED'], [quests.length - completed - started, 'NOT_STARTED']]) {
+      const part = element('span');
+      part.dataset.status = state;
+      part.style.flexGrow = count;
+      bar.append(part);
+    }
+    const legend = [
+      [completed, 'ukończone', 'COMPLETED'], [started, 'rozpoczęte', 'STARTED'], [ready, 'gotowe do rozpoczęcia', 'READY'],
+    ].map(([count, label, state]) => {
       const item = element('span');
+      item.dataset.status = state;
       item.append(element('b', number.format(count)), document.createTextNode(` ${label}`));
       return item;
-    }));
+    });
+    get('quest-strip').replaceChildren(...(quests.length ? [bar] : []), ...legend);
   }
 
   function questRequirementBadge(eligible) {

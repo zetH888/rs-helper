@@ -36,6 +36,7 @@ const date = new Intl.DateTimeFormat('pl-PL', {
   dateStyle: 'medium',
   timeStyle: 'short',
 });
+const shortDate = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'short' });
 const alphabet = new Intl.Collator('en', { sensitivity: 'base' });
 const get = id => document.getElementById(id);
 let latestSnapshot = null;
@@ -91,10 +92,59 @@ function renderSkills(skills) {
     const label = element('td');
     label.append(skillLabel(skill.name));
     const amount = element('td', finite(skill.xp) ? formatXP(skill.xp) : 'Brak danych');
-    amount.title = finite(skill.xp) ? number.format(Math.floor(skill.xp)) : '';
-    row.append(label, element('td', finite(skill.level) ? number.format(skill.level) : 'Brak danych'), amount);
+    amount.title = finite(skill.xp) ? number.format(Math.floor(skill.xp)) + ' XP' : '';
+    const levelCell = element('td', finite(skill.level) ? number.format(skill.level) : 'Brak danych');
+    if (finite(skill.level) && skill.level >= (skill.name === 'Invention' ? 120 : 99)) levelCell.className = 'maxed';
+    row.append(label, levelCell, amount, progressCell(skill));
     return row;
   }));
+}
+
+function meter(fraction, className = 'meter') {
+  const bar = element('span', undefined, className);
+  const fill = element('span');
+  fill.style.width = `${Math.max(0, Math.min(1, fraction)) * 100}%`;
+  bar.append(fill);
+  return bar;
+}
+
+function progressCell(skill) {
+  const cell = element('td', undefined, 'progress-col');
+  const progress = finite(skill.xp) ? levelProgress(skill.name, skill.xp) : null;
+  if (!progress) {
+    cell.textContent = '—';
+    return cell;
+  }
+  const text = progress.next
+    ? `${formatXP(progress.remaining)} do ${progress.next}`
+    : 'Maks. poziom wirtualny';
+  cell.title = progress.next
+    ? `${number.format(Math.ceil(progress.remaining))} XP do poziomu ${progress.next} · ${Math.floor(progress.fraction * 100)}%`
+    : text;
+  const bar = meter(progress.fraction, 'meter skill-meter');
+  if (!progress.next) bar.dataset.full = '';
+  cell.append(bar, element('span', text, 'progress-text'));
+  return cell;
+}
+
+function setMeter(id, value, max) {
+  const bar = get(id);
+  bar.hidden = !(Number.isFinite(value) && Number.isFinite(max) && max > 0);
+  if (!bar.hidden) bar.firstElementChild.style.width = `${Math.min(1, value / max) * 100}%`;
+}
+
+// Total XP gain over the last seven days, from the readings the chart also uses.
+function renderTrend(player) {
+  const trend = get('xp-trend');
+  const now = Date.parse(player.current.at);
+  const base = player.readings.find(row => finite(row.total) && Date.parse(row.at) >= now - 7 * dayMs);
+  trend.hidden = !base || !finite(player.current.total) || Date.parse(base.at) >= now;
+  if (trend.hidden) return;
+  const gain = Math.floor(player.current.total) - Math.floor(base.total);
+  const full = Date.parse(base.at) <= now - 6 * dayMs;
+  trend.textContent = `${gain > 0 ? '+' : ''}${formatXP(gain)} XP ${full ? 'w 7 dni' : 'od ' + shortDate.format(Date.parse(base.at))}`;
+  trend.title = `${number.format(gain)} XP od ${date.format(Date.parse(base.at))}`;
+  trend.dataset.direction = gain > 0 ? 'up' : 'flat';
 }
 
 function renderEvents(events) {
@@ -103,6 +153,7 @@ function renderEvents(events) {
     const time = element('time', date.format(new Date(event.date)));
     time.dateTime = event.date;
     const type = element('span', eventLabels[event.type] ?? 'Zdarzenie', 'event-type');
+    type.dataset.type = event.type in eventLabels ? event.type.replace('rs_plog_', '') : 'other';
     const level = event.details?.match(/^I levelled my (.+?) skill, I am now level (\d+)\.$/);
     const description = level
       ? `${level[1]} osiąga poziom ${level[2]}.`
@@ -142,6 +193,8 @@ function display(snapshot) {
   get('total-xp').title = finite(current.total) ? number.format(current.total) : '';
   get('quest-points').textContent = Number.isFinite(playerData.qp) ? number.format(playerData.qp) : '—';
   get('quest-max').textContent = Number.isFinite(playerData.qp_max) ? ` / ${number.format(playerData.qp_max)}` : '';
+  setMeter('qp-meter', playerData.qp, playerData.qp_max);
+  renderTrend(player);
   renderSkills(skills);
   historyView.update(player, skills);
   renderEvents(events);

@@ -81,7 +81,8 @@ function createHistoryView() {
     const last = points.at(-1);
     const gain = Math.floor(last.xp) - Math.floor(first.xp);
     const signed = gain > 0 ? '+' + formatXP(gain) : formatXP(gain);
-    summary.textContent = `${signed} XP · ${date.format(first.at)} – ${date.format(last.at)} · ${points.length} odczytów`;
+    summary.replaceChildren(element('strong', `${signed} XP`, gain > 0 ? 'gain' : undefined),
+      document.createTextNode(` · ${date.format(first.at)} – ${date.format(last.at)} · ${points.length} odczytów`));
     summary.title = `${number.format(gain)} XP`;
     canvas.setAttribute('aria-label', `Wykres ${skill || 'łącznego XP'}. ${summary.textContent}`);
     const min = Math.min(...points.map(point => point.xp));
@@ -95,25 +96,107 @@ function createHistoryView() {
     get('history-dates').replaceChildren(...[first.at, last.at].map(at => element('span', (historyDay.format(first.at) === historyDay.format(last.at) ? historyTime : axisDate).format(at))));
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
+    chart = null;
+    get('history-tip').hidden = true;
     if (width < 24 || height < 24) return;
+    const pad = 14;
+    const coords = points.map(point => ({
+      x: pad + (width - 2 * pad) * (point.at - first.at) / (last.at - first.at || 1),
+      y: range ? height - pad - (height - 2 * pad) * (point.xp - min) / range : height / 2,
+    }));
+    chart = { points, coords, width, height, pad, gridY: range ? [pad, height / 2, height - pad] : [height / 2] };
+    drawChart(-1);
+  }
+
+  let chart = null;
+  function drawChart(highlight) {
+    if (!chart) return;
+    const canvas = get('history-chart');
+    const { points, coords, width, height, pad, gridY } = chart;
     const ratio = window.devicePixelRatio || 1;
     canvas.width = width * ratio;
     canvas.height = height * ratio;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.scale(ratio, ratio);
-    ctx.beginPath();
-    points.forEach((point, index) => {
-      const x = 12 + (width - 24) * (point.at - first.at) / (last.at - first.at || 1);
-      const y = range ? height - 12 - (height - 24) * (point.xp - min) / range : height / 2;
-      if (index === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.strokeStyle = getComputedStyle(canvas).getPropertyValue('--chart').trim();
+    const style = getComputedStyle(canvas);
+    const color = style.getPropertyValue('--chart').trim();
+    ctx.strokeStyle = style.getPropertyValue('--line').trim();
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 5]);
+    for (const y of gridY) {
+      ctx.beginPath();
+      ctx.moveTo(0, Math.round(y) + .5);
+      ctx.lineTo(width, Math.round(y) + .5);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const line = new Path2D();
+    coords.forEach(({ x, y }, index) => index ? line.lineTo(x, y) : line.moveTo(x, y));
+    const area = new Path2D(line);
+    area.lineTo(coords.at(-1).x, height);
+    area.lineTo(coords[0].x, height);
+    area.closePath();
+    const fill = ctx.createLinearGradient(0, pad, 0, height);
+    fill.addColorStop(0, /^#[\da-f]{6}$/i.test(color) ? color + '55' : 'transparent');
+    fill.addColorStop(1, /^#[\da-f]{6}$/i.test(color) ? color + '00' : 'transparent');
+    ctx.fillStyle = fill;
+    ctx.fill(area);
+    ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.stroke(line);
+    const dots = points.length <= 60;
+    ctx.fillStyle = color;
+    coords.forEach(({ x, y }, index) => {
+      if (!dots && index !== highlight && index !== coords.length - 1) return;
+      ctx.beginPath();
+      ctx.arc(x, y, index === highlight ? 5 : 2.5, 0, 2 * Math.PI);
+      ctx.fill();
+    });
+    if (highlight >= 0) {
+      const { x } = coords[highlight];
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = .45;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(x) + .5, 0);
+      ctx.lineTo(Math.round(x) + .5, height);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
   }
+
+  function showTip(event) {
+    if (!chart) return;
+    const rect = get('history-chart').getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    let index = 0;
+    chart.coords.forEach((point, i) => {
+      if (Math.abs(point.x - x) < Math.abs(chart.coords[index].x - x)) index = i;
+    });
+    drawChart(index);
+    const point = chart.points[index];
+    const previous = chart.points[index - 1];
+    const tip = get('history-tip');
+    tip.replaceChildren(element('time', date.format(point.at)), element('b', number.format(Math.floor(point.xp)) + ' XP'));
+    if (previous) {
+      const gain = Math.floor(point.xp) - Math.floor(previous.xp);
+      tip.append(element('span', `${gain > 0 ? '+' : ''}${formatXP(gain)} od poprzedniego`, gain > 0 ? 'gain' : undefined));
+    }
+    tip.hidden = false;
+    const { x: left, y: top } = chart.coords[index];
+    tip.style.left = `${Math.min(Math.max(left, tip.offsetWidth / 2), chart.width - tip.offsetWidth / 2)}px`;
+    tip.style.top = `${top}px`;
+    tip.classList.toggle('below', top - tip.offsetHeight - 12 < 0);
+  }
+  function hideTip() {
+    get('history-tip').hidden = true;
+    drawChart(-1);
+  }
+  get('history-chart').addEventListener('pointermove', showTip);
+  get('history-chart').addEventListener('pointerdown', showTip);
+  get('history-chart').addEventListener('pointerleave', hideTip);
 
   get('history-from').addEventListener('change', event => {
     historyStart = event.target.value;
