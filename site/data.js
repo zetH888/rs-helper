@@ -48,6 +48,17 @@ function virtualLevel(name, xp) {
   return next < 0 ? curve.length : next;
 }
 
+// Progress inside the current virtual level, for the skill table.
+function levelProgress(name, xp) {
+  if (!Number.isFinite(xp)) return null;
+  const curve = name === 'Invention' ? inventionXP : standardXP;
+  const level = virtualLevel(name, xp);
+  if (level >= curve.length) return { level, next: null, fraction: 1, remaining: 0 };
+  const low = curve[level - 1];
+  const high = curve[level];
+  return { level, next: level + 1, fraction: (xp - low) / (high - low), remaining: high - xp };
+}
+
 const dayMs = 86_400_000;
 const finite = value => Number.isFinite(value) && value >= 0;
 const nickKey = name => name.trim().replace(/[_ ]+/g, ' ').toLowerCase();

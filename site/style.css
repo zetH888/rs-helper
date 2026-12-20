@@ -158,7 +158,7 @@ td:first-child { overflow-wrap: anywhere; }
 @media (max-width: 400px) {
   .top-inner { align-items: start; flex-direction: column; gap: 8px; padding-block: 10px; }
   .panel { padding: 17px; }
-  .filters label:not(.check) { flex: 1 1 100%; }
+  .filters > label:not(.check), .filters > fieldset { flex: 1 1 100%; }
 }
 [data-theme="astral"] {
   --bg: #100f1b;
@@ -182,9 +182,9 @@ td:first-child { overflow-wrap: anywhere; }
 .history-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
 .history-summary { color: var(--ink); font-variant-numeric: tabular-nums; }
 .history-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; }
-#history-chart { display: block; width: 100%; height: 150px; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat, var(--control); border-radius: 6px; }
+#history-chart { display: block; width: 100%; height: 210px; background: var(--control); border-radius: 6px; touch-action: pan-y; cursor: crosshair; }
 #history-scale, #history-dates { display: flex; justify-content: space-between; color: var(--muted); font-size: .75rem; }
-#history-scale { flex-direction: column; padding-block: 4px; text-align: right; }
+#history-scale { flex-direction: column; padding-block: 5px; text-align: right; }
 #history-scale:has(> :only-child) { justify-content: center; }
 #history-dates { grid-column: 2; padding-inline: 12px; }
 .skill-label { display: inline-flex; align-items: center; gap: 8px; }
@@ -219,7 +219,7 @@ td:first-child { overflow-wrap: anywhere; }
 .compare-fields { margin-top: 24px; }
 #compare label { display: grid; gap: 5px; color: var(--muted); font-size: .86rem; }
 .compare-fields label { flex: 1 1 145px; min-width: 0; }
-.compare-fields input, #history-from { width: 100%; background: var(--control); border-color: var(--control-line); }
+.compare-fields input { width: 100%; background: var(--control); border-color: var(--control-line); }
 .compare-fields button { color: var(--on-accent); background: var(--accent); font-weight: 700; }
 #compare-status:empty { margin: 0; }
 #compare-results > .panel { margin-bottom: 16px; }
@@ -366,4 +366,98 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 @media (max-width: 460px) {
   .compare-link span { display: none; }
   #history-skills { margin: auto auto max(8px, env(safe-area-inset-bottom)); }
+}
+
+/* Visual refresh: data emphasis, progress and chart details. */
+:root { --gold: #f0ca78; --started: #f2c46d; --done: #8fd3a0; --idle: #5d6f63; }
+[data-theme="astral"] { --gold: #f3d38a; --idle: #5f5a80; }
+body { background: radial-gradient(1200px 500px at 50% -200px, color-mix(in srgb, var(--accent) 9%, transparent), transparent), var(--bg); background-attachment: fixed; }
+.hero, .panel { box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent) inset, 0 12px 32px -20px #000c; }
+
+/* Header: profile links sit inline on wide screens. */
+@media (min-width: 900px) {
+  .top-inner { flex-wrap: nowrap; }
+  #profile-nav { flex: 0 1 auto; order: 1; margin-left: 12px; }
+  .compare-link { order: 2; }
+  .theme-picker { order: 3; }
+}
+
+/* Hero stats */
+.stats dd { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 2px; }
+.stats .meter, .stats .trend { flex: 1 0 100%; }
+.trend { display: block; margin-top: 2px; font-size: .82rem !important; letter-spacing: 0; color: var(--muted); }
+.trend[data-direction=up] { color: var(--positive); }
+.meter { display: block; position: relative; height: 6px; margin-top: 8px; border-radius: 99px; background: var(--control); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+.meter > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--bg)), var(--accent)); }
+
+/* Skill table */
+#skills td, #skills th { padding-block: 6px; }
+#skills tbody tr:hover, #quests tbody tr:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+#skills td.maxed { color: var(--gold); font-weight: 700; }
+#skills .progress-col { width: 34%; text-align: left !important; }
+#skills td.progress-col { color: var(--muted); font-size: .76rem; line-height: 1.2; }
+.skill-meter { margin: 0 0 3px; height: 5px; }
+.skill-meter > span { background: var(--chart); }
+.skill-meter[data-full] > span { background: var(--gold); }
+.progress-text { white-space: nowrap; }
+
+/* Activity panel follows the reader beside the long skill table. */
+@media (min-width: 761px) {
+  #activity { position: sticky; top: 16px; }
+}
+.timeline li { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 10px 0; }
+.timeline li > p { grid-column: 1 / -1; }
+.timeline time { order: 2; text-align: right; }
+.timeline .event-type {
+  order: 1; justify-self: start; margin: 0; padding: 1px 8px; border-radius: 99px;
+  font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); background: var(--surface);
+}
+.event-type[data-type=levelup_count] { color: var(--done); background: color-mix(in srgb, var(--done) 15%, transparent); }
+.event-type[data-type=xp_milestone] { color: var(--chart); background: color-mix(in srgb, var(--chart) 15%, transparent); }
+.event-type[data-type=quest] { color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, transparent); }
+.timeline p { font-size: .93rem; }
+
+/* XP history */
+.history-panel .section-head { margin-bottom: 12px; }
+.history-range { margin-bottom: 4px; }
+.history-range input[type=date] { width: auto; min-height: 36px; }
+.history-range button { min-height: 36px; }
+.history-summary { font-size: .95rem; }
+.history-summary strong { font-size: 1.35rem; font-weight: 700; margin-right: 4px; }
+.history-summary .gain { color: var(--positive); }
+.chart-area { position: relative; min-width: 0; }
+.chart-tip {
+  position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none;
+  display: grid; gap: 1px; padding: 6px 10px; border: 1px solid var(--control-line); border-radius: 8px;
+  background: var(--panel); box-shadow: 0 6px 20px -8px #000; white-space: nowrap; font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+.chart-tip.below { transform: translate(-50%, 14px); }
+.chart-tip time { color: var(--muted); font-size: .74rem; }
+.chart-tip .gain { color: var(--positive); }
+
+/* Quest overview */
+.quest-strip { align-items: center; }
+.quest-progress { display: flex; flex: 1 0 100%; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
+.quest-progress span { min-width: 0; }
+.quest-progress [data-status=COMPLETED] { background: var(--done); }
+.quest-progress [data-status=STARTED] { background: var(--started); }
+.quest-progress [data-status=NOT_STARTED] { background: var(--idle); }
+.quest-strip > span[data-status]::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--idle); }
+.quest-strip > span[data-status=COMPLETED]::before { background: var(--done); }
+.quest-strip > span[data-status=STARTED]::before { background: var(--started); }
+.quest-strip > span[data-status=READY]::before { background: transparent; box-shadow: inset 0 0 0 2px var(--positive); }
+.status { padding: 2px 8px; border-radius: 99px; font-weight: 650; }
+.quest-details > summary { color: var(--muted); font-size: .76rem; }
+.quest-details[open] > summary, .quest-details > summary:hover { color: var(--accent); }
+#quests td { vertical-align: top; }
+@media (max-width: 600px) {
+  #skills .progress-col { width: 22%; }
+  #skills .progress-text { display: none; }
+  #skills .skill-meter { margin: 0; }
+  #skills td.progress-col { vertical-align: middle; }
+  #skills td:first-child { overflow-wrap: normal; }
+  #skills .skill-label { white-space: nowrap; }
+  .skill-label img { flex-basis: 24px; }
 }
