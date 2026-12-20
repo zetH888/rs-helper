@@ -169,6 +169,33 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.set_viewport_size({"width": 1280, "height": 900})
         await expect(croc).to_be_visible()
 
+    async def test_quest_log_defaults_to_ready_quests(self):
+        p = self.page
+        await p.set_viewport_size({"width": 375, "height": 812})
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        quests = json.loads((ROOT / "vicky_y.json").read_text())["playerData"]["quests"]
+        quests = quests.values() if isinstance(quests, dict) else quests
+        todo = sum(q["status"] != "COMPLETED" for q in quests)
+        ready = sum(q["status"] == "NOT_STARTED" and q.get("eligible") is True for q in quests)
+        started = sum(q["status"] == "STARTED" for q in quests)
+        rows = p.locator("#quest-list tr")
+        await expect(rows.first.locator(".status")).to_have_text("Rozpoczęty")
+        statuses = await p.locator("#quest-list .status").all_text_contents()
+        self.assertNotIn("Ukończony", statuses)
+        await expect(p.locator("#result-count")).to_contain_text(f"z {todo}")
+        if started < 12 and ready:
+            first_ready = rows.nth(started)
+            await expect(first_ready.locator(".status")).to_have_text("Nierozpoczęty")
+            await expect(first_ready.locator(".quest-meta .quest-requirement")).to_be_visible()
+            await expect(first_ready.locator(".quest-meta")).to_contain_text("Spełnione")
+        await p.locator('#quest-status label:has(input[value="READY"])').click()
+        await expect(p.locator("#result-count")).to_contain_text(f"z {ready}" if ready else "0 wyników")
+        self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        await p.set_viewport_size({"width": 1280, "height": 900})
+        await expect(rows.first.locator(".quest-meta")).to_be_hidden()
+        await expect(rows.first.locator("td").nth(2)).to_be_visible()
+
     async def test_profile_slow_partial_and_races(self):
         p = self.page
         await p.goto(self.url + "?demo=1#profile")
