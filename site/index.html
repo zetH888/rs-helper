@@ -8,13 +8,14 @@
   <meta name="theme-color" content="#19251d">
   <title>RS Helper | Tracker RuneScape 3</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2319251d'/%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='5' fill='none' stroke='%23f0ca78' stroke-width='1.5'/%3E%3Ctext x='16' y='21.5' font-family='Georgia,serif' font-size='14' font-weight='700' text-anchor='middle' fill='%23f0ca78'%3ERS%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=quick-fixes">
-  <script src="./data.js?v=quick-fixes" defer></script>
-  <script src="./history.js?v=quick-fixes" defer></script>
-  <script src="./quest-requirements.js?v=quick-fixes" defer></script>
-  <script src="./quests.js?v=quick-fixes" defer></script>
-  <script src="./app.js?v=quick-fixes" defer></script>
-  <script src="./compare.js?v=quick-fixes" defer></script>
+  <link rel="stylesheet" href="./style.css?v=insights">
+  <script src="./data.js?v=insights" defer></script>
+  <script src="./history.js?v=insights" defer></script>
+  <script src="./quest-requirements.js?v=insights" defer></script>
+  <script src="./quests.js?v=insights" defer></script>
+  <script src="./insights.js?v=insights" defer></script>
+  <script src="./app.js?v=insights" defer></script>
+  <script src="./compare.js?v=insights" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Przejdź do treści</a>
@@ -32,6 +33,7 @@
       </button>
     </div>
     <nav id="profile-nav" aria-label="Sekcje profilu" hidden>
+      <a href="#insights">Najważniejsze</a>
       <a href="#skills">Umiejętności</a>
       <a href="#history">Historia XP</a>
       <a href="#quests">Questy</a>
@@ -78,6 +80,7 @@
           </div>
           <p id="period-note" class="footnote" hidden>Odczyt bazowy pochodzi z dnia UTC sprzed 7 lub 30 dni. Daty poniżej są podane w czasie polskim. API zapisuje XP. Poziomy rzeczywiste i liczbę ukończeń przeglądarka zapamiętuje podczas wizyt.</p>
           <div id="player-states"></div>
+          <div id="compare-verdict" class="verdict-grid" aria-live="polite"></div>
           <h2>Podsumowanie</h2>
           <div id="compare-summary"></div>
         </div>
@@ -110,6 +113,10 @@
       </dl>
     </section>
     <p id="load-error" class="notice" role="status" hidden></p>
+    <section class="panel insights" id="insights" aria-labelledby="insights-title">
+      <div class="section-head"><h2 id="insights-title">Najważniejsze</h2></div>
+      <div class="insight-grid" id="insight-grid"></div>
+    </section>
     <section class="panel history-panel" id="history" aria-labelledby="history-title">
       <div class="section-head">
         <h2 id="history-title">Historia XP</h2>
@@ -149,10 +156,14 @@
           <h2 id="skills-title">Umiejętności</h2>
           <span class="aside" id="skill-count"></span>
         </div>
-        <div class="table-scroll"><table>
-          <thead><tr><th scope="col"><button type="button" data-sort-skill="name">Umiejętność<span aria-hidden="true"></span></button></th><th scope="col"><button type="button" data-sort-skill="level">Poziom<span aria-hidden="true"></span></button></th><th scope="col" aria-sort="descending"><button type="button" data-sort-skill="xp">XP<span aria-hidden="true"></span></button></th><th scope="col" class="progress-col" title="Postęp do następnego poziomu">Postęp</th></tr></thead>
-          <tbody id="skill-list"></tbody>
-        </table></div>
+        <div class="sort-group" role="group" aria-label="Sortuj umiejętności">
+          <span>Sortuj:</span>
+          <button type="button" data-sort-skill="xp" aria-pressed="true" data-direction="descending">XP<span aria-hidden="true"></span></button>
+          <button type="button" data-sort-skill="level" aria-pressed="false">Poziom<span aria-hidden="true"></span></button>
+          <button type="button" data-sort-skill="progress" aria-pressed="false">Postęp<span aria-hidden="true"></span></button>
+          <button type="button" data-sort-skill="name" aria-pressed="false">Nazwa<span aria-hidden="true"></span></button>
+        </div>
+        <ul id="skill-list" class="skill-grid"></ul>
       </section>
       <section class="panel" id="activity" aria-labelledby="activity-title">
         <div class="section-head">

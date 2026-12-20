@@ -81,7 +81,7 @@ function skillLabel(name) {
     icon.addEventListener('error', () => { icon.hidden = true; }, { once: true });
     label.append(icon);
   }
-  label.append(document.createTextNode(name));
+  label.append(element('span', name, 'skill-name'));
   return label;
 }
 
@@ -97,28 +97,46 @@ function setChoice(id, value) {
 
 let profileSkills = [];
 let skillSort = { key: 'xp', direction: -1 };
+const isMaxed = skill => finite(skill.level) && skill.level >= (skill.name === 'Invention' ? 120 : 99);
+
 function renderSkills(skills) {
   profileSkills = skills;
   const { key: sort, direction } = skillSort;
+  const value = skill => sort === 'progress' ? (levelProgress(skill.name, skill.xp)?.fraction ?? -1) : skill[sort];
   const ordered = [...skills].sort((a, b) => {
     if (sort === 'name') return direction * alphabet.compare(a.name, b.name);
-    const left = finite(a[sort]) ? a[sort] : -1;
-    const right = finite(b[sort]) ? b[sort] : -1;
+    const left = finite(value(a)) ? value(a) : -1;
+    const right = finite(value(b)) ? value(b) : -1;
     if (left === -1 || right === -1) return right - left || alphabet.compare(a.name, b.name);
     return direction * (left - right) || alphabet.compare(a.name, b.name);
   });
-  get('skill-count').textContent = `${skills.length} umiejętności`;
-  get('skill-list').replaceChildren(...ordered.map(skill => {
-    const row = element('tr');
-    const label = element('td');
-    label.append(skillLabel(skill.name));
-    const amount = element('td', finite(skill.xp) ? formatXP(skill.xp) : 'Brak danych');
-    amount.title = finite(skill.xp) ? number.format(Math.floor(skill.xp)) + ' XP' : '';
-    const levelCell = element('td', finite(skill.level) ? number.format(skill.level) : 'Brak danych');
-    if (finite(skill.level) && skill.level >= (skill.name === 'Invention' ? 120 : 99)) levelCell.className = 'maxed';
-    row.append(label, levelCell, amount, progressCell(skill));
-    return row;
-  }));
+  const maxed = skills.filter(isMaxed).length;
+  get('skill-count').textContent = `${skills.length} umiejętności · ${maxed} na 99+`;
+  get('skill-list').replaceChildren(...ordered.map(skillCard));
+}
+
+function skillCard(skill) {
+  const card = element('li', undefined, 'skill-card');
+  const head = element('div', undefined, 'skill-card-head');
+  const level = element('span', finite(skill.level) ? number.format(skill.level) : '—', 'skill-level');
+  level.title = finite(skill.level) ? `Poziom ${skill.level}` : 'Brak danych o poziomie';
+  if (isMaxed(skill)) card.dataset.maxed = '';
+  head.append(skillLabel(skill.name), level);
+  const xp = element('div', finite(skill.xp) ? formatXP(skill.xp) + ' XP' : 'Brak danych XP', 'skill-xp');
+  xp.title = finite(skill.xp) ? number.format(Math.floor(skill.xp)) + ' XP' : '';
+  card.append(head, xp);
+  const progress = finite(skill.xp) ? levelProgress(skill.name, skill.xp) : null;
+  if (progress) {
+    const bar = meter(progress.fraction, 'meter skill-meter');
+    if (!progress.next) bar.dataset.full = '';
+    const text = progress.next
+      ? `${formatXP(progress.remaining)} do ${progress.next} · ${Math.floor(progress.fraction * 100)}%`
+      : 'Maks. poziom wirtualny';
+    const note = element('div', text, 'progress-text');
+    note.title = progress.next ? `${number.format(Math.ceil(progress.remaining))} XP do poziomu ${progress.next}` : text;
+    card.append(bar, note);
+  }
+  return card;
 }
 
 function meter(fraction, className = 'meter') {
@@ -127,25 +145,6 @@ function meter(fraction, className = 'meter') {
   fill.style.width = `${Math.max(0, Math.min(1, fraction)) * 100}%`;
   bar.append(fill);
   return bar;
-}
-
-function progressCell(skill) {
-  const cell = element('td', undefined, 'progress-col');
-  const progress = finite(skill.xp) ? levelProgress(skill.name, skill.xp) : null;
-  if (!progress) {
-    cell.textContent = '—';
-    return cell;
-  }
-  const text = progress.next
-    ? `${formatXP(progress.remaining)} do ${progress.next}`
-    : 'Maks. poziom wirtualny';
-  cell.title = progress.next
-    ? `${number.format(Math.ceil(progress.remaining))} XP do poziomu ${progress.next} · ${Math.floor(progress.fraction * 100)}%`
-    : text;
-  const bar = meter(progress.fraction, 'meter skill-meter');
-  if (!progress.next) bar.dataset.full = '';
-  cell.append(bar, element('span', text, 'progress-text'));
-  return cell;
 }
 
 function setMeter(id, value, max) {
@@ -246,6 +245,7 @@ function display(snapshot) {
   setMeter('qp-meter', playerData.qp, playerData.qp_max);
   renderTrend(player);
   renderSkills(skills);
+  renderInsights(player, skills);
   historyView.update(player, skills);
   renderEvents(events);
   questView.update(player);
@@ -371,8 +371,11 @@ for (const button of sortButtons) {
     const key = button.dataset.sortSkill;
     const direction = key === skillSort.key ? -skillSort.direction : key === 'name' ? 1 : -1;
     skillSort = { key, direction };
-    for (const other of sortButtons) other.parentElement.removeAttribute('aria-sort');
-    button.parentElement.setAttribute('aria-sort', direction > 0 ? 'ascending' : 'descending');
+    for (const other of sortButtons) {
+      other.setAttribute('aria-pressed', String(other === button));
+      delete other.dataset.direction;
+    }
+    button.dataset.direction = direction > 0 ? 'ascending' : 'descending';
     renderSkills(profileSkills);
   });
 }
