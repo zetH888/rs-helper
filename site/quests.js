@@ -7,8 +7,25 @@ function createQuestView() {
   let currentPlayer;
 
   function readyToStart(quest) {
-    return quest.status === 'NOT_STARTED' && quest.eligible;
+    return quest.status === 'NOT_STARTED' && quest.eligible === true;
   }
+
+  // Najpierw to, co można robić od razu: rozpoczęte, potem gotowe do startu,
+  // nierozpoczęte bez danych o wymaganiach, zablokowane, a na końcu ukończone.
+  function readiness(quest) {
+    if (quest.status === 'STARTED') return 0;
+    if (quest.status === 'NOT_STARTED') return quest.eligible === true ? 1 : quest.eligible === false ? 3 : 2;
+    if (quest.status === 'COMPLETED') return 4;
+    return 5;
+  }
+
+  const filters = {
+    TODO: quest => quest.status !== 'COMPLETED',
+    READY: readyToStart,
+    STARTED: quest => quest.status === 'STARTED',
+    COMPLETED: quest => quest.status === 'COMPLETED',
+    all: () => true,
+  };
 
   function renderQuestStats() {
     const completed = quests.filter(quest => quest.status === 'COMPLETED').length;
@@ -56,13 +73,10 @@ function createQuestView() {
     const open = new Set([...get('quest-list').querySelectorAll('details.quest-details[open]')]
       .map(details => details.dataset.questId));
     const query = searchKey(get('quest-search').value);
-    const status = choice('quest-status');
-    const onlyReady = get('quest-eligible').checked;
-    const matches = quests.filter(quest =>
-      searchKey(quest.title).includes(query) &&
-      (status === 'all' || quest.status === status) &&
-      (!onlyReady || readyToStart(quest))
-    );
+    const filter = filters[choice('quest-status')] ?? filters.TODO;
+    const byReadiness = choice('quest-sort') !== 'name';
+    const matches = quests.filter(quest => searchKey(quest.title).includes(query) && filter(quest));
+    if (byReadiness) matches.sort((a, b) => readiness(a) - readiness(b));
     const lastPage = Math.max(0, Math.ceil(matches.length / pageSize) - 1);
     currentPage = Math.min(currentPage, lastPage);
     const start = pageSize * currentPage;
@@ -100,7 +114,11 @@ function createQuestView() {
       }
       for (const [label, value] of fields) facts.append(element('dt', label), element('dd', value));
       details.append(facts);
-      nameCell.append(details);
+      // Na wąskim ekranie kolumny wymagań i QP są ukryte, więc ich stan trafia pod nazwę.
+      const meta = element('div', undefined, 'quest-meta');
+      if (quest.status !== 'COMPLETED') meta.append(questRequirementBadge(quest.eligible));
+      if (finite(quest.qp)) meta.append(element('span', `${number.format(quest.qp)} QP`, 'quest-qp'));
+      nameCell.append(meta, details);
       const requirementCell = element('td');
       requirementCell.append(questRequirementBadge(quest.eligible));
       row.append(nameCell, statusCell, requirementCell, ...fields.map(([, value]) => element('td', value)));
@@ -122,13 +140,8 @@ function createQuestView() {
   }
 
   get('quest-filters').addEventListener('submit', event => event.preventDefault());
-  for (const [id, event] of [['quest-search', 'input'], ['quest-status', 'change'], ['quest-eligible', 'change']]) {
+  for (const [id, event] of [['quest-search', 'input'], ['quest-status', 'change'], ['quest-sort', 'change']]) {
     get(id).addEventListener(event, () => {
-      if (id === 'quest-status' && !['all', 'NOT_STARTED'].includes(choice(id))) {
-        get('quest-eligible').checked = false;
-      } else if (id === 'quest-eligible' && get(id).checked) {
-        setChoice('quest-status', 'NOT_STARTED');
-      }
       currentPage = 0;
       renderQuestList();
     });
