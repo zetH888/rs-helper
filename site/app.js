@@ -119,22 +119,25 @@ function skillCard(skill) {
   const card = element('li', undefined, 'skill-card');
   const head = element('div', undefined, 'skill-card-head');
   const level = element('span', finite(skill.level) ? number.format(skill.level) : '—', 'skill-level');
-  level.title = finite(skill.level) ? `Poziom ${skill.level}` : 'Brak danych o poziomie';
   if (isMaxed(skill)) card.dataset.maxed = '';
   head.append(skillLabel(skill.name), level);
   const xp = element('div', finite(skill.xp) ? formatXP(skill.xp) + ' XP' : 'Brak danych XP', 'skill-xp');
-  xp.title = finite(skill.xp) ? number.format(Math.floor(skill.xp)) + ' XP' : '';
   card.append(head, xp);
   const progress = finite(skill.xp) ? levelProgress(skill.name, skill.xp) : null;
+  // One summary for hover and for a tap on touch screens, so the compact tiles lose nothing.
+  card.title = [
+    skill.name,
+    finite(skill.level) ? `Poziom ${skill.level}` : 'Brak danych o poziomie',
+    finite(skill.xp) ? number.format(Math.floor(skill.xp)) + ' XP' : 'Brak danych XP',
+    progress?.next ? `${number.format(Math.ceil(progress.remaining))} XP do poziomu ${progress.next}` : progress ? 'Maks. poziom wirtualny' : '',
+  ].filter(Boolean).join('\n');
   if (progress) {
     const bar = meter(progress.fraction, 'meter skill-meter');
     if (!progress.next) bar.dataset.full = '';
     const text = progress.next
       ? `${formatXP(progress.remaining)} do ${progress.next} · ${Math.floor(progress.fraction * 100)}%`
       : 'Maks. poziom wirtualny';
-    const note = element('div', text, 'progress-text');
-    note.title = progress.next ? `${number.format(Math.ceil(progress.remaining))} XP do poziomu ${progress.next}` : text;
-    card.append(bar, note);
+    card.append(bar, element('div', text, 'progress-text'));
   }
   return card;
 }
@@ -377,6 +380,24 @@ for (const button of sortButtons) {
     }
     button.dataset.direction = direction > 0 ? 'ascending' : 'descending';
     renderSkills(profileSkills);
+  });
+}
+// Compact tiles fit all skills on about two phone screens less; the choice is remembered.
+const viewButtons = document.querySelectorAll('[data-skill-view]');
+function applySkillView(view) {
+  get('skill-list').dataset.view = view;
+  for (const button of viewButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.skillView === view));
+  }
+}
+let savedSkillView;
+try { savedSkillView = localStorage.getItem('rs-helper:skill-view'); } catch {}
+applySkillView(['compact', 'cards'].includes(savedSkillView) ? savedSkillView
+  : matchMedia('(max-width: 600px)').matches ? 'compact' : 'cards');
+for (const button of viewButtons) {
+  button.addEventListener('click', () => {
+    applySkillView(button.dataset.skillView);
+    try { localStorage.setItem('rs-helper:skill-view', button.dataset.skillView); } catch {}
   });
 }
 const themeButtons = document.querySelectorAll('[data-theme-option]');
