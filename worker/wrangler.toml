@@ -3,6 +3,12 @@ main = "src/index.js"
 compatibility_date = "2025-09-01"
 workers_dev = true
 
+# Worker Previews: for non-production branches Cloudflare Workers Builds runs
+# `cd worker && npx wrangler preview` (Previews Base settings), which fails
+# without a previews block. Previews get no rate limiter; the Worker skips the
+# limit when PLAYER_LIMIT is missing.
+previews = { }
+
 [observability]
 enabled = false
 
@@ -11,17 +17,5 @@ name = "PLAYER_LIMIT"
 namespace_id = "20261206"
 
   [ratelimits.simple]
-  limit = 30
-  period = 60
-
-# Worker Previews: for non-production branches Cloudflare Workers Builds runs
-# `cd worker && npx wrangler preview` (Previews Base settings), which fails
-# without this block. Previews don't inherit production bindings, so the rate
-# limit is repeated here.
-[[previews.ratelimits]]
-name = "PLAYER_LIMIT"
-namespace_id = "20261206"
-
-  [previews.ratelimits.simple]
   limit = 30
   period = 60
