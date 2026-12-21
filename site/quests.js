@@ -44,7 +44,8 @@ function createQuestView() {
       bar.append(part);
     }
     const legend = [
-      [completed, 'ukończone', 'COMPLETED'], [started, 'rozpoczęte', 'STARTED'], [ready, 'gotowe do rozpoczęcia', 'READY'],
+      [completed, 'ukończone', 'COMPLETED'], [started, 'w toku', 'STARTED'],
+      [quests.length - completed - started, 'nierozpoczęte', 'NOT_STARTED'], [ready, 'z nich gotowe do startu', 'READY'],
     ].map(([count, label, state]) => {
       const item = element('span');
       item.dataset.status = state;
@@ -82,6 +83,8 @@ function createQuestView() {
     const start = pageSize * currentPage;
     const rows = matches.slice(start, start + pageSize).map(quest => {
       const row = element('tr');
+      // Kolor nazwy jak w dzienniku questów w grze: czerwony, żółty, zielony.
+      row.dataset.status = quest.status;
       const state = element('span', labels[quest.status] ?? 'Brak danych', 'status');
       state.dataset.status = quest.status;
       const statusCell = element('td');

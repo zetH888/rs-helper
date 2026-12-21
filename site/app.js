@@ -58,6 +58,15 @@ const date = new Intl.DateTimeFormat('pl-PL', {
   timeStyle: 'short',
 });
 const shortDate = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'short' });
+const chatDate = new Intl.DateTimeFormat('pl-PL', {
+  timeZone: 'Europe/Warsaw', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+});
+const pluralRules = new Intl.PluralRules('pl-PL');
+function plural(count, forms) {
+  // forms: [1, 2–4, 5+], np. ['wpis', 'wpisy', 'wpisów'].
+  const rule = pluralRules.select(count);
+  return `${number.format(count)} ${rule === 'one' ? forms[0] : rule === 'few' ? forms[1] : forms[2]}`;
+}
 const alphabet = new Intl.Collator('en', { sensitivity: 'base' });
 const get = id => document.getElementById(id);
 let latestSnapshot = null;
@@ -97,6 +106,14 @@ function setChoice(id, value) {
 
 let profileSkills = [];
 let skillSort = { key: 'xp', direction: -1 };
+// Kolejność z zakładki statystyk w grze: trzy kolumny czytane wierszami.
+const gameSkillOrder = [
+  'Attack', 'Constitution', 'Mining', 'Strength', 'Agility', 'Smithing', 'Defence', 'Herblore', 'Fishing',
+  'Ranged', 'Thieving', 'Cooking', 'Prayer', 'Crafting', 'Firemaking', 'Magic', 'Fletching', 'Woodcutting',
+  'Runecrafting', 'Slayer', 'Farming', 'Construction', 'Hunter', 'Summoning', 'Dungeoneering', 'Divination',
+  'Invention', 'Archaeology', 'Necromancy',
+];
+const skillView = () => get('skill-list').dataset.view;
 const isMaxed = skill => finite(skill.level) && skill.level >= (skill.name === 'Invention' ? 120 : 99);
 
 function renderSkills(skills) {
@@ -104,6 +121,7 @@ function renderSkills(skills) {
   const { key: sort, direction } = skillSort;
   const value = skill => sort === 'progress' ? (levelProgress(skill.name, skill.xp)?.fraction ?? -1) : skill[sort];
   const ordered = [...skills].sort((a, b) => {
+    if (skillView() === 'classic') return gameSkillOrder.indexOf(a.name) - gameSkillOrder.indexOf(b.name);
     if (sort === 'name') return direction * alphabet.compare(a.name, b.name);
     const left = finite(value(a)) ? value(a) : -1;
     const right = finite(value(b)) ? value(b) : -1;
@@ -111,7 +129,8 @@ function renderSkills(skills) {
     return direction * (left - right) || alphabet.compare(a.name, b.name);
   });
   const maxed = skills.filter(isMaxed).length;
-  get('skill-count').textContent = `${skills.length} umiejętności · ${maxed} na 99+`;
+  get('skill-count').textContent = `${maxed} z ${skills.length} na maksie`;
+  get('skill-count').title = 'Maksymalny poziom to 99, a w Invention 120.';
   get('skill-list').replaceChildren(...ordered.map(skillCard));
 }
 
@@ -119,18 +138,23 @@ function skillCard(skill) {
   const card = element('li', undefined, 'skill-card');
   const head = element('div', undefined, 'skill-card-head');
   const level = element('span', finite(skill.level) ? number.format(skill.level) : '—', 'skill-level');
+  // Styl Old School pokazuje poziom jak dawna zakładka: aktualny / bazowy (API podaje tylko bazowy).
+  if (finite(skill.level)) level.append(element('small', `/${number.format(skill.level)}`, 'skill-base'));
   if (isMaxed(skill)) card.dataset.maxed = '';
   head.append(skillLabel(skill.name), level);
   const xp = element('div', finite(skill.xp) ? formatXP(skill.xp) + ' XP' : 'Brak danych XP', 'skill-xp');
   card.append(head, xp);
   const progress = finite(skill.xp) ? levelProgress(skill.name, skill.xp) : null;
-  // One summary for hover and for a tap on touch screens, so the compact tiles lose nothing.
-  card.title = [
+  // Jeden opis dla najechania, fokusu i dotknięcia, więc zakładka statystyk niczego nie traci.
+  card.dataset.tip = [
     skill.name,
-    finite(skill.level) ? `Poziom ${skill.level}` : 'Brak danych o poziomie',
-    finite(skill.xp) ? number.format(Math.floor(skill.xp)) + ' XP' : 'Brak danych XP',
-    progress?.next ? `${number.format(Math.ceil(progress.remaining))} XP do poziomu ${progress.next}` : progress ? 'Maks. poziom wirtualny' : '',
+    finite(skill.xp) ? `XP: ${number.format(Math.floor(skill.xp))}` : 'Brak danych XP',
+    progress?.next
+      ? `Następny poziom (${progress.next}): ${number.format(Math.ceil(skill.xp + progress.remaining))}`
+      : progress ? 'Maks. poziom wirtualny' : '',
+    progress?.next ? `Brakuje: ${number.format(Math.ceil(progress.remaining))}` : '',
   ].filter(Boolean).join('\n');
+  card.tabIndex = 0;
   if (progress) {
     const bar = meter(progress.fraction, 'meter skill-meter');
     if (!progress.next) bar.dataset.full = '';
@@ -194,15 +218,55 @@ function groupEvents(events) {
   return groups;
 }
 
-function renderEvents(events) {
+const eventFilters = {
+  all: () => true,
+  levels: event => ['rs_plog_levelup_count', 'rs_plog_xp_milestone'].includes(event.type),
+  quests: event => ['rs_plog_quest', 'rs_plog_qp_milestone'].includes(event.type),
+  other: event => !eventFilters.levels(event) && !eventFilters.quests(event),
+};
+let eventFilter = 'all';
+let profileEvents = [];
+let profilePlayer;
+
+// Linia czatu: awans z nazwą umiejętności na czerwono, reszta zwykłym tekstem.
+function chatText(event) {
+  const line = element('p');
+  const level = event.type === 'rs_plog_levelup_count' && event.details?.match(eventPatterns[0][0]);
+  if (level) {
+    line.append('Awans! ', element('b', level[1]), ` osiąga poziom ${level[2]}.`);
+  } else {
+    line.textContent = describeEvent(event);
+  }
+  return line;
+}
+
+function renderLevelBanner(events) {
+  const banner = get('level-banner');
+  const latest = events.find(event => event.type === 'rs_plog_levelup_count' && event.details?.match(eventPatterns[0][0]));
+  const [, name, gained] = latest?.details.match(eventPatterns[0][0]) ?? [];
+  const skill = skillAliases.get(name?.toLowerCase());
+  banner.hidden = !skill;
+  if (!skill) return;
+  const xp = profilePlayer?.current.skills[skill];
+  const level = profilePlayer?.current.levels[skill];
+  const progress = finite(xp) ? levelProgress(skill, xp) : null;
+  const now = finite(level) && level > Number(gained) ? level : Number(gained);
+  get('level-banner-level').textContent = number.format(now);
+  get('level-banner-text').textContent = `${shortDate.format(new Date(latest.date))}: Twój poziom ${skill} wynosi teraz ${now}.` +
+    (progress?.next ? ` Do ${progress.next} brakuje ${formatXP(progress.remaining)} XP.` : '');
+}
+
+function renderEvents(events = profileEvents) {
+  profileEvents = events;
   function itemFor({ event, entries, count, npc }) {
     const item = element('li');
-    const time = element('time', date.format(new Date(event.date)));
+    const time = element('time', chatDate.format(new Date(event.date)));
     time.dateTime = event.date;
-    const type = element('span', eventLabels[event.type] ?? 'Zdarzenie', 'event-type');
-    type.dataset.type = event.type in eventLabels ? event.type.replace('rs_plog_', '') : 'other';
+    time.title = date.format(new Date(event.date));
+    const type = element('span', eventLabels[event.type] ?? 'Zdarzenie', 'event-type visually-hidden');
+    item.dataset.type = type.dataset.type = event.type in eventLabels ? event.type.replace('rs_plog_', '') : 'other';
     const grouped = entries.length > 1;
-    item.append(time, type, element('p', grouped ? `Pokonano: ${npc} ×${number.format(count)}.` : describeEvent(event)));
+    item.append(time, type, grouped ? element('p', `Pokonano: ${npc} ×${number.format(count)}.`) : chatText(event));
     if (grouped) {
       const oldest = new Date(entries.at(-1).date);
       const note = element('small', `${entries.length} wpisów od ${shortDate.format(oldest)}`, 'event-group');
@@ -211,13 +275,27 @@ function renderEvents(events) {
     }
     return item;
   }
-  const groups = groupEvents(events);
-  get('event-count').textContent = number.format(events.length);
+  const shown = events.filter(eventFilters[eventFilter]);
+  const groups = groupEvents(shown);
+  get('event-count').textContent = plural(events.length, ['wpis', 'wpisy', 'wpisów']);
   get('event-count').title = groups.length < events.length ? `${number.format(groups.length)} pozycji po zgrupowaniu` : '';
   get('recent-events').replaceChildren(...groups.slice(0, 6).map(itemFor));
   get('past-events').replaceChildren(...groups.slice(6).map(itemFor));
   get('more-events').hidden = groups.length <= 6;
-  if (events.length === 0) get('recent-events').append(element('li', 'Brak publicznych zdarzeń w odczycie.'));
+  if (shown.length === 0) {
+    get('recent-events').append(element('li', events.length ? 'Brak wpisów tego rodzaju.' : 'Brak publicznych zdarzeń w odczycie.', 'chat-empty'));
+  }
+  renderLevelBanner(events);
+}
+
+for (const button of document.querySelectorAll('[data-event-filter]')) {
+  button.addEventListener('click', () => {
+    eventFilter = button.dataset.eventFilter;
+    for (const other of document.querySelectorAll('[data-event-filter]')) {
+      other.setAttribute('aria-pressed', String(other === button));
+    }
+    renderEvents();
+  });
 }
 
 function searchKey(text) {
@@ -235,18 +313,22 @@ function display(snapshot) {
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   get('activity').hidden = !Array.isArray(playerEvents?.events);
   get('player').textContent = playerData.name;
+  get('chat-welcome').textContent = `Witaj w RS Helper. Oto najnowsze wieści o postaci ${playerData.name}.`;
+  get('crest-letter').textContent = playerData.name.trim().charAt(0).toUpperCase();
   const time = element('time', date.format(new Date(snapshot.updatedAtUtc)));
   time.dateTime = snapshot.updatedAtUtc;
   get('snapshot').replaceChildren(document.createTextNode('Odczyt Jagex · '), time,
     document.createTextNode(' (czas polski)'));
   const level = completeTotal(current.levels);
   get('total-level').textContent = finite(level) ? number.format(level) : 'Brak danych';
+  get('skill-total').textContent = finite(level) ? number.format(level) : '—';
   get('total-xp').textContent = finite(current.total) ? formatXP(current.total) : 'Brak danych';
   get('total-xp').title = finite(current.total) ? number.format(current.total) : '';
   get('quest-points').textContent = Number.isFinite(playerData.qp) ? number.format(playerData.qp) : '—';
   get('quest-max').textContent = Number.isFinite(playerData.qp_max) ? ` / ${number.format(playerData.qp_max)}` : '';
   setMeter('qp-meter', playerData.qp, playerData.qp_max);
   renderTrend(player);
+  profilePlayer = player;
   renderSkills(skills);
   renderInsights(player, skills);
   historyView.update(player, skills);
@@ -291,6 +373,7 @@ const isDemoName = name => /^vicky[ _-]y$/i.test(name);
 function showProfile() {
   get('profile').hidden = false;
   get('profile-nav').hidden = false;
+  requestAnimationFrame(markCurrentSection);
 }
 
 function openLookup(name) {
@@ -382,30 +465,63 @@ for (const button of sortButtons) {
     renderSkills(profileSkills);
   });
 }
-// Compact tiles fit all skills on about two phone screens less; the choice is remembered.
+// Zakładka statystyk jak w grze jest domyślna, a karty z paskami to drugi widok; wybór jest zapamiętany.
 const viewButtons = document.querySelectorAll('[data-skill-view]');
 function applySkillView(view) {
   get('skill-list').dataset.view = view;
   for (const button of viewButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.skillView === view));
   }
+  if (profileSkills.length) renderSkills(profileSkills);
 }
 let savedSkillView;
 try { savedSkillView = localStorage.getItem('rs-helper:skill-view'); } catch {}
-applySkillView(['compact', 'cards'].includes(savedSkillView) ? savedSkillView
-  : matchMedia('(max-width: 600px)').matches ? 'compact' : 'cards');
+applySkillView(savedSkillView === 'cards' ? 'cards' : 'classic');
 for (const button of viewButtons) {
   button.addEventListener('click', () => {
     applySkillView(button.dataset.skillView);
     try { localStorage.setItem('rs-helper:skill-view', button.dataset.skillView); } catch {}
   });
 }
+// Dwa style (RuneScape 3 i Old School), każdy z motywem podstawowym i Astral; oba wybory są zapamiętane.
+const themeColors = {
+  rs3: { gielinor: '#14120f', astral: '#0c1720' },
+  classic: { gielinor: '#4e321a', astral: '#1b2140' },
+};
 const themeButtons = document.querySelectorAll('[data-theme-option]');
+const styleButtons = document.querySelectorAll('[data-style-option]');
+function paintChrome() {
+  const { style, theme } = document.documentElement.dataset;
+  document.querySelector('meta[name="theme-color"]').content = themeColors[style]?.[theme] ?? themeColors.rs3.gielinor;
+}
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   for (const button of themeButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.themeOption === theme));
   }
+  paintChrome();
+}
+function applyStyle(style) {
+  document.documentElement.dataset.style = style;
+  get('skin-rs3').media = style === 'rs3' ? 'all' : 'not all';
+  get('skin-classic').media = style === 'classic' ? 'all' : 'not all';
+  for (const button of styleButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.styleOption === style));
+  }
+  paintChrome();
+}
+let savedStyle;
+try { savedStyle = localStorage.getItem('rs-helper:style'); } catch {}
+applyStyle(savedStyle === 'classic' ? 'classic' : 'rs3');
+for (const button of styleButtons) {
+  button.addEventListener('click', () => {
+    const style = button.dataset.styleOption;
+    applyStyle(style);
+    try { localStorage.setItem('rs-helper:style', style); } catch {}
+    hideTouchTip();
+    // Wykres czyta kolory ze stylu, więc rysujemy go od nowa, gdy nowy arkusz już działa.
+    if (!get('profile').hidden) requestAnimationFrame(() => historyView.render());
+  });
 }
 let savedTheme;
 try { savedTheme = localStorage.getItem('rs-helper:theme'); } catch {}
@@ -418,7 +534,8 @@ for (const button of themeButtons) {
     if (!get('profile').hidden) historyView.render();
   });
 }
-// Touch screens have no hover, so a tap shows the same detail that a mouse finds in title.
+// Bladożółty dymek jak w grze. Elementy z data-tip pokazują go po najechaniu, fokusie
+// i dotknięciu; elementy z title dostają go po dotknięciu, bo ekrany dotykowe nie mają kursora.
 const touchTip = element('div', undefined, 'touch-tip');
 touchTip.setAttribute('role', 'status');
 touchTip.hidden = true;
@@ -428,23 +545,61 @@ function hideTouchTip() {
   touchTip.hidden = true;
   touchTipSource = null;
 }
-document.addEventListener('click', event => {
-  if (!matchMedia('(hover: none)').matches) return;
-  const source = event.target.closest?.('[title]');
-  if (!source?.title || source.closest('button, a, input, label, summary') || source === touchTipSource) {
-    hideTouchTip();
-    return;
-  }
+function showTip(source, text) {
   touchTipSource = source;
-  touchTip.textContent = source.title;
+  touchTip.textContent = text;
   touchTip.hidden = false;
   const box = source.getBoundingClientRect();
   const left = Math.min(Math.max(8, box.left + box.width / 2 - touchTip.offsetWidth / 2), innerWidth - touchTip.offsetWidth - 8);
   const above = box.top - touchTip.offsetHeight - 8;
   touchTip.style.left = `${left + scrollX}px`;
   touchTip.style.top = `${(above > 8 ? above : box.bottom + 8) + scrollY}px`;
+}
+document.addEventListener('click', event => {
+  if (!matchMedia('(hover: none)').matches) return;
+  const tipped = event.target.closest?.('[data-tip]');
+  const source = tipped ?? event.target.closest?.('[title]');
+  const text = tipped ? tipped.dataset.tip : source?.title;
+  if (!text || (!tipped && source.closest('button, a, input, label, summary')) || source === touchTipSource) {
+    hideTouchTip();
+    return;
+  }
+  showTip(source, text);
 });
+for (const [type, show] of [['pointerover', true], ['focusin', true], ['pointerout', false], ['focusout', false]]) {
+  document.addEventListener(type, event => {
+    if (type.startsWith('pointer') && event.pointerType !== 'mouse') return;
+    const source = event.target.closest?.('[data-tip]');
+    if (!source) return;
+    if (show) showTip(source, source.dataset.tip);
+    else if (!source.contains(event.relatedTarget)) hideTouchTip();
+  });
+}
 window.addEventListener('resize', hideTouchTip);
+
+// Zakładka sekcji, którą właśnie czytasz, świeci się jak wybrana zakładka w grze.
+const navLinks = [...document.querySelectorAll('#profile-nav a')];
+const navTarget = link => get(link.hash === '#profile' ? 'player-card' : link.hash.slice(1));
+let navFrame = 0;
+function markCurrentSection() {
+  navFrame = 0;
+  if (get('profile').hidden) return;
+  // Przyklejony panel statystyk z boku jest zawsze widoczny, więc nie wskazuje miejsca czytania.
+  const sideSticky = getComputedStyle(get('skills').parentElement).position === 'sticky';
+  const line = innerHeight * 0.3;
+  const passed = navLinks
+    .map(link => ({ link, box: navTarget(link)?.getBoundingClientRect() }))
+    .filter(({ link, box }) => box && box.height && !(sideSticky && link.hash === '#skills') && box.top <= line)
+    .sort((a, b) => a.box.top - b.box.top);
+  const current = passed.at(-1)?.link ?? navLinks[0];
+  for (const link of navLinks) {
+    if (link === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+for (const type of ['scroll', 'resize']) {
+  window.addEventListener(type, () => { navFrame ||= requestAnimationFrame(markCurrentSection); }, { passive: true });
+}
 
 get('fortune').addEventListener('click', () => {
   const message = get('fortune-text');

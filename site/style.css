@@ -1,3 +1,5 @@
+/* RS Helper: wspólny układ. Wygląd dają skin-rs3.css albo skin-classic.css,
+   a responsive.css na końcu dopasowuje całość do szerokości ekranu. */
 @font-face {
   font-family: 'Cinzel Variable';
   font-style: normal;
@@ -14,75 +16,7 @@
   src: url(./fonts/cinzel-latin-wght-normal.woff2) format('woff2-variations');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
-@font-face {
-  font-family: 'Alegreya Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400 900;
-  src: url(./fonts/alegreya-latin-ext-wght-normal.woff2) format('woff2-variations');
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Alegreya Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400 900;
-  src: url(./fonts/alegreya-latin-wght-normal.woff2) format('woff2-variations');
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
 
-
-/* ==========================================================================
-   1. Motywy i zmienne
-   ========================================================================== */
-:root {
-  color-scheme: dark;
-  --bg: #101712;
-  --panel: #19251d;
-  --surface: #25352a;
-  --control: #121b15;
-  --line: #405448;
-  --control-line: #82998a;
-  --muted: #c5d3c8;
-  --ink: #fbf3e3;
-  --accent: #f0ca78;
-  --on-accent: #1e170b;
-  --chart: #a9ddb4;
-  --heading: "Cinzel Variable", Georgia, serif;
-  --status-idle: #324139;
-  --status-active: #4a3924;
-  --status-done: #254738;
-  --positive: #9ed2a4;
-  --negative: #ffc0ad;
-  --gold: #f0ca78;
-  --started: #f2c46d;
-  --done: #8fd3a0;
-  --idle: #5d6f63;
-  --radius: 12px;
-  font-family: "Alegreya Variable", Georgia, serif;
-  font-size: 16px;
-  color: var(--ink);
-  background: var(--bg);
-}
-[data-theme="astral"] {
-  --bg: #100f1b;
-  --panel: #1a192a;
-  --surface: #28263d;
-  --control: #151424;
-  --line: #474364;
-  --control-line: #9290b6;
-  --muted: #cecae3;
-  --ink: #f7f4ff;
-  --accent: #cdbdff;
-  --on-accent: #171126;
-  --chart: #89e1f3;
-  --status-idle: #35334c;
-  --status-active: #45344e;
-  --status-done: #244440;
-  --gold: #f3d38a;
-  --idle: #5f5a80;
-  --radius: 8px;
-}
 
 /* ==========================================================================
    2. Podstawy
@@ -174,6 +108,9 @@ nav a:hover, nav a:focus-visible { color: var(--accent); }
 }
 .compare-link:hover { color: var(--accent); background: var(--surface); }
 .compare-link svg { width: 21px; height: 21px; }
+/* Wybór stylu: RuneScape 3 albo Old School. Wygląd przycisków daje aktywny styl. */
+.style-picker { display: inline-flex; gap: 3px; }
+.style-picker button { min-height: 40px; padding: 4px 10px; white-space: nowrap; }
 .theme-picker {
   display: inline-flex;
   gap: 3px;
@@ -204,7 +141,7 @@ nav a:hover, nav a:focus-visible { color: var(--accent); }
   border-radius: var(--radius);
   background: var(--panel);
 }
-.panel { border-radius: var(--radius); min-width: 0; border: 1px solid var(--line); background: var(--panel); padding: 24px; }
+.panel { border-radius: var(--radius); min-width: 0; border: 1px solid var(--line); background: var(--panel); padding: var(--pad-y, 24px) var(--pad-x, 24px); }
 .hero, .panel { box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent) inset, 0 12px 32px -20px #000c; }
 .section-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .eyebrow { margin: 0 0 4px; color: var(--accent); font-size: .72rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
@@ -386,54 +323,6 @@ td:first-child { overflow-wrap: anywhere; }
 .skill-meter[data-full] > span { background: var(--gold); }
 .progress-text { color: var(--muted); font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Widok kompaktowy: ikona, poziom, nazwa i pasek; szczegóły w podpowiedzi. */
-.skill-grid[data-view=compact] { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
-.skill-grid[data-view=compact] .skill-card {
-  grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px; row-gap: 2px; padding: 7px 8px 8px;
-}
-.skill-grid[data-view=compact] .skill-card-head,
-.skill-grid[data-view=compact] .skill-label { display: contents; }
-.skill-grid[data-view=compact] .skill-level { justify-self: end; font-size: 1.12rem; line-height: 1.2; }
-.skill-grid[data-view=compact] .skill-name {
-  grid-column: 1 / -1; order: 1; color: var(--muted); font-size: .76rem; line-height: 1.25;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.skill-grid[data-view=compact] .skill-meter { grid-column: 1 / -1; order: 2; margin-top: 3px; height: 4px; }
-.skill-grid[data-view=compact] .skill-xp,
-.skill-grid[data-view=compact] .progress-text { display: none; }
-
-/* ==========================================================================
-   10. Profil: dziennik przygód
-   ========================================================================== */
-.timeline { list-style: none; margin: 0; padding: 0; }
-.timeline li {
-  display: grid; grid-template-columns: 1fr auto; column-gap: 8px;
-  padding: 10px 0; border-bottom: 1px solid var(--line);
-}
-.timeline li:first-child { padding-top: 0; }
-.timeline li:last-child { border-bottom: 0; }
-.timeline li > p { grid-column: 1 / -1; }
-.timeline p { margin: 1px 0 0; font-size: .93rem; overflow-wrap: anywhere; }
-.timeline time { order: 2; color: var(--muted); font-size: .76rem; text-align: right; }
-.timeline .event-type {
-  order: 1; justify-self: start; margin: 0; padding: 1px 8px; border-radius: 99px;
-  font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--muted); background: var(--surface);
-}
-.event-type[data-type=levelup_count] { color: var(--done); background: color-mix(in srgb, var(--done) 15%, transparent); }
-.event-type[data-type=xp_milestone] { color: var(--chart); background: color-mix(in srgb, var(--chart) 15%, transparent); }
-.event-type[data-type=quest] { color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, transparent); }
-.event-type[data-type=npc_kill_count] { color: var(--negative); background: color-mix(in srgb, var(--negative) 13%, transparent); }
-.event-type[data-type=item_drop] { color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
-.event-type[data-type=qp_milestone] { color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, transparent); }
-.timeline .event-group { grid-column: 1 / -1; color: var(--muted); font-size: .76rem; cursor: help; }
-details .timeline { margin-top: 14px; }
-@media (min-width: 761px) {
-  .timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
-  .timeline li:nth-child(2) { padding-top: 0; }
-  .timeline li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
-}
-
 /* ==========================================================================
    11. Profil: questy
    ========================================================================== */
@@ -519,7 +408,6 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .verdict-score b { color: var(--ink); font-size: 1.6rem; margin-right: 4px; }
 .verdict-split { display: flex; gap: 2px; height: 8px; border-radius: 99px; overflow: hidden; margin-bottom: 10px; }
 .verdict-split [data-state=ahead] { background: var(--positive); }
-.verdict-split [data-state=tied] { background: var(--idle); }
 .verdict-split [data-state=behind] { background: var(--negative); }
 .verdict-facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: .86rem; }
 .verdict-facts dt { color: var(--muted); }
@@ -546,95 +434,3 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .delta.positive { color: var(--positive); }
 .delta.negative { color: var(--negative); }
 
-/* ==========================================================================
-   13. Responsywność (od najszerszych ekranów do najwęższych)
-   ========================================================================== */
-@media (min-width: 900px) {
-  .top-inner { flex-wrap: nowrap; }
-  #profile-nav { flex: 0 1 auto; order: 1; margin-left: 12px; }
-  .compare-link { order: 2; }
-  .theme-picker { order: 3; }
-}
-
-@media (min-width: 701px) {
-  /* Wymagania, QP i dostęp są w osobnych kolumnach tabeli. */
-  .quest-details > dl > :not(:nth-child(-n+2)) { display: none; }
-}
-
-@media (max-width: 899px) {
-  /* Sekcje profilu w jednym przewijanym rzędzie zamiast zawijania. */
-  #profile-nav {
-    flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none;
-    margin-inline: -4px; padding: 2px 4px;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-  }
-  #profile-nav::-webkit-scrollbar { display: none; }
-  #profile-nav a {
-    flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px;
-    border: 1px solid var(--line); border-radius: 99px; background: var(--control); white-space: nowrap;
-  }
-  #profile-nav a:last-child { margin-right: 24px; }
-}
-
-@media (max-width: 760px) {
-  .frame { width: calc(100% - 32px); }
-  .hero { margin-top: 22px; padding: 23px; }
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stats div { padding-left: 12px; }
-  .stats div:nth-child(odd) { padding-left: 0; border-left: 0; }
-}
-
-@media (max-width: 700px) {
-  #rival-control { display: grid; }
-  .compare-table .extra-column { display: none; }
-  .compare-table th, .compare-table td { padding-inline: 5px; }
-  .compare-table th:first-child { width: 34%; }
-  .compare-table .skill-label { flex-wrap: wrap; gap: 3px; }
-  .compare-table .skill-label img { align-self: start; }
-  #compare .section-head { flex-wrap: wrap; align-items: start; }
-  .quest-panel table { min-width: 0; }
-  .quest-panel th:nth-child(n+3), .quest-panel td:nth-child(n+3) { display: none; }
-  .quest-meta { display: flex; }
-}
-
-@media (max-width: 600px) {
-  .panel { padding: 18px 16px; }
-  .top-inner { column-gap: 10px; }
-  .skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .skill-grid[data-view=compact] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  /* Karty: nazwa ma cały pierwszy wiersz, poziom i XP schodzą niżej. */
-  .skill-grid:not([data-view=compact]) .skill-card { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; padding: 8px 10px; }
-  .skill-grid:not([data-view=compact]) .skill-card-head { display: contents; }
-  .skill-grid:not([data-view=compact]) .skill-label { grid-column: 1 / -1; font-size: .85rem; gap: 5px; }
-  .skill-grid:not([data-view=compact]) .skill-xp { justify-self: end; }
-  .skill-grid:not([data-view=compact]) .skill-meter,
-  .skill-grid:not([data-view=compact]) .progress-text { grid-column: 1 / -1; }
-  .skill-level { font-size: 1.15rem; }
-}
-
-@media (max-width: 460px) {
-  .hero { padding: 20px; border-radius: 16px; }
-  .history-panel .section-head { flex-wrap: wrap; }
-  .lookup .player-search > div { flex-direction: column; }
-  .lookup .player-search input { width: 100%; }
-  .compare-link { padding-inline: 6px; gap: 5px; }
-  .theme-picker button { width: 40px; min-height: 40px; }
-  #history-skills { margin: auto auto max(8px, env(safe-area-inset-bottom)); }
-}
-
-@media (max-width: 380px) {
-  .brand-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
-
-@media (max-width: 400px) {
-  .panel { padding: 17px 14px; }
-  .theme-picker { margin-left: auto; }
-  .compare-link { margin-left: 0; }
-  .section-head { flex-wrap: wrap; }
-  .filters > label:not(.check), .filters > fieldset { flex: 1 1 100%; }
-  .compare-fields button { width: 100%; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
-}
