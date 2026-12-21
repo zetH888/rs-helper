@@ -193,8 +193,87 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#result-count")).to_contain_text(f"z {ready}" if ready else "0 wyników")
         self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         await p.set_viewport_size({"width": 1280, "height": 900})
-        await expect(rows.first.locator(".quest-meta")).to_be_hidden()
+        await expect(rows.first.locator(".quest-meta .quest-requirement")).to_be_hidden()
         await expect(rows.first.locator("td").nth(2)).to_be_visible()
+
+    async def test_guide_goal_quest_cape_and_gains(self):
+        p = self.page
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        await expect(p).to_have_title("Vicky_y · RS Helper")
+        tips = p.locator("#guide-tips li")
+        await expect(tips.first).to_be_visible()
+        self.assertTrue(1 <= await tips.count() <= 3)
+        data = SAMPLE["playerData"]
+        missing_qp = data["qp_max"] - data["qp"]
+        cape = p.locator("#insight-grid .insight").filter(has_text="Szlak do Quest Cape")
+        if missing_qp:
+            await expect(cape.locator(".insight-headline")).to_contain_text(f"{missing_qp} QP")
+        # Następny krok to gotowy quest, który otwiera najwięcej nieukończonych questów.
+        catalog = json.loads((ROOT / "data/quest-requirements.json").read_text())
+        def title_for(qid, title):
+            return catalog["ids"].get(qid) or catalog["titles"].get(" ".join(title.lower().replace("\u2019", "'").split()))
+        by_title = {title_for(qid, q["title"]): q for qid, q in data["quests"].items() if title_for(qid, q["title"])}
+        dependents = {}
+        for title, entry in catalog["quests"].items():
+            for required in entry.get("requires", []):
+                dependents.setdefault(required, []).append(title)
+        def unlocks(title):
+            seen, queue, count = {title}, [title], 0
+            while queue:
+                for nxt in dependents.get(queue.pop(), []):
+                    if nxt not in seen:
+                        seen.add(nxt)
+                        queue.append(nxt)
+                        count += nxt in by_title and by_title[nxt]["status"] != "COMPLETED"
+            return count
+        ready = [(unlocks(t), q) for t, q in by_title.items() if q["status"] == "NOT_STARTED" and q.get("eligible") is True]
+        if ready:
+            best = max(n for n, _ in ready)
+            if best:
+                first = cape.locator(".insight-list li").first
+                await expect(first.locator(".quest-unlocks")).to_have_text(f"odblokowuje {best}")
+                await first.locator("button").click()
+                await expect(p.locator("#quest-list tr").first.locator(".quest-unlocks")).to_have_text(f"odblokowuje {best}")
+        # Cel: własny wybór przetrwa przeładowanie, a „Cel domyślny” go usuwa.
+        goal = p.locator("#goal-card")
+        await goal.get_by_role("button", name="Zmień cel").click()
+        await p.locator("#goal-skill").select_option("Attack")
+        await p.locator("#goal-level").fill("110")
+        await goal.get_by_role("button", name="Zapisz cel").click()
+        await expect(p.locator("#goal-card .goal-head")).to_contain_text("Attack")
+        await expect(p.locator("#goal-card .goal-head")).to_contain_text("110")
+        await p.reload()
+        await expect(p.locator("#goal-card .goal-head")).to_contain_text("Attack")
+        await p.locator("#goal-card").get_by_role("button", name="Zmień cel").click()
+        await p.locator("#goal-card").get_by_role("button", name="Cel domyślny").click()
+        await expect(p.locator("#goal-card .goal-head")).not_to_contain_text("110")
+        # Przyrosty: tabela dla wszystkich umiejętności z wierszem sumy.
+        await p.get_by_role("button", name="Przyrosty").click()
+        await expect(p.locator("#skill-gains tbody tr")).to_have_count(29)
+        await expect(p.locator("#skill-list")).to_be_hidden()
+        await expect(p.locator("#skill-gains tfoot")).to_contain_text("Razem")
+        await p.locator("#skill-gains").get_by_role("button", name="30 dni").click()
+        await expect(p.locator('#skill-gains th[aria-sort="descending"]')).to_have_text("30 dni")
+
+    async def test_fresh_character_guide(self):
+        p = self.page
+        fresh = fixture(0)
+        fresh["playerData"]["name"] = "Fresh One"
+        for key, record in fresh["playerData"]["skills"].items():
+            fresh["playerData"]["skills"][key] = {"level": 1, "fine_xp": 0}
+        fresh["playerData"]["skills"]["cooking"] = {"level": 9, "fine_xp": 10000}
+        fresh["playerData"]["qp"] = 0
+        fresh["playerData"]["quests"] = {"200": {"title": "Cook's Assistant", "status": "NOT_STARTED", "eligible": True, "qp": 1, "difficulty": 0, "members": False}}
+        fresh["history"] = []
+        self.snapshots["Fresh One"] = fresh
+        await p.locator("#player-name").fill("Fresh One")
+        await p.locator("#lookup-submit").click()
+        await expect(p.locator("#player")).to_have_text("Fresh One")
+        await expect(p.locator("#guide-greeting")).to_contain_text("Witaj w Gielinorze")
+        await expect(p.locator("#guide-tips")).to_contain_text("Cook's Assistant")
+        await expect(p.locator("#insight-grid")).to_contain_text("Pierwsze progi")
+        await expect(p.locator("#goal-card")).to_contain_text("Brak historii")
 
     async def test_chat_log_stats_tab_and_theme(self):
         p = self.page
@@ -313,10 +392,14 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.get_by_role("button", name="Constitution", exact=True).click()
         await expect(p.locator("#history-summary")).to_contain_text("odczytów")
         await expect(p.locator("#player")).to_have_text(NAMES[1])
-        for name, message in [("Missing", "Nie znaleziono"), ("Private", "prywatne"), ("Offline", "połączyć")]:
+        for name, message in [("Missing", "Nie znaleziono"), ("Private", "prywatny"), ("Offline", "połączyć")]:
             await lookup(name)
             await expect(p.locator("#search-status")).to_contain_text(message)
             await expect(p.locator("#profile")).to_be_hidden()
+            # Każdy błąd podpowiada, co zrobić dalej; ponowienie tylko tam, gdzie ma sens.
+            await expect(p.locator("#search-help p")).not_to_be_empty()
+            retry = p.locator("#search-help").get_by_role("button", name="Spróbuj ponownie")
+            await expect(retry).to_have_count(1 if name == "Offline" else 0)
 
     async def test_published_history_in_fresh_browser(self):
         page = self.page

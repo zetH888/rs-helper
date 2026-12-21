@@ -11,6 +11,7 @@
 @media (min-width: 701px) {
   /* Wymagania, QP i dostęp są w osobnych kolumnach tabeli. */
   .quest-details > dl > :not(:nth-child(-n+2)) { display: none; }
+  .quest-meta :is(.quest-requirement, .quest-qp) { display: none; }
 }
 
 @media (max-width: 899px) {
@@ -42,7 +43,6 @@
   #compare .section-head { flex-wrap: wrap; align-items: start; }
   .quest-panel table { min-width: 0; }
   .quest-panel th:nth-child(n+3), .quest-panel td:nth-child(n+3) { display: none; }
-  .quest-meta { display: flex; }
 }
 
 @media (max-width: 600px) {
@@ -70,6 +70,14 @@
   .chat-box { padding: 8px 10px; }
   .chat-filters button { font-size: .8rem; padding-inline: 2px; }
   .levelup { padding: 10px 12px; gap: 10px; }
+  /* Przewodnik: portret obok imienia, rady na całą szerokość. */
+  .guide { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+  .guide-body { display: contents; }
+  .guide-portrait { grid-row: span 2; width: 52px; height: 52px; }
+  .guide-greeting { margin: 0; }
+  .guide-tips { grid-column: 1 / -1; margin-top: 10px; }
+  .guide-portrait svg, .guide-portrait canvas { width: 40px; height: 40px; }
+  .guide-action { width: 100%; }
 }
 
 @media (max-width: 460px) {
@@ -101,4 +109,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
+}
+
+@media (max-width: 600px) {
+  .lookup-lead { font-size: .95rem; }
+  .lookup-features { gap: 6px; margin-top: 18px; }
+  .lookup-features li { padding: 8px 10px; font-size: .84rem; }
+  .demo-link { margin-top: 16px; }
 }

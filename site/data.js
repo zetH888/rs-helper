@@ -224,28 +224,40 @@ async function fetchLiveSnapshot(name, signal) {
   const response = await fetch(url, { signal, cache: 'no-store' });
   if (response.status === 404) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.error === 'no_xp' ? 'Postać nie ma jeszcze 1 XP.' : 'Nie znaleziono postaci w HiScores.');
+    throw body.error === 'no_xp'
+      ? lookupError('Ta postać nie ma jeszcze żadnego XP.', 'Zdobądź pierwsze XP w grze, na przykład na Tutorial Island, i spróbuj ponownie za kilka minut.')
+      : lookupError(`Nie znaleziono postaci ${name} w HiScores.`, 'Sprawdź pisownię nicku: spacja i podkreślenie znaczą to samo. Bardzo nowe postacie mogą jeszcze nie być widoczne w rankingu.');
   }
-  if (response.status === 403) throw new Error('Dane tej postaci są prywatne lub dostęp jest ograniczony.');
-  if (response.status === 400) throw new Error('Nieprawidłowy nick postaci.');
+  if (response.status === 403) {
+    throw lookupError('Profil RuneMetrics tej postaci jest prywatny.', 'Właściciel może go upublicznić w ustawieniach prywatności RuneMetrics. Zmiana działa od razu, wtedy wystarczy spróbować ponownie.');
+  }
+  if (response.status === 400) throw lookupError('Nieprawidłowy nick postaci.', 'Nick ma do 12 znaków: litery, cyfry, spacje, myślniki lub podkreślenia.');
   if (!response.ok) {
-    const error = new Error('Serwer danych jest chwilowo niedostępny. Spróbuj ponownie.');
+    const error = lookupError('Serwer danych jest chwilowo niedostępny.', 'To zwykle trwa chwilę. Spróbuj ponownie za minutę.', true);
     error.status = response.status;
     throw error;
   }
   const snapshot = await response.json();
   if (!snapshot?.playerData?.name || !Number.isFinite(Date.parse(snapshot.updatedAtUtc))) {
-    throw new Error('Serwer zwrócił niepełną odpowiedź bez nazwy lub daty odczytu.');
+    throw lookupError('Serwer zwrócił niepełną odpowiedź.', 'Spróbuj ponownie za chwilę.', true);
   }
   snapshot.archiveHistory = await fetchArchivedHistory(snapshot.playerData.name, signal);
   return snapshot;
 }
 
+// Błąd wyszukiwania mówi, co się stało, co zrobić dalej i czy ponowienie ma sens.
+function lookupError(message, hint, retry = false) {
+  const error = new Error(message);
+  error.hint = hint;
+  error.retry = retry;
+  return error;
+}
+
 function requestError(error) {
-  if (error.name === 'TimeoutError') return 'Serwer nie odpowiedział na czas. Spróbuj ponownie.';
-  if (error instanceof TypeError) return 'Nie udało się połączyć z serwerem. Spróbuj ponownie.';
-  if (error instanceof SyntaxError) return 'Serwer zwrócił nieczytelne dane. Spróbuj ponownie.';
-  return error.message;
+  if (error.name === 'TimeoutError') return { message: 'Serwer nie odpowiedział na czas.', hint: 'Jagex bywa wolny w godzinach szczytu. Spróbuj ponownie.', retry: true };
+  if (error instanceof TypeError) return { message: 'Nie udało się połączyć z serwerem.', hint: 'Sprawdź połączenie z internetem i spróbuj ponownie.', retry: true };
+  if (error instanceof SyntaxError) return { message: 'Serwer zwrócił nieczytelne dane.', hint: 'Spróbuj ponownie za chwilę.', retry: true };
+  return { message: error.message, hint: error.hint ?? '', retry: Boolean(error.retry) };
 }
 
 function demoHistory(name) {

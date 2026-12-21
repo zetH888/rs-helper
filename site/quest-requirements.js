@@ -24,12 +24,49 @@ function questTitleKey(title) {
   return searchKey(title).replace(/[–—]/g, '-').replace(/\s+/g, ' ');
 }
 
+// Tytuł questa w katalogu Wiki: najpierw po ID Jagex, potem po nazwie.
+function catalogTitle(catalog, id, title) {
+  if (Object.hasOwn(catalog.ids, id)) return catalog.ids[id];
+  const key = questTitleKey(title);
+  return Object.hasOwn(catalog.titles, key) ? catalog.titles[key] : undefined;
+}
+
+// Ile nieukończonych questów gracza wymaga danego questa, bezpośrednio lub przez inne questy.
+function questUnlocks(player, catalog) {
+  const byTitle = new Map();
+  for (const [id, record] of player.quests) {
+    const title = catalogTitle(catalog, id, record.title);
+    if (title) byTitle.set(title, { id, record });
+  }
+  const dependents = new Map();
+  for (const [title, entry] of Object.entries(catalog.quests)) {
+    for (const required of entry.requires ?? []) {
+      if (!dependents.has(required)) dependents.set(required, []);
+      dependents.get(required).push(title);
+    }
+  }
+  const counts = new Map();
+  for (const [title, { id, record }] of byTitle) {
+    if (record.status === 'COMPLETED') continue;
+    const seen = new Set([title]);
+    const queue = [title];
+    let count = 0;
+    for (let i = 0; i < queue.length; i++) {
+      for (const next of dependents.get(queue[i]) ?? []) {
+        if (seen.has(next)) continue;
+        seen.add(next);
+        queue.push(next);
+        const status = byTitle.get(next)?.record.status;
+        if (status && status !== 'COMPLETED') count++;
+      }
+    }
+    counts.set(id, count);
+  }
+  return counts;
+}
+
 function questBlockers(quest, id, player, catalog) {
-  const titleFor = (id, title) => {
-    if (Object.hasOwn(catalog.ids, id)) return catalog.ids[id];
-    const key = questTitleKey(title);
-    return Object.hasOwn(catalog.titles, key) ? catalog.titles[key] : undefined;
-  };
+  const titleFor = (id, title) => catalogTitle(catalog, id, title);
   const root = titleFor(id, quest.title);
   if (!Object.hasOwn(catalog.quests, root)) return null;
 

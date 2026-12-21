@@ -313,6 +313,7 @@ function display(snapshot) {
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   get('activity').hidden = !Array.isArray(playerEvents?.events);
   get('player').textContent = playerData.name;
+  document.title = `${playerData.name} · RS Helper`;
   get('chat-welcome').textContent = `Witaj w RS Helper. Oto najnowsze wieści o postaci ${playerData.name}.`;
   get('crest-letter').textContent = playerData.name.trim().charAt(0).toUpperCase();
   const time = element('time', date.format(new Date(snapshot.updatedAtUtc)));
@@ -330,7 +331,7 @@ function display(snapshot) {
   renderTrend(player);
   profilePlayer = player;
   renderSkills(skills);
-  renderInsights(player, skills);
+  updatePlanner(player, skills);
   historyView.update(player, skills);
   renderEvents(events);
   questView.update(player);
@@ -394,6 +395,21 @@ let activeName = '';
 let pendingSearch;
 let demoSuspended = false;
 
+function showSearchError(name, { message, hint, retry }) {
+  get('search-status').textContent = message;
+  const help = get('search-help');
+  const actions = element('div', undefined, 'search-actions');
+  if (retry) {
+    const again = element('button', 'Spróbuj ponownie');
+    again.type = 'button';
+    again.addEventListener('click', () => searchPlayer(name));
+    actions.append(again);
+  }
+  help.replaceChildren(...(hint ? [element('p', hint)] : []), ...(retry ? [actions] : []));
+  help.hidden = !hint && !retry;
+  get('search-status').dataset.state = 'error';
+}
+
 async function searchPlayer(name, background = false) {
   pendingSearch?.abort();
   const request = new AbortController();
@@ -401,6 +417,8 @@ async function searchPlayer(name, background = false) {
   demoSuspended = true;
   const status = get('search-status');
   if (!background) {
+    get('search-help').hidden = true;
+    delete get('search-status').dataset.state;
     get('lookup').hidden = false;
     status.textContent = `Pobieram profil ${name}…`;
     get('lookup-loading').hidden = false;
@@ -435,7 +453,7 @@ async function searchPlayer(name, background = false) {
   } catch (error) {
     if (!request.signal.aborted && !background) {
       activeName = '';
-      status.textContent = requestError(error);
+      showSearchError(name, requestError(error));
     }
   } finally {
     clearTimeout(slow);
@@ -469,6 +487,7 @@ for (const button of sortButtons) {
 const viewButtons = document.querySelectorAll('[data-skill-view]');
 function applySkillView(view) {
   get('skill-list').dataset.view = view;
+  get('skill-gains').hidden = view !== 'gains';
   for (const button of viewButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.skillView === view));
   }
@@ -476,7 +495,7 @@ function applySkillView(view) {
 }
 let savedSkillView;
 try { savedSkillView = localStorage.getItem('rs-helper:skill-view'); } catch {}
-applySkillView(savedSkillView === 'cards' ? 'cards' : 'classic');
+applySkillView(['cards', 'gains'].includes(savedSkillView) ? savedSkillView : 'classic');
 for (const button of viewButtons) {
   button.addEventListener('click', () => {
     applySkillView(button.dataset.skillView);
@@ -601,10 +620,6 @@ for (const type of ['scroll', 'resize']) {
   window.addEventListener(type, () => { navFrame ||= requestAnimationFrame(markCurrentSection); }, { passive: true });
 }
 
-get('fortune').addEventListener('click', () => {
-  const message = get('fortune-text');
-  message.textContent = message.textContent ? '' : 'Bank standing też się liczy. Tylko nie do XP.';
-});
 get('player-search').addEventListener('submit', event => {
   event.preventDefault();
   openLookup(get('player-name').value.trim());
@@ -624,7 +639,7 @@ if (demo) {
   get('lookup').hidden = location.hash !== '#lookup';
   showProfile();
   refresh();
-  window.setInterval(refresh, 60_000);
+  window.setInterval(() => { if (!document.hidden) refresh(); }, 60_000);
 }
 window.setInterval(() => {
   if (activeName && !pendingSearch && !document.hidden) searchPlayer(activeName, true);

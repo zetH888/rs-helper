@@ -25,6 +25,7 @@ ROUTES = {
     "/data/quest-requirements.json": (SITE.parent / "data/quest-requirements.json", "application/json; charset=utf-8"),
     "/quests.js": (SITE / "quests.js", "text/javascript; charset=utf-8"),
     "/insights.js": (SITE / "insights.js", "text/javascript; charset=utf-8"),
+    "/planner.js": (SITE / "planner.js", "text/javascript; charset=utf-8"),
     "/vicky_y.json": (SITE.parent / "vicky_y.json", "application/json; charset=utf-8"),
 }
 
