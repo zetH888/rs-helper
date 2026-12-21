@@ -138,6 +138,8 @@ function skillCard(skill) {
   const card = element('li', undefined, 'skill-card');
   const head = element('div', undefined, 'skill-card-head');
   const level = element('span', finite(skill.level) ? number.format(skill.level) : '—', 'skill-level');
+  // Styl Old School pokazuje poziom jak dawna zakładka: aktualny / bazowy (API podaje tylko bazowy).
+  if (finite(skill.level)) level.append(element('small', `/${number.format(skill.level)}`, 'skill-base'));
   if (isMaxed(skill)) card.dataset.maxed = '';
   head.append(skillLabel(skill.name), level);
   const xp = element('div', finite(skill.xp) ? formatXP(skill.xp) + ' XP' : 'Brak danych XP', 'skill-xp');
@@ -481,13 +483,45 @@ for (const button of viewButtons) {
     try { localStorage.setItem('rs-helper:skill-view', button.dataset.skillView); } catch {}
   });
 }
+// Dwa style (RuneScape 3 i Old School), każdy z motywem podstawowym i Astral; oba wybory są zapamiętane.
+const themeColors = {
+  rs3: { gielinor: '#14120f', astral: '#0c1720' },
+  classic: { gielinor: '#4e321a', astral: '#1b2140' },
+};
 const themeButtons = document.querySelectorAll('[data-theme-option]');
+const styleButtons = document.querySelectorAll('[data-style-option]');
+function paintChrome() {
+  const { style, theme } = document.documentElement.dataset;
+  document.querySelector('meta[name="theme-color"]').content = themeColors[style]?.[theme] ?? themeColors.rs3.gielinor;
+}
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === 'astral' ? '#0c1720' : '#14120f';
   for (const button of themeButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.themeOption === theme));
   }
+  paintChrome();
+}
+function applyStyle(style) {
+  document.documentElement.dataset.style = style;
+  get('skin-rs3').media = style === 'rs3' ? 'all' : 'not all';
+  get('skin-classic').media = style === 'classic' ? 'all' : 'not all';
+  for (const button of styleButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.styleOption === style));
+  }
+  paintChrome();
+}
+let savedStyle;
+try { savedStyle = localStorage.getItem('rs-helper:style'); } catch {}
+applyStyle(savedStyle === 'classic' ? 'classic' : 'rs3');
+for (const button of styleButtons) {
+  button.addEventListener('click', () => {
+    const style = button.dataset.styleOption;
+    applyStyle(style);
+    try { localStorage.setItem('rs-helper:style', style); } catch {}
+    hideTouchTip();
+    // Wykres czyta kolory ze stylu, więc rysujemy go od nowa, gdy nowy arkusz już działa.
+    if (!get('profile').hidden) requestAnimationFrame(() => historyView.render());
+  });
 }
 let savedTheme;
 try { savedTheme = localStorage.getItem('rs-helper:theme'); } catch {}

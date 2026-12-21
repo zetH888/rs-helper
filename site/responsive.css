@@ -1,0 +1,104 @@
+/* ==========================================================================
+   13. Responsywność (od najszerszych ekranów do najwęższych)
+   ========================================================================== */
+@media (min-width: 900px) {
+  .top-inner { flex-wrap: nowrap; }
+  #profile-nav { flex: 0 1 auto; order: 1; margin-left: 12px; }
+  .compare-link { order: 2; }
+  .style-picker, .theme-picker { order: 3; }
+}
+
+@media (min-width: 701px) {
+  /* Wymagania, QP i dostęp są w osobnych kolumnach tabeli. */
+  .quest-details > dl > :not(:nth-child(-n+2)) { display: none; }
+}
+
+@media (max-width: 899px) {
+  /* Sekcje profilu w jednym przewijanym rzędzie zamiast zawijania. */
+  #profile-nav {
+    flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    margin-inline: -4px; padding: 2px 4px;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  #profile-nav::-webkit-scrollbar { display: none; }
+  #profile-nav { gap: 4px; margin-bottom: -8px; }
+  #profile-nav a { flex: none; min-height: 38px; padding: 0 10px; font-size: .86rem; }
+  #profile-nav a:last-child { margin-right: 24px; }
+}
+
+@media (max-width: 760px) {
+  .frame { width: calc(100% - 32px); }
+  .hero { margin-top: 22px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  #rival-control { display: grid; }
+  .compare-table .extra-column { display: none; }
+  .compare-table th, .compare-table td { padding-inline: 5px; }
+  .compare-table th:first-child { width: 34%; }
+  .compare-table .skill-label { flex-wrap: wrap; gap: 3px; }
+  .compare-table .skill-label img { align-self: start; }
+  #compare .section-head { flex-wrap: wrap; align-items: start; }
+  .quest-panel table { min-width: 0; }
+  .quest-panel th:nth-child(n+3), .quest-panel td:nth-child(n+3) { display: none; }
+  .quest-meta { display: flex; }
+}
+
+@media (max-width: 600px) {
+  .panel { --pad-y: 18px; --pad-x: 16px; }
+  .top-inner { column-gap: 10px; }
+  .skill-grid[data-view=cards] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  /* Karty: nazwa ma cały pierwszy wiersz, poziom i XP schodzą niżej. */
+  .skill-grid[data-view=cards] .skill-card { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; padding: 8px 10px; }
+  .skill-grid[data-view=cards] .skill-card-head { display: contents; }
+  .skill-grid[data-view=cards] .skill-label { grid-column: 1 / -1; font-size: .85rem; gap: 5px; }
+  .skill-grid[data-view=cards] .skill-xp { justify-self: end; }
+  .skill-grid[data-view=cards] .skill-meter,
+  .skill-grid[data-view=cards] .progress-text { grid-column: 1 / -1; }
+  .skill-grid[data-view=cards] .skill-level { font-size: 1.15rem; }
+  /* Karta postaci: awatar obok nicka, liczniki 2 × 2. */
+  .profile-hero { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 18px 16px; }
+  .avatar { width: 76px; height: 92px; }
+  .avatar svg { width: 70px; height: 86px; }
+  .crest { width: 66px; height: 66px; margin: 4px; }
+  .crest span { font-size: 2rem; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chat-welcome { padding-left: 0; }
+  .timeline li { grid-template-columns: 66px minmax(0, 1fr); column-gap: 8px; }
+  .timeline time { font-size: .74rem; white-space: normal; line-height: 1.35; padding-top: 3px; }
+  .chat-box { padding: 8px 10px; }
+  .chat-filters button { font-size: .8rem; padding-inline: 2px; }
+  .levelup { padding: 10px 12px; gap: 10px; }
+}
+
+@media (max-width: 460px) {
+  .hero { padding: 18px 16px; }
+  .history-panel .section-head { flex-wrap: wrap; }
+  .lookup .player-search > div { flex-direction: column; }
+  .lookup .player-search input { width: 100%; }
+  .compare-link { padding-inline: 8px; gap: 5px; }
+  .compare-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .brand-text { font-size: 1.05rem; }
+  [data-style="classic"] .brand { padding-inline: 6px 10px; }
+  .theme-picker button { width: 38px; min-height: 40px; }
+  .gem { width: 22px; height: 22px; }
+  #history-skills { margin: auto auto max(8px, env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 440px) {
+  .brand-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@media (max-width: 400px) {
+  .panel { --pad-y: 17px; --pad-x: 14px; }
+  .theme-picker { margin-left: auto; }
+  .compare-link { margin-left: 0; }
+  .section-head { flex-wrap: wrap; }
+  .filters > label:not(.check), .filters > fieldset { flex: 1 1 100%; }
+  .compare-fields button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}

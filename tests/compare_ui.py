@@ -219,6 +219,18 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await tiles.nth(7).focus()
         await expect(p.locator(".touch-tip")).to_contain_text("Herblore")
         await expect(p.locator(".touch-tip")).to_contain_text("XP:")
+        # Dwa style: RS3 domyślnie, Old School po wyborze; wybór przetrwa przeładowanie.
+        self.assertEqual(await p.evaluate("document.documentElement.dataset.style"), "rs3")
+        await expect(tiles.first.locator(".skill-base")).to_be_hidden()
+        await p.get_by_role("button", name="Styl Old School").click()
+        await expect(p.locator("html")).to_have_attribute("data-style", "classic")
+        await expect(p.locator("#skin-classic")).to_have_attribute("media", "all")
+        await expect(p.locator("#skin-rs3")).to_have_attribute("media", "not all")
+        await p.reload()
+        await expect(p.locator("html")).to_have_attribute("data-style", "classic")
+        await expect(p.get_by_role("button", name="Styl Old School")).to_have_attribute("aria-pressed", "true")
+        await expect(p.locator("#skill-list li").first.locator(".skill-base")).to_be_visible()
+        await expect(p.locator("html")).to_have_attribute("data-theme", "astral")
 
     async def test_profile_slow_partial_and_races(self):
         p = self.page

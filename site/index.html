@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl" data-theme="gielinor">
+<html lang="pl" data-style="rs3" data-theme="gielinor">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,22 +8,30 @@
   <meta name="theme-color" content="#14120f">
   <title>RS Helper | Tracker RuneScape 3</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2319251d'/%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='5' fill='none' stroke='%23f0ca78' stroke-width='1.5'/%3E%3Ctext x='16' y='21.5' font-family='Georgia,serif' font-size='14' font-weight='700' text-anchor='middle' fill='%23f0ca78'%3ERS%3C/text%3E%3C/svg%3E">
-  <script>try{if(localStorage.getItem('rs-helper:theme')==='astral')document.documentElement.dataset.theme='astral'}catch(e){}</script>
-  <link rel="stylesheet" href="./style.css?v=rs3">
-  <script src="./icons.js?v=rs3" defer></script>
-  <script src="./data.js?v=rs3" defer></script>
-  <script src="./history.js?v=rs3" defer></script>
-  <script src="./quest-requirements.js?v=rs3" defer></script>
-  <script src="./quests.js?v=rs3" defer></script>
-  <script src="./insights.js?v=rs3" defer></script>
-  <script src="./app.js?v=rs3" defer></script>
-  <script src="./compare.js?v=rs3" defer></script>
+  <link rel="stylesheet" href="./style.css?v=styles">
+  <link rel="stylesheet" href="./skin-rs3.css?v=styles" id="skin-rs3">
+  <link rel="stylesheet" href="./skin-classic.css?v=styles" id="skin-classic" media="not all">
+  <link rel="stylesheet" href="./responsive.css?v=styles">
+  <!-- Styl i motyw z poprzedniej wizyty ustawiamy przed pierwszym malowaniem, żeby nic nie mignęło. -->
+  <script>try{var r=document.documentElement,s=localStorage.getItem('rs-helper:style'),t=localStorage.getItem('rs-helper:theme');if(t==='astral')r.dataset.theme='astral';if(s==='classic'){r.dataset.style='classic';document.getElementById('skin-rs3').media='not all';document.getElementById('skin-classic').media='all'}}catch(e){}</script>
+  <script src="./icons.js?v=styles" defer></script>
+  <script src="./data.js?v=styles" defer></script>
+  <script src="./history.js?v=styles" defer></script>
+  <script src="./quest-requirements.js?v=styles" defer></script>
+  <script src="./quests.js?v=styles" defer></script>
+  <script src="./insights.js?v=styles" defer></script>
+  <script src="./app.js?v=styles" defer></script>
+  <script src="./compare.js?v=styles" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Przejdź do treści</a>
   <header class="top"><div class="frame top-inner">
     <a class="brand" href="./" data-icon="logo" data-icon-size="34"><span class="brand-text">RS Helper</span></a>
     <a class="compare-link tab" href="#compare" aria-label="Porównaj graczy" title="Porównaj graczy" data-icon="swords"><span>Porównaj</span></a>
+    <div class="style-picker" role="group" aria-label="Styl strony">
+      <button type="button" data-style-option="rs3" aria-pressed="true" aria-label="Styl RuneScape 3" title="Styl RuneScape 3">RS3</button>
+      <button type="button" data-style-option="classic" aria-pressed="false" aria-label="Styl Old School" title="Styl Old School">OSRS</button>
+    </div>
     <div class="theme-picker" role="group" aria-label="Motyw kolorystyczny">
       <button type="button" data-theme-option="gielinor" aria-label="Gielinor" aria-pressed="true" title="Gielinor: kamień i drewno"><span class="gem" aria-hidden="true"></span></button>
       <button type="button" data-theme-option="astral" aria-label="Astral" aria-pressed="false" title="Astral: nocny kamień"><span class="gem" aria-hidden="true"></span></button>
@@ -95,6 +103,7 @@
     <div class="profile-main">
     <section class="hero profile-hero" id="player-card" aria-labelledby="player">
       <div class="crest" aria-hidden="true"><span id="crest-letter">V</span></div>
+      <div class="avatar" data-icon="adventurer" data-icon-size="96" aria-hidden="true"></div>
       <div class="hero-text">
         <p class="eyebrow">RuneScape 3 · Karta postaci</p>
         <h1 id="player" tabindex="-1">Vicky_y</h1>
@@ -170,6 +179,7 @@
       </div>
       <div class="levelup" id="level-banner" hidden>
         <div class="level-badge" aria-hidden="true"><span id="level-banner-level"></span></div>
+        <span class="level-firework" data-icon="firework" data-icon-size="44"></span>
         <div><strong>Nowy poziom!</strong><p id="level-banner-text"></p></div>
       </div>
     </section>

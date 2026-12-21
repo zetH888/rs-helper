@@ -12,6 +12,9 @@ ROUTES = {
     "/": (SITE / "index.html", "text/html; charset=utf-8"),
     "/index.html": (SITE / "index.html", "text/html; charset=utf-8"),
     "/style.css": (SITE / "style.css", "text/css; charset=utf-8"),
+    "/skin-rs3.css": (SITE / "skin-rs3.css", "text/css; charset=utf-8"),
+    "/skin-classic.css": (SITE / "skin-classic.css", "text/css; charset=utf-8"),
+    "/responsive.css": (SITE / "responsive.css", "text/css; charset=utf-8"),
     "/data.js": (SITE / "data.js", "text/javascript; charset=utf-8"),
     "/compare.js": (SITE / "compare.js", "text/javascript; charset=utf-8"),
     "/skill-icons.png": (SITE / "skill-icons.png", "image/png"),
@@ -40,7 +43,7 @@ class SiteHandler(BaseHTTPRequestHandler):
             route = (SITE.parent / path.lstrip("/"), "application/json; charset=utf-8")
             if not route[0].is_file():
                 route = None
-        if re.fullmatch(r"/fonts/cinzel-latin(?:-ext)?-wght-normal\.woff2", path):
+        if re.fullmatch(r"/fonts/(?:alegreya|cinzel)-latin(?:-ext)?-wght-normal\.woff2", path):
             route = (SITE / path.lstrip("/"), "font/woff2")
         if route is None:
             self.send_error(HTTPStatus.NOT_FOUND)
