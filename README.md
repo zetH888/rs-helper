@@ -30,3 +30,13 @@ Testy interfejsu korzystają z kontrolowanych odpowiedzi API. Uruchom `python te
 Szczegóły questa porównują rzeczywiste poziomy, punkty questowe i statusy gracza z katalogiem `data/quest-requirements.json` pobieranym po rozwinięciu szczegółów. Dla nieukończonych questów poprzedzających widok podaje ich własne braki. Warunki niedostępne w publicznym profilu, przedmioty i wymagania o bardziej złożonych zasadach pojawiają się pod „Sprawdź w grze”. Status gotowości i filtr wciąż korzystają z pola `eligible` Jagex. Dziennik domyślnie pokazuje questy do zrobienia w kolejności gotowości: rozpoczęte, gotowe do startu, bez danych, zablokowane. Na telefonie stan wymagań i QP są widoczne pod nazwą questa.
 
 Katalog powstał z szablonów `Quest details` na stronach questów i z [Module:Questreq/data](https://runescape.wiki/w/Module:Questreq/data). Zawiera przetworzone dane autorów RuneScape Wiki na licencji [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Pole `rev` wskazuje rewizję strony Wiki, a `retrievedOn` datę odczytu. W katalogu stosujemy ID Jagex oraz warianty tytułów dla pozycji bez ID.
+
+## Przewodnik, cel i szlak do Quest Cape
+
+Wszystko poniżej jest liczone w przeglądarce z odczytu postaci i z historii odczytów (`site/planner.js`).
+
+- **Przewodnik** pod kartą postaci daje 1–3 rady. Ton zależy od etapu postaci: świeża (poziom całkowity poniżej 500), w drodze albo zmaksowana.
+- **Cel** to domyślnie najbliższe 99 (Invention 120), a przy niskich poziomach najbliższa dziesiątka. Własny cel zapisuje się w przeglądarce. Data wynika z tempa z ostatnich 14 dni historii. Przy historii krótszej niż 2 dni albo bez przyrostu karta mówi, że daty nie da się jeszcze podać.
+- **Najbliższe awanse**: najpierw umiejętności z co najmniej 75% drogi do następnego poziomu, od najwyższego poziomu. Resztę miejsc dopełnia najwyższy procent. Umiejętności na maksie są pominięte.
+- **Szlak do Quest Cape** liczy brakujące QP i questy za punkty. „Odblokowuje N” to liczba nieukończonych questów, które wymagają danego questa bezpośrednio lub przez inne questy, według katalogu wymagań Wiki. Świeża postać dostaje questy od najłatwiejszych.
+- **Przyrosty** to trzeci widok umiejętności: XP dziś (od ostatniego odczytu sprzed północy czasu polskiego), w 7 i w 30 dni. Gdy historia jest krótsza od okresu, tabela podaje datę początku.
