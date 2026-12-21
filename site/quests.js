@@ -124,6 +124,9 @@ function createQuestView() {
       // Na wąskim ekranie kolumny wymagań i QP są ukryte, więc ich stan trafia pod nazwę.
       // Trudność i „odblokowuje N” są widoczne zawsze, wymagania i QP tylko na wąskim ekranie.
       const meta = element('div', undefined, 'quest-meta');
+      const inlineStatus = element('span', labels[quest.status] ?? 'Brak danych', 'status');
+      inlineStatus.dataset.status = quest.status;
+      meta.append(inlineStatus);
       const difficulty = difficultyBadge(quest.difficulty);
       if (difficulty) meta.append(difficulty);
       if (quest.status !== 'COMPLETED') {
@@ -131,7 +134,10 @@ function createQuestView() {
         if (opened) meta.append(opened);
         meta.append(questRequirementBadge(quest.eligible));
       }
-      if (finite(quest.qp)) meta.append(element('span', quest.qp ? `${number.format(quest.qp)} QP` : 'miniquest', 'quest-qp'));
+      // Pozycja bez QP to miniquest albo podquest; nie powtarzamy tego, gdy tytuł już to mówi.
+      if (finite(quest.qp) && (quest.qp || !/miniquest|podquest|subquest/i.test(quest.title))) {
+        meta.append(element('span', quest.qp ? `${number.format(quest.qp)} QP` : 'bez QP', 'quest-qp'));
+      }
       nameCell.append(meta, details);
       const requirementCell = element('td');
       requirementCell.append(questRequirementBadge(quest.eligible));

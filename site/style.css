@@ -490,7 +490,9 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .quest-difficulty[data-difficulty="5"] { color: #d3a6ff; }
 .quest-unlocks { color: var(--yellow, var(--accent)); }
 .quest-meta { display: flex; }
-.quest-details summary { display: inline-flex; align-items: center; min-height: 32px; }
+.quest-meta .status { display: none; }
+.quest-details summary { width: fit-content; padding-block: 5px; }
+.quest-meta + .quest-details { margin-top: 2px; }
 
 .skill-grid[data-view=gains] { display: none; }
 #skills:has(#skill-list[data-view=gains]) :is(.skill-tools, .skill-total, .skill-hint) { display: none; }

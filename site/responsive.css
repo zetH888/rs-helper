@@ -49,7 +49,13 @@
   .compare-table .skill-label img { align-self: start; }
   #compare .section-head { flex-wrap: wrap; align-items: start; }
   .quest-panel table { min-width: 0; }
-  .quest-panel th:nth-child(n+3), .quest-panel td:nth-child(n+3) { display: none; }
+  .quest-panel th:nth-child(n+2), .quest-panel td:nth-child(n+2) { display: none; }
+  /* Status widać po kolorze nazwy jak w dzienniku w grze i w małej etykiecie pod nią, więc nazwa ma całą szerokość. */
+  .quest-meta .status { display: inline-flex; font-size: .86em; }
+  /* Odznaki pod nazwą questa są mniejsze, żeby mieściły się w jednym, najwyżej dwóch rzędach. */
+  .quest-meta { gap: 4px 6px; }
+  .quest-meta .quest-requirement { padding: 1px 5px; }
+  .quest-difficulty, .quest-unlocks { padding: 0 5px; }
 }
 
 @media (max-width: 600px) {
