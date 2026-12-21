@@ -6,9 +6,7 @@ const maxTarget = name => name === 'Invention' ? inventionXP[119] : standardXP[9
 function insightCard(icon, title, ...content) {
   const card = element('article', undefined, 'insight');
   const heading = element('h3');
-  const mark = element('span', icon, 'insight-icon');
-  mark.setAttribute('aria-hidden', 'true');
-  heading.append(mark, document.createTextNode(title));
+  heading.append(pixelIcon(icon, 22), document.createTextNode(title));
   card.append(heading, ...content);
   return card;
 }
@@ -31,8 +29,8 @@ function nextLevelsInsight(skills) {
     .filter(({ progress }) => progress?.next)
     .sort((a, b) => a.progress.remaining - b.progress.remaining)
     .slice(0, 3);
-  if (!near.length) return insightCard('🎯', 'Najbliższe awanse', insightNote('Brak danych o XP umiejętności.'));
-  return insightCard('🎯', 'Najbliższe awanse', insightList(near.map(({ skill, progress }) => [
+  if (!near.length) return insightCard('target', 'Najbliższe awanse', insightNote('Brak danych o XP umiejętności.'));
+  return insightCard('target', 'Najbliższe awanse', insightList(near.map(({ skill, progress }) => [
     skillLabel(skill.name),
     insightValue(`→ ${progress.next}`, 'insight-target'),
     insightValue(`${formatXP(progress.remaining)} XP`),
@@ -43,7 +41,7 @@ function weekInsight(player, skills) {
   const now = Date.parse(player.current.at);
   const base = player.readings.find(row => Date.parse(row.at) >= now - 7 * dayMs && Object.keys(row.skills ?? {}).length);
   if (!base || Date.parse(base.at) >= now) {
-    return insightCard('📈', 'Ostatnie 7 dni', insightNote('Za mało zapisanych odczytów, by policzyć przyrosty.'));
+    return insightCard('chart', 'Ostatnie 7 dni', insightNote('Za mało zapisanych odczytów, by policzyć przyrosty.'));
   }
   const gains = skills.map(skill => ({ name: skill.name, gain: (player.current.skills[skill.name] ?? 0) - (base.skills[skill.name] ?? Infinity) }))
     .filter(({ gain }) => Number.isFinite(gain) && gain >= 1)
@@ -55,9 +53,9 @@ function weekInsight(player, skills) {
     if (i && row.total > rows[i - 1].total) days.add(new Date(row.at).toISOString().slice(0, 10));
   });
   if (!gains.length) {
-    return insightCard('📈', 'Ostatnie 7 dni', insightValue('0 XP', 'insight-headline'), insightNote('Brak zdobytego XP od ' + shortDate.format(Date.parse(base.at)) + '.'));
+    return insightCard('chart', 'Ostatnie 7 dni', insightValue('0 XP', 'insight-headline'), insightNote('Brak zdobytego XP od ' + shortDate.format(Date.parse(base.at)) + '.'));
   }
-  return insightCard('📈', 'Ostatnie 7 dni',
+  return insightCard('chart', 'Ostatnie 7 dni',
     insightValue(`+${formatXP(total)} XP`, 'insight-headline positive'),
     insightList(gains.slice(0, 3).map(({ name, gain }) => [skillLabel(name), insightValue(`+${formatXP(gain)}`, 'insight-value positive')])),
     insightNote(`XP zdobywane w ${days.size} z 7 dni · ${gains.length} umiejętności z przyrostem.`));
@@ -70,12 +68,15 @@ function maxInsight(skills) {
     .sort((a, b) => a.remaining - b.remaining);
   const total = missing.reduce((sum, { remaining }) => sum + remaining, 0);
   const bar = meter(skills.length ? maxed / skills.length : 0, 'meter insight-meter');
-  return insightCard('🏆', 'Droga do 99',
+  // Invention kończy się na 120, więc karta mówi o maksie, a nie o samym 99.
+  return insightCard('trophy', 'Droga do maksa',
     insightValue(`${maxed} / ${skills.length}`, 'insight-headline'), bar,
     insightList(missing.slice(0, 3).map(({ name, remaining }) => [
       skillLabel(name), insightValue(`${formatXP(remaining)} XP`),
     ])),
-    insightNote(missing.length ? `Do 99 we wszystkich umiejętności brakuje ${formatXP(total)} XP.` : 'Wszystkie umiejętności mają 99+.'));
+    insightNote(missing.length
+      ? `Maks to 99, a w Invention 120. Do maksa we wszystkich umiejętnościach brakuje ${formatXP(total)} XP.`
+      : 'Wszystkie umiejętności są na maksie: 99, a Invention 120.'));
 }
 
 function questInsight(player) {
@@ -95,7 +96,7 @@ function questInsight(player) {
     button.addEventListener('click', open(quest.title));
     return [button, insightValue(`+${number.format(quest.qp ?? 0)} QP`)];
   });
-  return insightCard('📜', 'Questy do zrobienia',
+  return insightCard('scroll', 'Questy do zrobienia',
     insightValue(`${number.format(ready.length)} gotowych`, 'insight-headline'),
     ...(rows.length ? [insightList(rows)] : []),
     insightNote(`Gotowe dają razem ${number.format(readyQP)} QP · ${number.format(started)} rozpoczętych czeka na dokończenie.`));

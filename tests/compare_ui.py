@@ -196,6 +196,30 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(rows.first.locator(".quest-meta")).to_be_hidden()
         await expect(rows.first.locator("td").nth(2)).to_be_visible()
 
+    async def test_chat_log_stats_tab_and_theme(self):
+        p = self.page
+        await p.add_init_script("localStorage.setItem('rs-helper:theme', 'astral')")
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        # Motyw jest ustawiony w <head>, zanim wczyta się arkusz i skrypty.
+        self.assertEqual(await p.evaluate("document.documentElement.dataset.theme"), "astral")
+        events = json.loads((ROOT / "vicky_y.json").read_text())["playerEvents"]["events"]
+        await expect(p.locator("#event-count")).to_contain_text(str(len(events)))
+        quest_types = {"rs_plog_quest", "rs_plog_qp_milestone"}
+        await p.locator('[data-event-filter="quests"]').click()
+        types = await p.locator("#recent-events li, #past-events li").evaluate_all("items => items.map(i => i.dataset.type)")
+        expected = sum(e["type"] in quest_types for e in events)
+        self.assertEqual(len(types) if expected else 0, expected)
+        self.assertTrue(all(t in ("quest", "qp_milestone") for t in types if t))
+        await p.locator('[data-event-filter="all"]').click()
+        if any(e["type"] == "rs_plog_levelup_count" for e in events):
+            await expect(p.locator("#level-banner")).to_be_visible()
+        tiles = p.locator("#skill-list li")
+        await expect(tiles).to_have_count(29)
+        await tiles.nth(7).focus()
+        await expect(p.locator(".touch-tip")).to_contain_text("Herblore")
+        await expect(p.locator(".touch-tip")).to_contain_text("XP:")
+
     async def test_profile_slow_partial_and_races(self):
         p = self.page
         await p.goto(self.url + "?demo=1#profile")
@@ -213,8 +237,14 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("html")).to_have_attribute("data-theme", "astral")
         await expect(astral).to_have_attribute("aria-pressed", "true")
         await expect(p.locator("#recent-events li")).to_have_count(6)
+        # Zakładka statystyk trzyma kolejność z gry; sortowanie działa w widoku kart.
+        await expect(p.locator("#skill-list li").first).to_contain_text("Attack")
+        await expect(p.get_by_role("button", name="Nazwa", exact=True)).to_be_hidden()
+        await p.get_by_role("button", name="Karty").click()
         await p.get_by_role("button", name="Nazwa", exact=True).click()
         await expect(p.locator("#skill-list li").first).to_contain_text("Agility")
+        await p.get_by_role("button", name="Statystyki").click()
+        await expect(p.locator("#skill-list li").first).to_contain_text("Attack")
         await p.set_viewport_size({"width": 320, "height": 844})
         self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         details = p.locator("#quest-list .quest-details").first

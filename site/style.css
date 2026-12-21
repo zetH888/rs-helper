@@ -34,54 +34,140 @@
 
 /* ==========================================================================
    1. Motywy i zmienne
+   Gielinor: kamień, drewno i skóra jak w interfejsie z lat 2000.
+   Astral: te same ramki z nocnego, niebieskiego kamienia.
    ========================================================================== */
 :root {
   color-scheme: dark;
-  --bg: #101712;
-  --panel: #19251d;
-  --surface: #25352a;
-  --control: #121b15;
-  --line: #405448;
-  --control-line: #82998a;
-  --muted: #c5d3c8;
-  --ink: #fbf3e3;
-  --accent: #f0ca78;
-  --on-accent: #1e170b;
-  --chart: #a9ddb4;
+  --bg: #120e0b;
+  --panel: #352a20;
+  --surface: #2a2119;
+  --control: #1d1813;
+  --line: #5a4d3b;
+  --control-line: #8a7d66;
+  --muted: #c9b893;
+  --ink: #f1e6cc;
+  --accent: #f2c552;
+  --on-accent: #1e150a;
+  --chart: #58e05a;
   --heading: "Cinzel Variable", Georgia, serif;
-  --status-idle: #324139;
-  --status-active: #4a3924;
-  --status-done: #254738;
-  --positive: #9ed2a4;
-  --negative: #ffc0ad;
-  --gold: #f0ca78;
-  --started: #f2c46d;
-  --done: #8fd3a0;
-  --idle: #5d6f63;
-  --radius: 12px;
+  --positive: #6fe36a;
+  --negative: #ff8a75;
+  --gold: #f2c552;
+  --yellow: #ffe14a;
+  --orange: #ff9a2e;
+  /* Questy w kolorach dziennika z gry: nierozpoczęty, w toku, ukończony. */
+  --idle: #ff4b3a;
+  --started: #ffe14a;
+  --done: #58e05a;
+  --tied: #8a7d66;
+  --radius: 0;
+  /* Kamień ramki: jasna krawędź u góry i z lewej, ciemna u dołu i z prawej. */
+  --stone-hi: #8a8070;
+  --stone-lo: #2a251f;
+  --leather: #3a2f24;
+  --leather-2: #2f261d;
+  --well: #1d1813;
+  --well-lo: #0c0907;
+  --well-hi: #5a5040;
+  --btn-1: #6d6352;
+  --btn-2: #453e33;
+  --btn-hi: #a1977f;
+  --btn-lo: #1d1915;
+  --tile-1: #4a4134;
+  --tile-2: #332c22;
+  --tile-hi: #6f6553;
+  --tile-lo: #17130e;
+  --tile-max-1: #6b5420;
+  --tile-max-2: #3f3010;
+  --on-1: #7a3a22;
+  --on-2: #4f2414;
+  --on-hi: #b8653d;
+  --on-lo: #2a0e05;
+  --tab-1: #5d4a34;
+  --tab-2: #3b2d1f;
+  --tab-hi: #85704f;
+  --tab-lo: #1f170f;
+  --wood-1: #5b3b1f;
+  --wood-2: #4e321a;
+  --wood-3: #5f4022;
+  --wood-edge: #2b1a0c;
+  --wood-hi: #7a5530;
+  --rivet: #f2c552;
+  --rivet-lo: #6b4b12;
+  --glow: rgba(242, 197, 82, .14);
+  --parch-1: #efe2bb;
+  --parch-2: #d8c492;
+  --parch-3: #c8b27d;
+  --parch-ink: #24190e;
+  --parch-muted: #5e4a2c;
+  --parch-red: #7c0c00;
+  --parch-blue: #003a8c;
+  --parch-purple: #5c2a7a;
+  --parch-shade: rgba(110, 75, 20, .45);
+  --tip-bg: #ffffb8;
+  --tip-ink: #000;
   font-family: "Alegreya Variable", Georgia, serif;
   font-size: 16px;
   color: var(--ink);
   background: var(--bg);
 }
 [data-theme="astral"] {
-  --bg: #100f1b;
-  --panel: #1a192a;
-  --surface: #28263d;
-  --control: #151424;
-  --line: #474364;
-  --control-line: #9290b6;
-  --muted: #cecae3;
-  --ink: #f7f4ff;
-  --accent: #cdbdff;
-  --on-accent: #171126;
-  --chart: #89e1f3;
-  --status-idle: #35334c;
-  --status-active: #45344e;
-  --status-done: #244440;
-  --gold: #f3d38a;
-  --idle: #5f5a80;
-  --radius: 8px;
+  --bg: #0a0b16;
+  --panel: #1f2440;
+  --surface: #181c33;
+  --control: #10132a;
+  --line: #3d4570;
+  --control-line: #7b86b8;
+  --muted: #bcc3e8;
+  --ink: #eef0ff;
+  --accent: #d6c8ff;
+  --on-accent: #151033;
+  --chart: #7fe3ff;
+  --tied: #7b86b8;
+  --stone-hi: #7c87b8;
+  --stone-lo: #151933;
+  --leather: #232a4c;
+  --leather-2: #1a1f3a;
+  --well: #0f1226;
+  --well-lo: #05060f;
+  --well-hi: #3d4675;
+  --btn-1: #4c5480;
+  --btn-2: #2c3258;
+  --btn-hi: #8d97c8;
+  --btn-lo: #12152a;
+  --tile-1: #343b63;
+  --tile-2: #232945;
+  --tile-hi: #5c6696;
+  --tile-lo: #0b0d1c;
+  --tile-max-1: #4f3f86;
+  --tile-max-2: #2a1f55;
+  --on-1: #4b2d8a;
+  --on-2: #2c1a5a;
+  --on-hi: #8a6ad0;
+  --on-lo: #150a30;
+  --tab-1: #39406b;
+  --tab-2: #232846;
+  --tab-hi: #6b75a8;
+  --tab-lo: #10132a;
+  --wood-1: #262c4f;
+  --wood-2: #20264a;
+  --wood-3: #2a3156;
+  --wood-edge: #0b0d1e;
+  --wood-hi: #444d80;
+  --rivet: #9fe6ff;
+  --rivet-lo: #1e4c7a;
+  --glow: rgba(127, 160, 255, .16);
+  --parch-1: #e4e7f6;
+  --parch-2: #c9cee9;
+  --parch-3: #b1b8dc;
+  --parch-ink: #10142e;
+  --parch-muted: #3f4775;
+  --parch-red: #8a1030;
+  --parch-blue: #13308f;
+  --parch-purple: #4b2a8a;
+  --parch-shade: rgba(40, 50, 110, .4);
+  --tip-bg: #e9f4ff;
 }
 
 /* ==========================================================================
@@ -386,53 +472,38 @@ td:first-child { overflow-wrap: anywhere; }
 .skill-meter[data-full] > span { background: var(--gold); }
 .progress-text { color: var(--muted); font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Widok kompaktowy: ikona, poziom, nazwa i pasek; szczegóły w podpowiedzi. */
-.skill-grid[data-view=compact] { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
-.skill-grid[data-view=compact] .skill-card {
-  grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px; row-gap: 2px; padding: 7px 8px 8px;
-}
-.skill-grid[data-view=compact] .skill-card-head,
-.skill-grid[data-view=compact] .skill-label { display: contents; }
-.skill-grid[data-view=compact] .skill-level { justify-self: end; font-size: 1.12rem; line-height: 1.2; }
-.skill-grid[data-view=compact] .skill-name {
-  grid-column: 1 / -1; order: 1; color: var(--muted); font-size: .76rem; line-height: 1.25;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.skill-grid[data-view=compact] .skill-meter { grid-column: 1 / -1; order: 2; margin-top: 3px; height: 4px; }
-.skill-grid[data-view=compact] .skill-xp,
-.skill-grid[data-view=compact] .progress-text { display: none; }
-
 /* ==========================================================================
-   10. Profil: dziennik przygód
+   10. Profil: dziennik przygód jako okno czatu na pergaminie
    ========================================================================== */
+.parchment {
+  padding: 10px 14px; color: var(--parch-ink); border: 2px solid #000;
+  background: linear-gradient(180deg, var(--parch-1), var(--parch-2) 60%, var(--parch-3));
+  box-shadow: inset 0 0 18px var(--parch-shade);
+}
+.chat-welcome { margin: 0 0 2px; padding-left: 114px; color: var(--parch-purple); }
 .timeline { list-style: none; margin: 0; padding: 0; }
-.timeline li {
-  display: grid; grid-template-columns: 1fr auto; column-gap: 8px;
-  padding: 10px 0; border-bottom: 1px solid var(--line);
+.timeline li { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 10px; padding: 2px 0; }
+.timeline time { color: var(--parch-muted); font-size: .8rem; line-height: 1.9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.timeline p { margin: 0; font-size: .96rem; overflow-wrap: anywhere; }
+.timeline b { color: var(--parch-red); }
+.timeline li:is([data-type=quest], [data-type=qp_milestone]) p { color: var(--parch-blue); }
+.timeline li[data-type=npc_kill_count] p, .timeline li[data-type=item_drop] p { color: var(--parch-red); }
+.timeline .chat-empty { display: block; color: var(--parch-muted); }
+.timeline .event-group { grid-column: 2; color: var(--parch-muted); font-size: .78rem; cursor: help; }
+#more-events { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--parch-ink) 25%, transparent); }
+#more-events summary { color: var(--parch-blue); font-weight: 650; }
+details .timeline { margin-top: 6px; }
+.chat-filters { display: flex; gap: 4px; margin-top: 8px; }
+.chat-filters button { flex: 1; min-height: 40px; padding: 4px; color: var(--ink); font-size: .88rem; }
+.chat-filters button[aria-pressed=true] { color: var(--done); background: linear-gradient(var(--btn-2), var(--well)); }
+.levelup {
+  position: relative; display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 12px 16px;
+  color: var(--parch-ink); background: linear-gradient(var(--parch-1), var(--parch-2));
+  border: 2px solid #000; outline: 2px solid color-mix(in srgb, var(--parch-ink) 45%, var(--parch-3)); outline-offset: -6px;
 }
-.timeline li:first-child { padding-top: 0; }
-.timeline li:last-child { border-bottom: 0; }
-.timeline li > p { grid-column: 1 / -1; }
-.timeline p { margin: 1px 0 0; font-size: .93rem; overflow-wrap: anywhere; }
-.timeline time { order: 2; color: var(--muted); font-size: .76rem; text-align: right; }
-.timeline .event-type {
-  order: 1; justify-self: start; margin: 0; padding: 1px 8px; border-radius: 99px;
-  font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--muted); background: var(--surface);
-}
-.event-type[data-type=levelup_count] { color: var(--done); background: color-mix(in srgb, var(--done) 15%, transparent); }
-.event-type[data-type=xp_milestone] { color: var(--chart); background: color-mix(in srgb, var(--chart) 15%, transparent); }
-.event-type[data-type=quest] { color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, transparent); }
-.event-type[data-type=npc_kill_count] { color: var(--negative); background: color-mix(in srgb, var(--negative) 13%, transparent); }
-.event-type[data-type=item_drop] { color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
-.event-type[data-type=qp_milestone] { color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, transparent); }
-.timeline .event-group { grid-column: 1 / -1; color: var(--muted); font-size: .76rem; cursor: help; }
-details .timeline { margin-top: 14px; }
-@media (min-width: 761px) {
-  .timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
-  .timeline li:nth-child(2) { padding-top: 0; }
-  .timeline li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
-}
+.levelup > span { flex: none; display: grid; }
+.levelup strong { display: block; color: var(--parch-blue); font: 800 1.08rem var(--heading); }
+.levelup p { margin: 2px 0 0; }
 
 /* ==========================================================================
    11. Profil: questy
@@ -519,7 +590,6 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .verdict-score b { color: var(--ink); font-size: 1.6rem; margin-right: 4px; }
 .verdict-split { display: flex; gap: 2px; height: 8px; border-radius: 99px; overflow: hidden; margin-bottom: 10px; }
 .verdict-split [data-state=ahead] { background: var(--positive); }
-.verdict-split [data-state=tied] { background: var(--idle); }
 .verdict-split [data-state=behind] { background: var(--negative); }
 .verdict-facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: .86rem; }
 .verdict-facts dt { color: var(--muted); }
@@ -547,6 +617,243 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .delta.negative { color: var(--negative); }
 
 /* ==========================================================================
+   12a. Klimat Gielinor 2000s: drewniany pasek, kamienne ramki, przyciski
+   ========================================================================== */
+body {
+  background:
+    radial-gradient(900px 380px at 50% -120px, var(--glow), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--bg);
+}
+.frame { width: min(1180px, calc(100% - 40px)); }
+.px-icon { flex: none; image-rendering: pixelated; }
+h1, h2 { text-shadow: 2px 2px 0 #000; }
+h2 { display: flex; align-items: center; gap: 10px; color: var(--gold); font-weight: 700; letter-spacing: .02em; font-size: clamp(1.4rem, 3.4vw, 1.75rem); }
+h1 { color: #fff4d6; font-weight: 800; letter-spacing: -.01em; text-shadow: 3px 3px 0 #000, 0 0 18px color-mix(in srgb, var(--gold) 35%, transparent); }
+.eyebrow { color: var(--orange); font-family: var(--heading); letter-spacing: .16em; text-shadow: 1px 1px 0 #000; }
+[data-theme="astral"] .eyebrow { color: var(--chart); }
+
+/* Pasek górny z desek i zakładki. */
+.top {
+  border-bottom: 3px solid var(--wood-edge);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 37px, rgba(0, 0, 0, .18) 37px 39px),
+    repeating-linear-gradient(0deg, var(--wood-1) 0 3px, var(--wood-2) 3px 5px, var(--wood-3) 5px 9px);
+  box-shadow: inset 0 2px 0 var(--wood-hi), 0 3px 0 #000;
+}
+.top-inner { min-height: 64px; gap: 8px 12px; }
+.brand {
+  gap: 10px; padding: 5px 14px 5px 8px; color: var(--gold);
+  background: linear-gradient(var(--btn-1), var(--btn-2));
+  border: 2px solid; border-color: var(--btn-hi) var(--btn-lo) var(--btn-lo) var(--btn-hi); box-shadow: 0 0 0 1px #000;
+}
+.brand-text { font: 800 1.2rem var(--heading); text-shadow: 1px 1px 0 #000; }
+.tab, nav a.tab {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 4px 12px;
+  color: var(--ink); font-size: .92rem; text-decoration: none; text-shadow: 1px 1px 0 #000; white-space: nowrap;
+  background: linear-gradient(var(--tab-1), var(--tab-2));
+  border: 2px solid; border-color: var(--tab-hi) var(--tab-lo) var(--tab-lo) var(--tab-hi); border-radius: 6px 6px 0 0;
+}
+.tab:hover, nav a.tab:hover, .tab:focus-visible { color: var(--yellow); background: linear-gradient(var(--tab-1), var(--tab-1)); }
+.tab[aria-current], body.comparing .compare-link {
+  color: var(--yellow); background: linear-gradient(var(--on-1), var(--on-2));
+  border-color: var(--on-hi) var(--on-lo) var(--on-lo) var(--on-hi);
+}
+nav { gap: 4px; }
+.compare-link { min-height: 40px; border-radius: 6px 6px 0 0; padding-inline: 12px; }
+.compare-link:hover { background: linear-gradient(var(--tab-1), var(--tab-1)); }
+body.comparing .compare-link { display: inline-flex; }
+.theme-picker { gap: 2px; padding: 0; border: 0; background: none; }
+.theme-picker button { width: 44px; min-height: 44px; border: 0; background: none; box-shadow: none; }
+.theme-picker button[aria-pressed="true"] { background: none; }
+.gem {
+  display: block; width: 24px; height: 24px; border: 2px solid #000; transform: rotate(45deg); opacity: .55;
+  background: #3f9a3a; box-shadow: inset 3px 3px 0 rgba(255, 255, 255, .35), inset -3px -3px 0 rgba(0, 0, 0, .4);
+}
+[data-theme-option=astral] .gem { background: #3b5bd6; }
+.theme-picker button[aria-pressed="true"] .gem { opacity: 1; outline: 2px solid var(--yellow); outline-offset: 2px; }
+.theme-picker button:hover .gem { opacity: 1; }
+
+/* Kamienna ramka ze złotymi nitami. */
+.hero, .panel, #history-skills {
+  position: relative; border-radius: 0;
+  background: linear-gradient(var(--leather), var(--leather-2));
+  border: 3px solid; border-color: var(--stone-hi) var(--stone-lo) var(--stone-lo) var(--stone-hi);
+  box-shadow: 0 0 0 2px #0c0907, inset 0 0 0 2px rgba(0, 0, 0, .35), inset 0 0 40px rgba(0, 0, 0, .45), 0 8px 24px rgba(0, 0, 0, .5);
+}
+.hero::before, .hero::after, .panel::before, .panel::after {
+  content: ""; position: absolute; top: -9px; left: -9px; width: 12px; height: 12px; border: 1px solid #000; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3b8, var(--rivet) 40%, var(--rivet-lo) 75%);
+}
+.hero::after, .panel::after { left: auto; right: -9px; }
+.well, .stats div, .insight, .verdict, .player-state, .table-scroll, #history-chart, .skill-total {
+  background: var(--well); border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); border-radius: 0;
+}
+.section-head { align-items: center; }
+.aside { color: var(--muted); }
+
+/* Przyciski z kamienia: jasna krawędź u góry, wciśnięte na czerwono jak zakładka. */
+button, .choice-items span {
+  border: 2px solid; border-color: var(--btn-hi) var(--btn-lo) var(--btn-lo) var(--btn-hi); border-radius: 0;
+  color: var(--yellow); text-shadow: 1px 1px 0 #000; font-weight: 600;
+  background: linear-gradient(var(--btn-1), var(--btn-2)); box-shadow: 0 0 0 1px #000;
+}
+.choice-items span { color: var(--ink); }
+button:hover:not(:disabled), .choice-items label:hover span { border-color: var(--btn-hi) var(--btn-lo) var(--btn-lo) var(--btn-hi); filter: brightness(1.15); }
+button:active:not(:disabled) { border-color: var(--btn-lo) var(--btn-hi) var(--btn-hi) var(--btn-lo); }
+.choice-items input:checked + span, .history-controls button[aria-pressed=true], .history-skill-grid button[aria-pressed=true],
+.sort-group button[aria-pressed=true], .view-group button[aria-pressed=true] {
+  color: var(--yellow); background: linear-gradient(var(--on-1), var(--on-2));
+  border-color: var(--on-hi) var(--on-lo) var(--on-lo) var(--on-hi);
+}
+.sort-group button, .history-controls button, .view-group button { border-radius: 0; }
+input[type=search], input[type=date] {
+  border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); border-radius: 0;
+  background: var(--well); color: var(--ink);
+}
+.lookup .player-search input { border-radius: 0; }
+.lookup .player-search button, .compare-fields button { border-radius: 0; color: var(--yellow); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-hi) var(--on-lo) var(--on-lo) var(--on-hi); }
+body { min-height: 100vh; }
+.insight .insight-link, .insight .insight-link:hover:not(:disabled) {
+  min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; filter: none;
+  color: var(--accent); font-weight: 400; text-shadow: none;
+}
+.demo-link { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; }
+.notice { border: 2px solid #000; background: var(--parch-2); color: var(--parch-ink); }
+
+/* Liczby w stylu interfejsu: żółte z czarnym cieniem 1 px. */
+.stats dd, .insight-headline, .verdict-score b, .skill-level, .skill-total b, .history-summary strong {
+  color: var(--yellow); font-weight: 800; text-shadow: 1px 1px 0 #000, 0 0 1px #000;
+}
+.meter { height: 9px; border-radius: 0; background: #3a0c08; border: 1px solid #000; box-shadow: none; }
+.meter > span { border-radius: 0; background: linear-gradient(#5fe05c, #1e8a1f); box-shadow: inset 0 1px 0 #b6ffb2; }
+.skill-meter > span, .compare-meter > span { background: linear-gradient(#5fe05c, #1e8a1f); }
+.skill-meter[data-full] > span, .compare-meter[data-leader] > span { background: linear-gradient(#ffe68a, #b8860b); box-shadow: none; }
+[data-theme="astral"] .meter { background: #2a0f2e; }
+[data-theme="astral"] .meter > span { background: linear-gradient(#9cf0ff, #2c7fb8); box-shadow: inset 0 1px 0 #d8fbff; }
+
+/* Bladożółty dymek z podpowiedzią. */
+.touch-tip {
+  padding: 5px 8px; border: 1px solid #000; border-radius: 0; background: var(--tip-bg); color: var(--tip-ink);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, .5); font-size: .84rem; line-height: 1.35; pointer-events: none;
+}
+.touch-tip::first-line { font-weight: 800; }
+.skeleton { border-radius: 0; }
+
+/* ==========================================================================
+   12b. Profil: karta postaci, układ z zakładką statystyk z boku
+   ========================================================================== */
+.profile-layout { display: grid; gap: 24px; margin: 26px 0 8px; }
+.profile-main { display: contents; }
+#profile .hero, #profile .panel { margin: 0; }
+.profile-hero { order: 1; } #load-error { order: 2; margin: 0; }
+.profile-side { order: 3; min-width: 0; }
+#insights { order: 4; } #history { order: 5; } #activity { order: 6; } #quests { order: 7; }
+@media (min-width: 1000px) {
+  .profile-layout:not(:has(#skill-list[data-view=cards])) { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .profile-layout:not(:has(#skill-list[data-view=cards])) .profile-main { display: grid; gap: 24px; min-width: 0; }
+}
+@media (min-width: 1000px) and (min-height: 760px) {
+  .profile-layout:not(:has(#skill-list[data-view=cards])) .profile-side { position: sticky; top: 14px; }
+}
+
+.profile-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px 22px; align-items: center; padding: 22px 26px; }
+.avatar {
+  display: grid; place-items: center; width: 112px; height: 132px;
+  background: var(--well); border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo);
+}
+.profile-hero h1 { font-size: clamp(2.1rem, 6vw, 3.3rem); overflow-wrap: anywhere; }
+.profile-hero .stamp { margin-top: 4px; }
+#change-player, #profile-compare { margin: 12px 6px 0 0; color: var(--yellow); }
+.easter-egg { display: inline-grid; place-items: center; width: 42px; min-height: 42px; margin-top: 12px; padding: 0; vertical-align: top; }
+.fortune { display: block; margin-top: 6px; color: var(--orange); }
+.fortune:empty { display: none; }
+.stats { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; border: 0; }
+.stats div, .stats div:first-child { padding: 9px 12px; border-left: 2px solid var(--well-lo); }
+.stats dt { font-size: .8rem; letter-spacing: .03em; }
+.stats dd { font-size: clamp(1.4rem, 2.6vw, 1.8rem); letter-spacing: -.01em; }
+.stats small { color: var(--muted); text-shadow: none; font-weight: 400; }
+.stats .trend[data-direction=up] { color: var(--done); }
+
+.insight-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+.insight { padding: 14px; }
+.insight h3 { color: var(--gold); text-shadow: 1px 1px 0 #000; }
+
+/* Zakładka statystyk: gęsta siatka 3 kolumn, kolejność jak w grze. */
+.view-group { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-bottom: 14px; }
+.view-group button, .view-group button:first-child, .view-group button:last-child {
+  display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin: 0;
+  border-radius: 5px 5px 0 0; color: var(--ink); background: linear-gradient(var(--tab-1), var(--tab-2));
+  border-color: var(--tab-hi) var(--tab-lo) var(--tab-lo) var(--tab-hi);
+}
+.view-group button[aria-pressed=true] { color: var(--yellow); }
+#skills .section-head { margin-bottom: 12px; }
+#skills h2 { font-size: 1.35rem; }
+.skill-tools { margin: -2px 0 14px; }
+#skills:has(#skill-list[data-view=classic]) .skill-tools { display: none; }
+.skill-grid[data-view=classic] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+.skill-grid[data-view=classic] .skill-card {
+  display: flex; align-items: center; height: 40px; padding: 0 6px; cursor: default;
+  background: linear-gradient(var(--tile-1), var(--tile-2));
+  border: 2px solid; border-color: var(--tile-hi) var(--tile-lo) var(--tile-lo) var(--tile-hi); border-radius: 0;
+}
+.skill-grid[data-view=classic] .skill-card[data-maxed] { background: linear-gradient(var(--tile-max-1), var(--tile-max-2)); }
+.skill-grid[data-view=classic] .skill-card:is(:hover, :focus-visible) { outline: 2px solid var(--yellow); outline-offset: -2px; }
+.skill-grid[data-view=classic] .skill-card-head { flex: 1; min-width: 0; gap: 4px; }
+.skill-grid[data-view=classic] .skill-label { gap: 0; }
+.skill-grid[data-view=classic] .skill-name {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.skill-grid[data-view=classic] .skill-level { font: 800 1rem "Alegreya Variable", Georgia, serif; letter-spacing: -.02em; white-space: nowrap; }
+.skill-grid[data-view=classic] :is(.skill-xp, .skill-meter, .progress-text) { display: none; }
+.skill-base { font-size: .72em; opacity: .85; }
+.skill-grid[data-view=cards] .skill-base { display: none; }
+.skill-grid[data-view=cards] .skill-card { background: var(--well); border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); border-radius: 0; }
+.skill-grid[data-view=cards] .skill-card[data-maxed] { border-color: var(--rivet-lo) var(--gold) var(--gold) var(--rivet-lo); }
+.skill-total { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding: 6px 10px; color: var(--muted); }
+.skill-total b { font-size: 1.25rem; }
+.skill-hint { margin: 10px 0 0; color: var(--orange); font-size: .82rem; font-weight: 650; text-align: center; text-shadow: 1px 1px 0 #000; }
+.hint-touch { display: none; }
+@media (hover: none) { .hint-touch { display: inline; } .hint-hover { display: none; } }
+#skills:has(#skill-list[data-view=cards]) :is(.skill-total, .skill-hint) { display: none; }
+
+/* Historia XP. */
+#history-chart { border-radius: 0; background: var(--well); }
+
+/* ==========================================================================
+   12c. Lista questów w kolorach dziennika z gry
+   ========================================================================== */
+.table-scroll { padding: 2px 4px; }
+#quests th { background: transparent; color: var(--muted); border-bottom: 2px solid var(--well-hi); }
+#quests td { border-bottom: 1px solid color-mix(in srgb, var(--well-hi) 45%, transparent); }
+#quests tbody tr:hover { background: color-mix(in srgb, var(--well-hi) 25%, transparent); }
+#quest-list tr[data-status] > td:first-child { font-weight: 650; text-shadow: 1px 1px 0 #000; }
+#quest-list tr[data-status=NOT_STARTED] > td:first-child { color: var(--idle); }
+#quest-list tr[data-status=STARTED] > td:first-child { color: var(--started); }
+#quest-list tr[data-status=COMPLETED] > td:first-child { color: var(--done); }
+#quest-list :is(.quest-meta, .quest-details dl) { color: var(--ink); font-weight: 400; text-shadow: none; }
+#quest-list .quest-details > summary { text-shadow: none; font-weight: 400; }
+
+/* Status czytelny bez kolorów: pusty, przepołowiony i pełny kwadrat plus słowo. */
+.status { display: inline-flex; align-items: center; gap: 6px; padding: 0; border-radius: 0; background: none; color: var(--idle); font-size: .82rem; }
+.status::before {
+  content: ""; flex: none; width: 10px; height: 10px; border: 2px solid currentColor; box-shadow: 0 0 0 1px #000;
+}
+.status[data-status=STARTED] { color: var(--started); background: none; }
+.status[data-status=STARTED]::before { background: linear-gradient(135deg, currentColor 50%, transparent 50%); }
+.status[data-status=COMPLETED] { color: var(--done); background: none; }
+.status[data-status=COMPLETED]::before { background: currentColor; }
+.quest-progress { height: 10px; gap: 0; border-radius: 0; border: 1px solid #000; }
+.quest-strip > span[data-status]::before { width: 10px; height: 10px; border-radius: 0; border: 2px solid var(--idle); background: transparent; box-shadow: 0 0 0 1px #000; }
+.quest-strip > span[data-status=STARTED]::before { border-color: var(--started); background: linear-gradient(135deg, var(--started) 50%, transparent 50%); }
+.quest-strip > span[data-status=COMPLETED]::before { border-color: var(--done); background: var(--done); }
+.quest-strip > span[data-status=READY]::before { border: 2px dashed var(--positive); background: transparent; box-shadow: none; }
+.quest-requirement { border-radius: 0; background: var(--well); }
+.verdict-split { border-radius: 0; }
+.verdict-split [data-state=tied] { background: var(--tied); }
+.verdict h3 { color: var(--gold); }
+
+/* ==========================================================================
    13. Responsywność (od najszerszych ekranów do najwęższych)
    ========================================================================== */
 @media (min-width: 900px) {
@@ -569,19 +876,15 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
     mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
   }
   #profile-nav::-webkit-scrollbar { display: none; }
-  #profile-nav a {
-    flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px;
-    border: 1px solid var(--line); border-radius: 99px; background: var(--control); white-space: nowrap;
-  }
+  #profile-nav { gap: 4px; margin-bottom: -8px; }
+  #profile-nav a { flex: none; min-height: 38px; padding: 0 10px; font-size: .86rem; }
   #profile-nav a:last-child { margin-right: 24px; }
 }
 
 @media (max-width: 760px) {
   .frame { width: calc(100% - 32px); }
-  .hero { margin-top: 22px; padding: 23px; }
+  .hero { margin-top: 22px; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stats div { padding-left: 12px; }
-  .stats div:nth-child(odd) { padding-left: 0; border-left: 0; }
 }
 
 @media (max-width: 700px) {
@@ -600,25 +903,39 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 @media (max-width: 600px) {
   .panel { padding: 18px 16px; }
   .top-inner { column-gap: 10px; }
-  .skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .skill-grid[data-view=compact] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .skill-grid[data-view=cards] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   /* Karty: nazwa ma cały pierwszy wiersz, poziom i XP schodzą niżej. */
-  .skill-grid:not([data-view=compact]) .skill-card { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; padding: 8px 10px; }
-  .skill-grid:not([data-view=compact]) .skill-card-head { display: contents; }
-  .skill-grid:not([data-view=compact]) .skill-label { grid-column: 1 / -1; font-size: .85rem; gap: 5px; }
-  .skill-grid:not([data-view=compact]) .skill-xp { justify-self: end; }
-  .skill-grid:not([data-view=compact]) .skill-meter,
-  .skill-grid:not([data-view=compact]) .progress-text { grid-column: 1 / -1; }
-  .skill-level { font-size: 1.15rem; }
+  .skill-grid[data-view=cards] .skill-card { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; padding: 8px 10px; }
+  .skill-grid[data-view=cards] .skill-card-head { display: contents; }
+  .skill-grid[data-view=cards] .skill-label { grid-column: 1 / -1; font-size: .85rem; gap: 5px; }
+  .skill-grid[data-view=cards] .skill-xp { justify-self: end; }
+  .skill-grid[data-view=cards] .skill-meter,
+  .skill-grid[data-view=cards] .progress-text { grid-column: 1 / -1; }
+  .skill-grid[data-view=cards] .skill-level { font-size: 1.15rem; }
+  /* Karta postaci: awatar obok nicka, liczniki 2 × 2. */
+  .profile-hero { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 18px 16px; }
+  .avatar { width: 76px; height: 92px; }
+  .avatar svg { width: 70px; height: 86px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chat-welcome { padding-left: 0; }
+  .timeline li { grid-template-columns: 66px minmax(0, 1fr); column-gap: 8px; }
+  .timeline time { font-size: .74rem; white-space: normal; line-height: 1.35; padding-top: 3px; }
+  .parchment { padding: 8px 10px; }
+  .chat-filters button { font-size: .8rem; padding-inline: 2px; }
+  .levelup { padding: 10px 12px; gap: 10px; }
 }
 
 @media (max-width: 460px) {
-  .hero { padding: 20px; border-radius: 16px; }
+  .hero { padding: 18px 16px; }
   .history-panel .section-head { flex-wrap: wrap; }
   .lookup .player-search > div { flex-direction: column; }
   .lookup .player-search input { width: 100%; }
-  .compare-link { padding-inline: 6px; gap: 5px; }
-  .theme-picker button { width: 40px; min-height: 40px; }
+  .compare-link { padding-inline: 8px; gap: 5px; }
+  .compare-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .brand { padding-inline: 6px 10px; }
+  .brand-text { font-size: 1.05rem; }
+  .theme-picker button { width: 38px; min-height: 40px; }
+  .gem { width: 20px; height: 20px; }
   #history-skills { margin: auto auto max(8px, env(safe-area-inset-bottom)); }
 }
 
