@@ -149,8 +149,21 @@ function questJump(title) {
     const all = get('quest-status').querySelector('input[value=all]');
     if (all) all.checked = true;
     search.dispatchEvent(new Event('input'));
-    get('quests').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    // Quest otwiera się od razu ze szczegółami, a fokus przechodzi na niego, więc klawiatura i czytnik nie gubią miejsca.
+    const details = get('quest-list').querySelector('tr:first-child details');
+    if (details) details.open = true;
+    get('quests').scrollIntoView({ behavior: smoothScroll(), block: 'start' });
+    details?.querySelector('summary')?.focus({ preventScroll: true });
   };
+}
+
+const smoothScroll = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
+function showGoal() {
+  const card = get('goal-card');
+  if (!card) return;
+  card.scrollIntoView({ behavior: smoothScroll(), block: 'center' });
+  card.querySelector('.goal-toggle')?.focus({ preventScroll: true });
 }
 
 function actionButton(text, onClick, className = 'insight-link') {
@@ -207,7 +220,7 @@ function guideTips({ player, skills, tier, unlocks, goal, forecast }) {
       }).sort((a, b) => a.remaining - b.remaining)[0];
     if (near) tips.push({ text: `Do ${near.next} poziomu ${near.skill.name} brakuje tylko ${formatXP(near.remaining)} XP. Pierwsze progi wpadają szybko.` });
     if (started[0]) tips.push({ text: `Quest ${started[0].title} jest już rozpoczęty. Warto go dokończyć.`, action: ['Pokaż quest', questJump(started[0].title)] });
-    else tips.push({ text: 'Ustaw sobie cel w karcie „Cel”. Gdy uzbiera się historia, podam przewidywaną datę.', action: ['Pokaż cel', () => get('goal-card')?.scrollIntoView({ block: 'center' })] });
+    else tips.push({ text: 'Ustaw sobie cel w karcie „Cel”. Gdy uzbiera się historia, podam przewidywaną datę.', action: ['Pokaż cel', showGoal] });
   } else if (tier === 'maxed') {
     const cape = questCape(player);
     tips.push({ text: cape.missingQP
@@ -221,7 +234,7 @@ function guideTips({ player, skills, tier, unlocks, goal, forecast }) {
       if (forecast.remaining <= 0) {
         tips.push({ text: `Cel ${goalName(goal)} osiągnięty. Czas wybrać następny.`, action: ['Zmień cel', () => openGoalEditor()] });
       } else if (forecast.eta) {
-        tips.push({ text: `${goalName(goal)}: przy obecnym tempie około ${longDate.format(forecast.eta)}. Brakuje ${formatXP(forecast.remaining)} XP.`, action: ['Pokaż cel', () => get('goal-card')?.scrollIntoView({ block: 'center' })] });
+        tips.push({ text: `${goalName(goal)}: przy obecnym tempie około ${longDate.format(forecast.eta)}. Brakuje ${formatXP(forecast.remaining)} XP.`, action: ['Pokaż cel', showGoal] });
       } else {
         tips.push({ text: `Do ${goalName(goal)} brakuje ${formatXP(forecast.remaining)} XP.` });
       }
@@ -256,6 +269,9 @@ function renderGuide(context) {
 /* ---------- Karta celu ---------- */
 
 let goalEditorOpener = () => {};
+// Edytor celu zostaje otwarty, gdy karta rysuje się od nowa (np. po odświeżeniu danych w tle).
+let goalEditing = false;
+const focusGoalToggle = () => get('goal-card')?.querySelector('.goal-toggle')?.focus();
 function openGoalEditor() { goalEditorOpener(); }
 
 function goalCard(context, onChange) {
@@ -285,7 +301,8 @@ function goalCard(context, onChange) {
   }
 
   const editor = element('form', undefined, 'goal-editor');
-  editor.hidden = true;
+  editor.setAttribute('aria-label', 'Zmień cel');
+  editor.hidden = !goalEditing;
   const select = element('select');
   select.id = 'goal-skill';
   select.append(...[...skills].sort((a, b) => alphabet.compare(a.name, b.name)).map(skill => {
@@ -312,7 +329,12 @@ function goalCard(context, onChange) {
   levelField.append(level);
   const save = element('button', 'Zapisz cel');
   save.type = 'submit';
-  const reset = actionButton('Cel domyślny', () => { saveGoal(player.snapshot.playerData.name, null); onChange(); });
+  const reset = actionButton('Cel domyślny', () => {
+    saveGoal(player.snapshot.playerData.name, null);
+    goalEditing = false;
+    onChange();
+    focusGoalToggle();
+  });
   const fields = element('div', undefined, 'goal-fields');
   fields.append(skillField, levelField);
   const buttons = element('div', undefined, 'goal-buttons');
@@ -323,14 +345,19 @@ function goalCard(context, onChange) {
     const value = Number(level.value || plainLevel(select.value));
     const target = Math.max(2, Math.min(levelCap(select.value), Math.round(value)));
     saveGoal(player.snapshot.playerData.name, { skill: select.value, level: target });
+    goalEditing = false;
     onChange();
+    focusGoalToggle();
   });
   const toggle = actionButton('Zmień cel', () => {
     editor.hidden = !editor.hidden;
+    goalEditing = !editor.hidden;
     toggle.setAttribute('aria-expanded', String(!editor.hidden));
     if (!editor.hidden) select.focus();
   }, 'insight-link goal-toggle');
-  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-expanded', String(goalEditing));
+  toggle.setAttribute('aria-controls', 'goal-editor');
+  editor.id = 'goal-editor';
   goalEditorOpener = () => {
     card.scrollIntoView({ block: 'center' });
     if (editor.hidden) toggle.click();
@@ -489,7 +516,10 @@ function renderQuestCapeStrip({ player, unlocks, tier }) {
 function updatePlanner(player, skills) {
   const samePlayer = plannerState && nickKey(plannerState.player.snapshot.playerData.name) === nickKey(player.snapshot.playerData.name);
   plannerState = { player, skills };
-  if (!samePlayer) plannerUnlocks = null;
+  if (!samePlayer) {
+    plannerUnlocks = null;
+    goalEditing = false;
+  }
   renderPlanner();
   loadQuestCatalog().then(catalog => {
     if (plannerState?.player !== player) return;

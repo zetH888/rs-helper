@@ -371,10 +371,22 @@ const params = new URLSearchParams(location.search);
 const demo = params.get('demo') === '1';
 const isDemoName = name => /^vicky[ _-]y$/i.test(name);
 
+// Na telefonie przyklejony zostaje tylko rząd sekcji: nagłówek przesuwa się o wysokość pierwszego rzędu.
+function measureNavOffset() {
+  const nav = get('profile-nav');
+  const header = document.querySelector('header.top');
+  const offset = nav.hidden ? 0 : Math.max(0, nav.getBoundingClientRect().top - header.getBoundingClientRect().top - 6);
+  header.style.setProperty('--nav-offset', `${Math.round(offset)}px`);
+}
+window.addEventListener('resize', measureNavOffset, { passive: true });
+
 function showProfile() {
   get('profile').hidden = false;
   get('profile-nav').hidden = false;
-  requestAnimationFrame(markCurrentSection);
+  requestAnimationFrame(() => {
+    markCurrentSection();
+    measureNavOffset();
+  });
 }
 
 function openLookup(name) {
@@ -539,7 +551,7 @@ for (const button of styleButtons) {
     try { localStorage.setItem('rs-helper:style', style); } catch {}
     hideTouchTip();
     // Wykres czyta kolory ze stylu, więc rysujemy go od nowa, gdy nowy arkusz już działa.
-    if (!get('profile').hidden) requestAnimationFrame(() => historyView.render());
+    if (!get('profile').hidden) requestAnimationFrame(() => { historyView.render(); measureNavOffset(); });
   });
 }
 let savedTheme;
