@@ -24,6 +24,32 @@ function insightList(rows) {
 const insightValue = (text, className = 'insight-value') => element('span', text, className);
 const insightNote = text => element('p', text, 'insight-note');
 
+// Kolejność wybrana przez Vicky: skille z co najmniej 75% drogi do następnego poziomu,
+// od najwyższego poziomu (przy remisie wyższy procent); resztę miejsc dopełnia najwyższy procent.
+// Skille na maksie (99, Invention 120) nie mają już prawdziwych awansów, więc ich tu nie ma.
+const nearLevelShare = .75;
+
+function nearestLevels(skills, count = 3) {
+  const open = skills.filter(skill => !isMaxed(skill) && finite(skill.xp))
+    .map(skill => ({ skill, progress: levelProgress(skill.name, skill.xp) }))
+    .filter(({ progress }) => progress?.next);
+  const close = open.filter(({ progress }) => progress.fraction >= nearLevelShare)
+    .sort((a, b) => b.progress.level - a.progress.level || b.progress.fraction - a.progress.fraction);
+  const rest = open.filter(({ progress }) => progress.fraction < nearLevelShare)
+    .sort((a, b) => b.progress.fraction - a.progress.fraction || b.progress.level - a.progress.level);
+  return [...close, ...rest].slice(0, count);
+}
+
+function nextLevelsInsight(skills) {
+  const near = nearestLevels(skills);
+  if (!near.length) return insightCard('target', 'Najbliższe awanse', insightNote('Brak umiejętności z kolejnym poziomem do zdobycia.'));
+  return insightCard('target', 'Najbliższe awanse', insightList(near.map(({ skill, progress }) => {
+    const share = insightValue(`${Math.floor(progress.fraction * 100)}%`, 'insight-target');
+    share.title = `${formatXP(progress.remaining)} XP do poziomu ${progress.next}`;
+    return [skillLabel(skill.name), insightValue(`${progress.level} → ${progress.next}`, 'insight-target'), share, insightValue(`${formatXP(progress.remaining)} XP`)];
+  })), insightNote('Najpierw skille z co najmniej 75% drogi do następnego poziomu, od najwyższego poziomu.'));
+}
+
 function weekInsight(player, skills) {
   const now = Date.parse(player.current.at);
   const base = player.readings.find(row => Date.parse(row.at) >= now - 7 * dayMs && Object.keys(row.skills ?? {}).length);

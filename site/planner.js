@@ -230,10 +230,9 @@ function guideTips({ player, skills, tier, unlocks, goal, forecast }) {
     if (week.base && !week.base.partial && weekTotal === 0) {
       tips.push({ text: `Od ${shortDate.format(Date.parse(week.base.row.at))} postać ${name} nie zdobyła XP. Krótka sesja wystarczy, żeby wykres znów ruszył.` });
     } else {
-      const close = skills.map(skill => ({ skill, progress: levelProgress(skill.name, skill.xp) }))
-        .filter(({ skill, progress }) => progress?.next && progress.next <= levelCap(skill.name) && progress.fraction >= .85)
-        .sort((a, b) => a.progress.remaining - b.progress.remaining)[0];
-      if (close) tips.push({ text: `${close.skill.name}: ${formatXP(close.progress.remaining)} XP do poziomu ${close.progress.next}. To kilka minut gry.` });
+      // Ta sama kolejność co w karcie „Najbliższe awanse”, ale tylko skill naprawdę blisko awansu.
+      const close = nearestLevels(skills, 1).find(({ progress }) => progress.fraction >= nearLevelShare);
+      if (close) tips.push({ text: `${close.skill.name} ${close.progress.level} ma już ${Math.floor(close.progress.fraction * 100)}% drogi do poziomu ${close.progress.next}. Brakuje ${formatXP(close.progress.remaining)} XP.` });
     }
   }
   return tips.filter(Boolean).slice(0, 3);
@@ -465,7 +464,7 @@ function renderPlanner() {
   renderGuide(context);
   get('insights').hidden = !skills.length;
   get('insight-grid').replaceChildren(
-    goalCard(context, renderPlanner), weekInsight(player, skills), questCapeCard(context), tier === 'fresh' ? firstMilestonesCard(skills) : maxInsight(skills));
+    goalCard(context, renderPlanner), nextLevelsInsight(skills), weekInsight(player, skills), questCapeCard(context), tier === 'fresh' ? firstMilestonesCard(skills) : maxInsight(skills));
   renderGainTable(player, skills);
   renderQuestCapeStrip(context);
 }

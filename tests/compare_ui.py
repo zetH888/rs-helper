@@ -235,6 +235,29 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
                 await expect(first.locator(".quest-unlocks")).to_have_text(f"odblokowuje {best}")
                 await first.locator("button").click()
                 await expect(p.locator("#quest-list tr").first.locator(".quest-unlocks")).to_have_text(f"odblokowuje {best}")
+        # Najbliższe awanse: od 75% drogi do poziomu, wyższy poziom pierwszy, resztę dopełnia procent.
+        def curve():
+            points, table = 0, [0]
+            for level in range(1, 120):
+                points += int(level + 300 * 2 ** (level / 7))
+                table.append(points // 4)
+            return table
+        table = curve()
+        progress = []
+        for key, record in data["skills"].items():
+            if key == "invention" or record["level"] >= 99:
+                continue
+            xp = record["fine_xp"] / 10
+            level = next(i for i, t in enumerate(table) if t > xp)
+            progress.append((key.title(), level, (xp - table[level - 1]) / (table[level] - table[level - 1])))
+        close = sorted([p_ for p_ in progress if p_[2] >= .75], key=lambda p_: (-p_[1], -p_[2]))
+        rest = sorted([p_ for p_ in progress if p_[2] < .75], key=lambda p_: (-p_[2], -p_[1]))
+        expected = [name for name, _, _ in (close + rest)[:3]]
+        near = p.locator("#insight-grid .insight").filter(has_text="Najbliższe awanse").locator(".skill-name")
+        names = await near.all_text_contents()
+        # Invention ma własną krzywą XP i nie ma jej w wyliczeniu testu.
+        if "Invention" not in names:
+            self.assertEqual(names, expected)
         # Cel: własny wybór przetrwa przeładowanie, a „Cel domyślny” go usuwa.
         goal = p.locator("#goal-card")
         await goal.get_by_role("button", name="Zmień cel").click()

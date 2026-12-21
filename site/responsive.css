@@ -1,6 +1,9 @@
 /* ==========================================================================
    13. Responsywność (od najszerszych ekranów do najwęższych)
    ========================================================================== */
+/* Linki-przyciski w kartach mają co najmniej 24 px wysokości (WCAG 2.2), w obu stylach. */
+:is(.insight, .quest-cape) .insight-link, :is(.insight, .quest-cape) .insight-link:hover:not(:disabled) { min-height: 24px; padding-block: 4px; }
+.gain-sort { min-height: 28px; }
 @media (min-width: 900px) {
   .top-inner { flex-wrap: nowrap; }
   #profile-nav { flex: 0 1 auto; order: 1; margin-left: 12px; }

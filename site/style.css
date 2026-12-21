@@ -506,3 +506,6 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .gain-sort { min-height: 32px; padding: 2px 8px; font-size: .78rem; }
 .gain-table th[aria-sort=descending] .gain-sort::after { content: " ▾"; }
 .gain-note { margin-top: 10px; }
+/* Cel to główna karta: cały rząd nad pozostałymi czterema. */
+#goal-card { grid-column: 1 / -1; }
+#goal-card .insight-meter { max-width: 520px; }
