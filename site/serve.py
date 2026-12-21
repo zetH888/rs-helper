@@ -16,7 +16,7 @@ ROUTES = {
     "/compare.js": (SITE / "compare.js", "text/javascript; charset=utf-8"),
     "/skill-icons.png": (SITE / "skill-icons.png", "image/png"),
     "/app.js": (SITE / "app.js", "text/javascript; charset=utf-8"),
-    "/pixel-icons.js": (SITE / "pixel-icons.js", "text/javascript; charset=utf-8"),
+    "/icons.js": (SITE / "icons.js", "text/javascript; charset=utf-8"),
     "/history.js": (SITE / "history.js", "text/javascript; charset=utf-8"),
     "/quest-requirements.js": (SITE / "quest-requirements.js", "text/javascript; charset=utf-8"),
     "/data/quest-requirements.json": (SITE.parent / "data/quest-requirements.json", "application/json; charset=utf-8"),
@@ -40,7 +40,7 @@ class SiteHandler(BaseHTTPRequestHandler):
             route = (SITE.parent / path.lstrip("/"), "application/json; charset=utf-8")
             if not route[0].is_file():
                 route = None
-        if re.fullmatch(r"/fonts/(?:alegreya|cinzel)-latin(?:-ext)?-wght-normal\.woff2", path):
+        if re.fullmatch(r"/fonts/cinzel-latin(?:-ext)?-wght-normal\.woff2", path):
             route = (SITE / path.lstrip("/"), "font/woff2")
         if route is None:
             self.send_error(HTTPStatus.NOT_FOUND)

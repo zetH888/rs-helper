@@ -5,40 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Statystyki, historia XP, questy i dziennik przygód postaci RuneScape 3.">
   <meta name="rs-helper-api" content="https://rs-helper-worker.zrth888.workers.dev/api/player">
-  <meta name="theme-color" content="#4e321a">
+  <meta name="theme-color" content="#14120f">
   <title>RS Helper | Tracker RuneScape 3</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2319251d'/%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='5' fill='none' stroke='%23f0ca78' stroke-width='1.5'/%3E%3Ctext x='16' y='21.5' font-family='Georgia,serif' font-size='14' font-weight='700' text-anchor='middle' fill='%23f0ca78'%3ERS%3C/text%3E%3C/svg%3E">
   <script>try{if(localStorage.getItem('rs-helper:theme')==='astral')document.documentElement.dataset.theme='astral'}catch(e){}</script>
-  <link rel="stylesheet" href="./style.css?v=2000s">
-  <script src="./pixel-icons.js?v=2000s" defer></script>
-  <script src="./data.js?v=2000s" defer></script>
-  <script src="./history.js?v=2000s" defer></script>
-  <script src="./quest-requirements.js?v=2000s" defer></script>
-  <script src="./quests.js?v=2000s" defer></script>
-  <script src="./insights.js?v=2000s" defer></script>
-  <script src="./app.js?v=2000s" defer></script>
-  <script src="./compare.js?v=2000s" defer></script>
+  <link rel="stylesheet" href="./style.css?v=rs3">
+  <script src="./icons.js?v=rs3" defer></script>
+  <script src="./data.js?v=rs3" defer></script>
+  <script src="./history.js?v=rs3" defer></script>
+  <script src="./quest-requirements.js?v=rs3" defer></script>
+  <script src="./quests.js?v=rs3" defer></script>
+  <script src="./insights.js?v=rs3" defer></script>
+  <script src="./app.js?v=rs3" defer></script>
+  <script src="./compare.js?v=rs3" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Przejdź do treści</a>
   <header class="top"><div class="frame top-inner">
-    <a class="brand" href="./" data-px="logo" data-px-size="28"><span class="brand-text">RS Helper</span></a>
-    <a class="compare-link tab" href="#compare" aria-label="Porównaj graczy" title="Porównaj graczy" data-px="swords"><span>Porównaj</span></a>
+    <a class="brand" href="./" data-icon="logo" data-icon-size="34"><span class="brand-text">RS Helper</span></a>
+    <a class="compare-link tab" href="#compare" aria-label="Porównaj graczy" title="Porównaj graczy" data-icon="swords"><span>Porównaj</span></a>
     <div class="theme-picker" role="group" aria-label="Motyw kolorystyczny">
       <button type="button" data-theme-option="gielinor" aria-label="Gielinor" aria-pressed="true" title="Gielinor: kamień i drewno"><span class="gem" aria-hidden="true"></span></button>
       <button type="button" data-theme-option="astral" aria-label="Astral" aria-pressed="false" title="Astral: nocny kamień"><span class="gem" aria-hidden="true"></span></button>
     </div>
     <nav id="profile-nav" aria-label="Sekcje profilu" hidden>
-      <a class="tab" href="#profile" data-px="hat">Profil</a>
-      <a class="tab" href="#skills" data-px="bars">Statystyki</a>
-      <a class="tab" href="#history" data-px="chart">Historia XP</a>
-      <a class="tab" href="#activity" data-px="book">Dziennik</a>
-      <a class="tab" href="#quests" data-px="scroll">Questy</a>
+      <a class="tab" href="#profile" data-icon="hat">Profil</a>
+      <a class="tab" href="#skills" data-icon="stats">Statystyki</a>
+      <a class="tab" href="#history" data-icon="chart">Historia XP</a>
+      <a class="tab" href="#activity" data-icon="book">Dziennik</a>
+      <a class="tab" href="#quests" data-icon="scroll">Questy</a>
     </nav>
   </div></header>
   <main class="frame" id="main">
     <section id="lookup" class="hero lookup" aria-labelledby="lookup-title">
-      <p class="eyebrow">RuneScape 3 · Tablica ogłoszeń</p>
+      <p class="eyebrow">RuneScape 3 · Wyszukiwarka</p>
       <h1 id="lookup-title">Znajdź gracza</h1>
       <form class="player-search" id="player-search" role="search">
         <label for="player-name">Nick postaci</label>
@@ -49,7 +49,7 @@
         <p id="lookup-source">Wynik otworzy się w oficjalnym rankingu RuneScape.</p>
         <p id="search-status" role="status"></p>
       </form>
-      <a class="demo-link" href="?demo=1#profile" data-px="scroll">Zobacz przykładowy profil Vicky_y</a>
+      <a class="demo-link" href="?demo=1#profile" data-icon="scroll">Zobacz przykładowy profil Vicky_y</a>
     </section>
     <div id="lookup-loading" class="skeleton" aria-hidden="true" hidden></div>
     <section id="compare" hidden aria-labelledby="compare-title">
@@ -94,14 +94,14 @@
     <div class="profile-layout">
     <div class="profile-main">
     <section class="hero profile-hero" id="player-card" aria-labelledby="player">
-      <div class="avatar" data-px="adventurer" data-px-size="96" aria-hidden="true"></div>
+      <div class="crest" aria-hidden="true"><span id="crest-letter">V</span></div>
       <div class="hero-text">
         <p class="eyebrow">RuneScape 3 · Karta postaci</p>
         <h1 id="player" tabindex="-1">Vicky_y</h1>
         <p class="stamp" id="snapshot">Wczytywanie danych z Jagex…</p>
         <button id="change-player" type="button">Zmień gracza</button>
         <button id="profile-compare" type="button">Porównaj z…</button>
-        <button class="easter-egg" type="button" id="fortune" aria-label="Porozmawiaj z Wise Old Manem" title="Porozmawiaj z Wise Old Manem" data-px="hat" data-px-size="22"></button>
+        <button class="easter-egg" type="button" id="fortune" aria-label="Porozmawiaj z Wise Old Manem" title="Porozmawiaj z Wise Old Manem" data-icon="hat" data-icon-size="22"></button>
         <span class="fortune" id="fortune-text" role="status"></span>
       </div>
       <dl class="stats" aria-label="Statystyki postaci">
@@ -113,12 +113,12 @@
     </section>
     <p id="load-error" class="notice" role="status" hidden></p>
     <section class="panel insights" id="insights" aria-labelledby="insights-title">
-      <div class="section-head"><h2 id="insights-title">Najważniejsze</h2></div>
+      <div class="section-head"><h2 id="insights-title" data-icon="target" data-icon-size="24">Najważniejsze</h2></div>
       <div class="insight-grid" id="insight-grid"></div>
     </section>
     <section class="panel history-panel" id="history" aria-labelledby="history-title">
       <div class="section-head">
-        <h2 id="history-title">Historia XP</h2>
+        <h2 id="history-title" data-icon="chart" data-icon-size="24">Historia XP</h2>
         <div class="history-controls" role="group" aria-label="Seria XP">
           <button type="button" id="history-total" aria-pressed="true">Łączne XP</button>
           <button type="button" id="history-pick" aria-haspopup="dialog" aria-controls="history-skills">Umiejętności</button>
@@ -151,10 +151,10 @@
     </section>
     <section class="panel chat" id="activity" aria-labelledby="activity-title">
       <div class="section-head">
-        <h2 id="activity-title" data-px="book" data-px-size="24">Dziennik przygód</h2>
+        <h2 id="activity-title" data-icon="book" data-icon-size="24">Dziennik przygód</h2>
         <span class="aside" id="event-count"></span>
       </div>
-      <div class="parchment">
+      <div class="chat-box">
         <p class="chat-welcome" id="chat-welcome">Witaj w RS Helper. Oto najnowsze wieści o Twojej postaci.</p>
         <ol id="recent-events" class="timeline chat-log"></ol>
         <details id="more-events" hidden>
@@ -169,13 +169,13 @@
         <button type="button" data-event-filter="other" aria-pressed="false">Pozostałe</button>
       </div>
       <div class="levelup" id="level-banner" hidden>
-        <span data-px="firework" data-px-size="44"></span>
-        <div><strong>Gratulacje, nowy poziom!</strong><p id="level-banner-text"></p></div>
+        <div class="level-badge" aria-hidden="true"><span id="level-banner-level"></span></div>
+        <div><strong>Nowy poziom!</strong><p id="level-banner-text"></p></div>
       </div>
     </section>
     <section class="panel quest-panel" id="quests" aria-labelledby="quest-title">
       <div class="section-head">
-        <h2 id="quest-title" data-px="scroll" data-px-size="24">Lista questów</h2>
+        <h2 id="quest-title" data-icon="scroll" data-icon-size="24">Lista questów</h2>
         <span class="aside" id="quest-count"></span>
       </div>
       <div class="quest-strip" id="quest-strip"></div>
@@ -200,13 +200,13 @@
     </div>
     <aside class="profile-side" aria-label="Statystyki umiejętności">
       <section class="panel" id="skills" aria-labelledby="skills-title">
-        <div class="view-group" role="group" aria-label="Widok umiejętności">
-          <button type="button" data-skill-view="classic" aria-pressed="true" title="Zakładka statystyk" data-px="bars" data-px-size="22"><span>Statystyki</span></button>
-          <button type="button" data-skill-view="cards" aria-pressed="false" title="Karty z paskami postępu" data-px="cards" data-px-size="22"><span>Karty</span></button>
-        </div>
         <div class="section-head">
-          <h2 id="skills-title">Umiejętności</h2>
+          <h2 id="skills-title" data-icon="stats" data-icon-size="24">Umiejętności</h2>
           <span class="aside" id="skill-count"></span>
+        </div>
+        <div class="view-group" role="group" aria-label="Widok umiejętności">
+          <button type="button" data-skill-view="classic" aria-pressed="true" title="Zakładka statystyk" data-icon="stats" data-icon-size="22"><span>Statystyki</span></button>
+          <button type="button" data-skill-view="cards" aria-pressed="false" title="Karty z paskami postępu" data-icon="cards" data-icon-size="22"><span>Karty</span></button>
         </div>
         <div class="skill-tools">
         <div class="sort-group" role="group" aria-label="Sortuj umiejętności">

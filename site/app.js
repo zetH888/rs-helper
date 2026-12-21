@@ -138,8 +138,6 @@ function skillCard(skill) {
   const card = element('li', undefined, 'skill-card');
   const head = element('div', undefined, 'skill-card-head');
   const level = element('span', finite(skill.level) ? number.format(skill.level) : '—', 'skill-level');
-  // Jak w grze: poziom aktualny / bazowy. API podaje tylko bazowy, więc obie liczby są równe.
-  if (finite(skill.level)) level.append(element('small', `/${number.format(skill.level)}`, 'skill-base'));
   if (isMaxed(skill)) card.dataset.maxed = '';
   head.append(skillLabel(skill.name), level);
   const xp = element('div', finite(skill.xp) ? formatXP(skill.xp) + ' XP' : 'Brak danych XP', 'skill-xp');
@@ -251,6 +249,7 @@ function renderLevelBanner(events) {
   const level = profilePlayer?.current.levels[skill];
   const progress = finite(xp) ? levelProgress(skill, xp) : null;
   const now = finite(level) && level > Number(gained) ? level : Number(gained);
+  get('level-banner-level').textContent = number.format(now);
   get('level-banner-text').textContent = `${shortDate.format(new Date(latest.date))}: Twój poziom ${skill} wynosi teraz ${now}.` +
     (progress?.next ? ` Do ${progress.next} brakuje ${formatXP(progress.remaining)} XP.` : '');
 }
@@ -313,6 +312,7 @@ function display(snapshot) {
   get('activity').hidden = !Array.isArray(playerEvents?.events);
   get('player').textContent = playerData.name;
   get('chat-welcome').textContent = `Witaj w RS Helper. Oto najnowsze wieści o postaci ${playerData.name}.`;
+  get('crest-letter').textContent = playerData.name.trim().charAt(0).toUpperCase();
   const time = element('time', date.format(new Date(snapshot.updatedAtUtc)));
   time.dateTime = snapshot.updatedAtUtc;
   get('snapshot').replaceChildren(document.createTextNode('Odczyt Jagex · '), time,
@@ -484,7 +484,7 @@ for (const button of viewButtons) {
 const themeButtons = document.querySelectorAll('[data-theme-option]');
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === 'astral' ? '#1b2140' : '#4e321a';
+  document.querySelector('meta[name="theme-color"]').content = theme === 'astral' ? '#0c1720' : '#14120f';
   for (const button of themeButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.themeOption === theme));
   }

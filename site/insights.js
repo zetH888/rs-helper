@@ -6,7 +6,7 @@ const maxTarget = name => name === 'Invention' ? inventionXP[119] : standardXP[9
 function insightCard(icon, title, ...content) {
   const card = element('article', undefined, 'insight');
   const heading = element('h3');
-  heading.append(pixelIcon(icon, 22), document.createTextNode(title));
+  heading.append(gameIcon(icon, 22), document.createTextNode(title));
   card.append(heading, ...content);
   return card;
 }
