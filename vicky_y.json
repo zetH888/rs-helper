@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-22T02:10:41.589478+00:00",
+  "updatedAtUtc": "2026-12-22T11:40:40.129570+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -8,119 +8,148 @@
     "skills": {
       "magic": {
         "level": 90,
-        "fine_xp": 53575104
+        "fine_xp": 53575104,
+        "rank": 356132
       },
       "divination": {
         "level": 81,
-        "fine_xp": 23310277
+        "fine_xp": 23310277,
+        "rank": 296162
       },
       "strength": {
         "level": 91,
-        "fine_xp": 62485470
+        "fine_xp": 62485470,
+        "rank": 329411
       },
       "defence": {
         "level": 91,
-        "fine_xp": 62485507
+        "fine_xp": 62485507,
+        "rank": 330148
       },
       "herblore": {
         "level": 80,
-        "fine_xp": 20023942
+        "fine_xp": 20023942,
+        "rank": 352055
       },
       "hitpoints": {
         "level": 98,
-        "fine_xp": 121180273
+        "fine_xp": 121180273,
+        "rank": 299863
       },
       "smithing": {
         "level": 80,
-        "fine_xp": 20899038
+        "fine_xp": 20899038,
+        "rank": 388722
       },
       "dungeoneering": {
         "level": 69,
-        "fine_xp": 6845108
+        "fine_xp": 6845108,
+        "rank": 402640
       },
       "ranged": {
         "level": 91,
-        "fine_xp": 62165913
+        "fine_xp": 62165913,
+        "rank": 301659
       },
       "attack": {
         "level": 91,
-        "fine_xp": 62485062
+        "fine_xp": 62485062,
+        "rank": 310620
       },
       "farming": {
         "level": 60,
-        "fine_xp": 2749955
+        "fine_xp": 2749955,
+        "rank": 400747
       },
       "firemaking": {
         "level": 74,
-        "fine_xp": 11059316
+        "fine_xp": 11059316,
+        "rank": 444144
       },
       "archaeology": {
         "level": 60,
-        "fine_xp": 2960507
+        "fine_xp": 2960507,
+        "rank": 286230
       },
       "construction": {
         "level": 79,
-        "fine_xp": 18491332
+        "fine_xp": 18491332,
+        "rank": 312432
       },
       "cooking": {
         "level": 67,
-        "fine_xp": 5826179
+        "fine_xp": 5826179,
+        "rank": 522851
       },
       "hunter": {
         "level": 61,
-        "fine_xp": 3028540
+        "fine_xp": 3028540,
+        "rank": 427857
       },
       "summoning": {
         "level": 78,
-        "fine_xp": 16463897
+        "fine_xp": 16463897,
+        "rank": 317306
       },
       "slayer": {
         "level": 90,
-        "fine_xp": 55182916
+        "fine_xp": 55182916,
+        "rank": 275725
       },
       "fletching": {
         "level": 72,
-        "fine_xp": 9855933
+        "fine_xp": 9855933,
+        "rank": 459023
       },
       "fishing": {
         "level": 57,
-        "fine_xp": 2106148
+        "fine_xp": 2106148,
+        "rank": 665219
       },
       "necromancy": {
         "level": 102,
-        "fine_xp": 186420708
+        "fine_xp": 186420708,
+        "rank": 130022
       },
       "mining": {
         "level": 80,
-        "fine_xp": 20141223
+        "fine_xp": 20141223,
+        "rank": 379157
       },
       "woodcutting": {
         "level": 81,
-        "fine_xp": 22992910
+        "fine_xp": 22992910,
+        "rank": 406494
       },
       "prayer": {
         "level": 88,
-        "fine_xp": 46214470
+        "fine_xp": 46214470,
+        "rank": 328088
       },
       "runecraft": {
         "level": 58,
-        "fine_xp": 2358243
+        "fine_xp": 2358243,
+        "rank": 449594
       },
       "crafting": {
         "level": 81,
-        "fine_xp": 22474062
+        "fine_xp": 22474062,
+        "rank": 353134
       },
       "agility": {
         "level": 90,
-        "fine_xp": 57705884
+        "fine_xp": 57705884,
+        "rank": 244465
       },
       "invention": {
         "level": 63,
-        "fine_xp": 54844714
+        "fine_xp": 54844714,
+        "rank": 250749
       },
       "thieving": {
         "level": 116,
-        "fine_xp": 729555554
+        "fine_xp": 729555554,
+        "rank": 75547
       }
     },
     "quests": {
@@ -3195,6 +3224,207 @@
         "details": "I killed 2 Dagannoth Kings.",
         "text": "I killed 2 Dagannoth Kings.",
         "type": "rs_plog_npc_kill_count"
+      }
+    ]
+  },
+  "hiscores": {
+    "overall": {
+      "rank": 287351,
+      "level": 2319,
+      "xp": 176588806
+    },
+    "activities": [
+      {
+        "id": 0,
+        "name": "Bounty Hunters",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 1,
+        "name": "Bounty Hunter Rogues",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 2,
+        "name": "Dominion Tower",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 3,
+        "name": "The Crucible",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 4,
+        "name": "Castle Wars Games",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 5,
+        "name": "B.A Attackers",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 6,
+        "name": "B.A Defenders",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 7,
+        "name": "B.A Collectors",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 8,
+        "name": "B.A Healers",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 9,
+        "name": "Duel Tournament",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 10,
+        "name": "Mobilising Armies",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 11,
+        "name": "Conquest",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 12,
+        "name": "Fist of Guthix",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 13,
+        "name": "GG: Resource Race",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 14,
+        "name": "GG: Athletics",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 17,
+        "name": "WE2 Armadyl lifetime contribution",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 18,
+        "name": "WE2 Bandos lifetime contribution",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 19,
+        "name": "WE2 Armadyl PvP kills",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 20,
+        "name": "WE2 Bandos PvP kills",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 21,
+        "name": "Heist: Guard Prestige",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 22,
+        "name": "Heist: Robber Prestige",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 23,
+        "name": "CFP: 5 game average",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 24,
+        "name": "Cow tips",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 25,
+        "name": "Rats Slaughtered",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 26,
+        "name": "RuneScore",
+        "rank": 274702,
+        "score": 4075
+      },
+      {
+        "id": 27,
+        "name": "Clue Scrolls (easy)",
+        "rank": 93778,
+        "score": 12
+      },
+      {
+        "id": 28,
+        "name": "Clue Scrolls (medium)",
+        "rank": 73686,
+        "score": 8
+      },
+      {
+        "id": 29,
+        "name": "Clue Scrolls (hard)",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 30,
+        "name": "Clue Scrolls (elite)",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 31,
+        "name": "Clue Scrolls (master)",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 32,
+        "name": "Leagues: CATALYST",
+        "rank": null,
+        "score": 0
+      },
+      {
+        "id": 33,
+        "name": "Leagues II: Equilibrium",
+        "rank": null,
+        "score": 0
       }
     ]
   }
