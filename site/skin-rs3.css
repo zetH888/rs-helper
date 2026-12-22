@@ -263,11 +263,10 @@ input[type=search], input[type=date] {
   box-shadow: inset 0 0 0 1px #000, inset 0 2px 6px rgba(0, 0, 0, .5);
 }
 .lookup .player-search input, .lookup .player-search button { border-radius: 3px; }
-.insight .insight-link, .insight .insight-link:hover:not(:disabled) {
+:is(.insight, .quest-cape, .search-actions) .insight-link, :is(.insight, .quest-cape) .insight-link:hover:not(:disabled), .gain-sort, .gain-sort:hover:not(:disabled) {
   min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; filter: none;
   color: var(--link); font: 400 .88rem var(--body); letter-spacing: 0; text-transform: none; text-shadow: none;
 }
-.easter-egg, .easter-egg:hover:not(:disabled) { background: none; border: 0; box-shadow: none; }
 .demo-link { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; }
 .notice { border: 1px solid var(--frame); background: var(--inset); color: var(--yellow); }
 
@@ -300,7 +299,7 @@ input[type=search], input[type=date] {
 .profile-layout { display: grid; gap: 22px; margin: 24px 0 8px; }
 .profile-main { display: contents; }
 #profile .hero, #profile .panel { margin: 0; }
-.profile-hero { order: 1; } #load-error { order: 2; margin: 0; }
+.profile-hero { order: 1; } #load-error { order: 2; margin: 0; } #guide { order: 2; margin: 0; }
 .profile-side { order: 3; min-width: 0; }
 #insights { order: 4; } #history { order: 5; } #activity { order: 6; } #quests { order: 7; }
 @media (min-width: 1000px) {
@@ -323,9 +322,6 @@ input[type=search], input[type=date] {
 .profile-hero h1 { font-size: clamp(2rem, 5.6vw, 3.1rem); overflow-wrap: anywhere; }
 .profile-hero .stamp { margin-top: 4px; }
 #change-player, #profile-compare { margin: 12px 6px 0 0; }
-.easter-egg { display: inline-grid; place-items: center; width: 44px; min-height: 44px; margin-top: 12px; padding: 0; vertical-align: top; }
-.fortune { display: block; margin-top: 6px; color: var(--orange); }
-.fortune:empty { display: none; }
 .stats { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; border: 0; }
 .stats div, .stats div:first-child { padding: 10px 14px; border-left: 1px solid var(--inset-line); }
 .stats dt { color: var(--muted); font-size: .8rem; }
@@ -338,7 +334,7 @@ input[type=search], input[type=date] {
 .insight h3 { color: var(--title); font-weight: 700; text-shadow: 1px 1px 0 #000; }
 
 /* Zakładka statystyk: gęsta siatka 3 kolumn, kolejność jak w grze. */
-.view-group { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: -4px 0 14px; }
+.view-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: -4px 0 14px; }
 .view-group button, .view-group button:first-child, .view-group button:last-child {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin: 0; border-radius: 3px;
 }
@@ -404,3 +400,16 @@ input[type=search], input[type=date] {
 .verdict-split [data-state=tied] { background: var(--tied); }
 .verdict h3 { color: var(--title); }
 
+
+/* Przewodnik jak okno dialogu z NPC: imię złotem, tekst jasny, przycisk dalej. */
+.guide { background: linear-gradient(var(--win-1), var(--win-2)); }
+.guide-portrait { border: 1px solid var(--frame-hi); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #2c3a52, #0d1118 70%); box-shadow: 0 0 0 1px #000, inset 0 0 12px rgba(0, 0, 0, .8); }
+.guide h2 { color: var(--title); font-family: var(--heading); font-variant: small-caps; letter-spacing: .04em; text-shadow: 1px 1px 0 #000; }
+.guide-greeting { color: var(--chat-welcome); }
+.guide-tips li { padding: 8px 10px; background: var(--inset); border: 1px solid var(--inset-line); box-shadow: inset 0 0 0 1px #000; }
+.lookup-features li, .search-help, .quest-cape { background: var(--inset); border: 1px solid var(--inset-line); border-radius: var(--radius); box-shadow: inset 0 0 0 1px #000; }
+.gain-sort { color: var(--title); font: 600 .74rem var(--heading); letter-spacing: .04em; text-transform: uppercase; padding: 2px 4px; }
+.gain-table th[aria-sort=descending] .gain-sort { color: var(--orange); }
+/* Trzy widoki umiejętności mieszczą się w wąskim panelu bez ucinania napisów. */
+.view-group button, .view-group button:first-child, .view-group button:last-child { gap: 5px; padding-inline: 4px; font-size: .74rem; letter-spacing: .04em; }
+.view-group button svg { display: none; }

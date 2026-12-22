@@ -259,7 +259,10 @@ async function loadSlot(slot, controller) {
     slot.player = preparePlayer(snapshot);
     slot.status.textContent = profileStatus(snapshot);
   } catch (error) {
-    if (!controller.signal.aborted) slot.status.textContent = requestError(error);
+    if (!controller.signal.aborted) {
+      const { message, hint } = requestError(error);
+      slot.status.textContent = hint ? `${message} ${hint}` : message;
+    }
   } finally {
     clearTimeout(slow);
     if (!controller.signal.aborted) {

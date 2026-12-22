@@ -5,6 +5,7 @@ function createQuestView() {
   let currentPage = 0;
   let quests = [];
   let currentPlayer;
+  let unlocks = null;
 
   function readyToStart(quest) {
     return quest.status === 'NOT_STARTED' && quest.eligible === true;
@@ -32,7 +33,7 @@ function createQuestView() {
     const started = quests.filter(quest => quest.status === 'STARTED').length;
     const ready = quests.filter(readyToStart).length;
     get('completed').textContent = number.format(completed);
-    get('quest-count').textContent = `${number.format(quests.length)} pozycji z API`;
+    get('quest-count').textContent = plural(quests.length, ['quest i miniquest', 'questy i miniquesty', 'questów i miniquestów']);
     get('completed-max').textContent = quests.length ? ` / ${number.format(quests.length)}` : '';
     setMeter('completed-meter', completed, quests.length);
     const bar = element('div', undefined, 'quest-progress');
@@ -75,9 +76,12 @@ function createQuestView() {
       .map(details => details.dataset.questId));
     const query = searchKey(get('quest-search').value);
     const filter = filters[choice('quest-status')] ?? filters.TODO;
-    const byReadiness = choice('quest-sort') !== 'name';
+    const sort = choice('quest-sort');
     const matches = quests.filter(quest => searchKey(quest.title).includes(query) && filter(quest));
-    if (byReadiness) matches.sort((a, b) => readiness(a) - readiness(b));
+    const opens = quest => unlocks?.get(quest.id) ?? 0;
+    if (sort === 'readiness') matches.sort((a, b) => readiness(a) - readiness(b));
+    // „Odblokowuje”: najwięcej dalszych questów na górze, a przy remisie gotowe przed zablokowanymi.
+    if (sort === 'unlocks') matches.sort((a, b) => opens(b) - opens(a) || readiness(a) - readiness(b));
     const lastPage = Math.max(0, Math.ceil(matches.length / pageSize) - 1);
     currentPage = Math.min(currentPage, lastPage);
     const start = pageSize * currentPage;
@@ -118,9 +122,22 @@ function createQuestView() {
       for (const [label, value] of fields) facts.append(element('dt', label), element('dd', value));
       details.append(facts);
       // Na wąskim ekranie kolumny wymagań i QP są ukryte, więc ich stan trafia pod nazwę.
+      // Trudność i „odblokowuje N” są widoczne zawsze, wymagania i QP tylko na wąskim ekranie.
       const meta = element('div', undefined, 'quest-meta');
-      if (quest.status !== 'COMPLETED') meta.append(questRequirementBadge(quest.eligible));
-      if (finite(quest.qp)) meta.append(element('span', `${number.format(quest.qp)} QP`, 'quest-qp'));
+      const inlineStatus = element('span', labels[quest.status] ?? 'Brak danych', 'status');
+      inlineStatus.dataset.status = quest.status;
+      meta.append(inlineStatus);
+      const difficulty = difficultyBadge(quest.difficulty);
+      if (difficulty) meta.append(difficulty);
+      if (quest.status !== 'COMPLETED') {
+        const opened = unlockBadge(unlocks?.get(quest.id));
+        if (opened) meta.append(opened);
+        meta.append(questRequirementBadge(quest.eligible));
+      }
+      // Pozycja bez QP to miniquest albo podquest; nie powtarzamy tego, gdy tytuł już to mówi.
+      if (finite(quest.qp) && (quest.qp || !/miniquest|podquest|subquest/i.test(quest.title))) {
+        meta.append(element('span', quest.qp ? `${number.format(quest.qp)} QP` : 'bez QP', 'quest-qp'));
+      }
       nameCell.append(meta, details);
       const requirementCell = element('td');
       requirementCell.append(questRequirementBadge(quest.eligible));
@@ -168,7 +185,12 @@ function createQuestView() {
       if (!finite(player.current.completed)) get('completed').textContent = 'Brak danych';
       renderQuestList();
     },
+    setUnlocks(map) {
+      unlocks = map;
+      renderQuestList();
+    },
     reset() {
+      unlocks = null;
       get('quest-list').replaceChildren();
       currentPage = 0;
       get('quest-filters').reset();

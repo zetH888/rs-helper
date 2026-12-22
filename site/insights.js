@@ -24,17 +24,30 @@ function insightList(rows) {
 const insightValue = (text, className = 'insight-value') => element('span', text, className);
 const insightNote = text => element('p', text, 'insight-note');
 
+// Kolejność wybrana przez Vicky: skille z co najmniej 75% drogi do następnego poziomu,
+// od najwyższego poziomu (przy remisie wyższy procent); resztę miejsc dopełnia najwyższy procent.
+// Skille na maksie (99, Invention 120) nie mają już prawdziwych awansów, więc ich tu nie ma.
+const nearLevelShare = .75;
+
+function nearestLevels(skills, count = 3) {
+  const open = skills.filter(skill => !isMaxed(skill) && finite(skill.xp))
+    .map(skill => ({ skill, progress: levelProgress(skill.name, skill.xp) }))
+    .filter(({ progress }) => progress?.next);
+  const close = open.filter(({ progress }) => progress.fraction >= nearLevelShare)
+    .sort((a, b) => b.progress.level - a.progress.level || b.progress.fraction - a.progress.fraction);
+  const rest = open.filter(({ progress }) => progress.fraction < nearLevelShare)
+    .sort((a, b) => b.progress.fraction - a.progress.fraction || b.progress.level - a.progress.level);
+  return [...close, ...rest].slice(0, count);
+}
+
 function nextLevelsInsight(skills) {
-  const near = skills.map(skill => ({ skill, progress: levelProgress(skill.name, skill.xp) }))
-    .filter(({ progress }) => progress?.next)
-    .sort((a, b) => a.progress.remaining - b.progress.remaining)
-    .slice(0, 3);
-  if (!near.length) return insightCard('target', 'Najbliższe awanse', insightNote('Brak danych o XP umiejętności.'));
-  return insightCard('target', 'Najbliższe awanse', insightList(near.map(({ skill, progress }) => [
-    skillLabel(skill.name),
-    insightValue(`→ ${progress.next}`, 'insight-target'),
-    insightValue(`${formatXP(progress.remaining)} XP`),
-  ])), insightNote('Najmniej brakującego XP do kolejnego poziomu.'));
+  const near = nearestLevels(skills);
+  if (!near.length) return insightCard('target', 'Najbliższe awanse', insightNote('Brak umiejętności z kolejnym poziomem do zdobycia.'));
+  return insightCard('target', 'Najbliższe awanse', insightList(near.map(({ skill, progress }) => {
+    const share = insightValue(`${Math.floor(progress.fraction * 100)}%`, 'insight-target');
+    share.title = `${formatXP(progress.remaining)} XP do poziomu ${progress.next}`;
+    return [skillLabel(skill.name), insightValue(`${progress.level} → ${progress.next}`, 'insight-target'), share, insightValue(`${formatXP(progress.remaining)} XP`)];
+  })), insightNote('Najpierw skille z co najmniej 75% drogi do następnego poziomu, od najwyższego poziomu.'));
 }
 
 function weekInsight(player, skills) {
@@ -77,33 +90,4 @@ function maxInsight(skills) {
     insightNote(missing.length
       ? `Maks to 99, a w Invention 120. Do maksa we wszystkich umiejętnościach brakuje ${formatXP(total)} XP.`
       : 'Wszystkie umiejętności są na maksie: 99, a Invention 120.'));
-}
-
-function questInsight(player) {
-  const quests = [...player.quests.values()];
-  const ready = quests.filter(quest => quest.status === 'NOT_STARTED' && quest.eligible)
-    .sort((a, b) => (b.qp ?? 0) - (a.qp ?? 0) || (a.difficulty ?? 9) - (b.difficulty ?? 9) || alphabet.compare(a.title, b.title));
-  const started = quests.filter(quest => quest.status === 'STARTED').length;
-  const readyQP = ready.reduce((sum, quest) => sum + (finite(quest.qp) ? quest.qp : 0), 0);
-  const open = title => () => {
-    get('quest-search').value = title;
-    get('quest-search').dispatchEvent(new Event('input'));
-    get('quests').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-  const rows = ready.slice(0, 3).map(quest => {
-    const button = element('button', quest.title, 'insight-link');
-    button.type = 'button';
-    button.addEventListener('click', open(quest.title));
-    return [button, insightValue(`+${number.format(quest.qp ?? 0)} QP`)];
-  });
-  return insightCard('scroll', 'Questy do zrobienia',
-    insightValue(`${number.format(ready.length)} gotowych`, 'insight-headline'),
-    ...(rows.length ? [insightList(rows)] : []),
-    insightNote(`Gotowe dają razem ${number.format(readyQP)} QP · ${number.format(started)} rozpoczętych czeka na dokończenie.`));
-}
-
-function renderInsights(player, skills) {
-  get('insights').hidden = !skills.length;
-  get('insight-grid').replaceChildren(
-    nextLevelsInsight(skills), weekInsight(player, skills), maxInsight(skills), questInsight(player));
 }

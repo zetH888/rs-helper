@@ -1,6 +1,9 @@
 /* ==========================================================================
    13. Responsywność (od najszerszych ekranów do najwęższych)
    ========================================================================== */
+/* Linki-przyciski w kartach mają co najmniej 24 px wysokości (WCAG 2.2), w obu stylach. */
+:is(.insight, .quest-cape) .insight-link, :is(.insight, .quest-cape) .insight-link:hover:not(:disabled) { min-height: 24px; padding-block: 4px; }
+.gain-sort { min-height: 28px; }
 @media (min-width: 900px) {
   .top-inner { flex-wrap: nowrap; }
   #profile-nav { flex: 0 1 auto; order: 1; margin-left: 12px; }
@@ -11,6 +14,7 @@
 @media (min-width: 701px) {
   /* Wymagania, QP i dostęp są w osobnych kolumnach tabeli. */
   .quest-details > dl > :not(:nth-child(-n+2)) { display: none; }
+  .quest-meta :is(.quest-requirement, .quest-qp) { display: none; }
 }
 
 @media (max-width: 899px) {
@@ -24,6 +28,10 @@
   #profile-nav { gap: 4px; margin-bottom: -8px; }
   #profile-nav a { flex: none; min-height: 38px; padding: 0 10px; font-size: .86rem; }
   #profile-nav a:last-child { margin-right: 24px; }
+  /* Pasek z logo i przełącznikami odjeżdża przy przewijaniu, a rząd sekcji zostaje przyklejony u góry.
+     --nav-offset liczy app.js z prawdziwej wysokości pierwszego rzędu. */
+  body:has(#profile-nav:not([hidden])) .top { position: sticky; top: calc(var(--nav-offset, 0px) * -1); z-index: 20; }
+  #profile :is(section, .hero) { scroll-margin-top: 60px; }
 }
 
 @media (max-width: 760px) {
@@ -41,8 +49,13 @@
   .compare-table .skill-label img { align-self: start; }
   #compare .section-head { flex-wrap: wrap; align-items: start; }
   .quest-panel table { min-width: 0; }
-  .quest-panel th:nth-child(n+3), .quest-panel td:nth-child(n+3) { display: none; }
-  .quest-meta { display: flex; }
+  .quest-panel th:nth-child(n+2), .quest-panel td:nth-child(n+2) { display: none; }
+  /* Status widać po kolorze nazwy jak w dzienniku w grze i w małej etykiecie pod nią, więc nazwa ma całą szerokość. */
+  .quest-meta .status { display: inline-flex; font-size: .86em; }
+  /* Odznaki pod nazwą questa są mniejsze, żeby mieściły się w jednym, najwyżej dwóch rzędach. */
+  .quest-meta { gap: 4px 6px; }
+  .quest-meta .quest-requirement { padding: 1px 5px; }
+  .quest-difficulty, .quest-unlocks { padding: 0 5px; }
 }
 
 @media (max-width: 600px) {
@@ -70,6 +83,14 @@
   .chat-box { padding: 8px 10px; }
   .chat-filters button { font-size: .8rem; padding-inline: 2px; }
   .levelup { padding: 10px 12px; gap: 10px; }
+  /* Przewodnik: portret obok imienia, rady na całą szerokość. */
+  .guide { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+  .guide-body { display: contents; }
+  .guide-portrait { grid-row: span 2; width: 52px; height: 52px; }
+  .guide-greeting { margin: 0; }
+  .guide-tips { grid-column: 1 / -1; margin-top: 10px; }
+  .guide-portrait svg, .guide-portrait canvas { width: 40px; height: 40px; }
+  .guide-action { width: 100%; }
 }
 
 @media (max-width: 460px) {
@@ -101,4 +122,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
+}
+
+@media (max-width: 600px) {
+  .lookup-lead { font-size: .95rem; }
+  .lookup-features { gap: 6px; margin-top: 18px; }
+  .lookup-features li { padding: 8px 10px; font-size: .84rem; }
+  .demo-link { margin-top: 16px; }
 }

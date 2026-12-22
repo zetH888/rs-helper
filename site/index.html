@@ -8,20 +8,21 @@
   <meta name="theme-color" content="#14120f">
   <title>RS Helper | Tracker RuneScape 3</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2319251d'/%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='5' fill='none' stroke='%23f0ca78' stroke-width='1.5'/%3E%3Ctext x='16' y='21.5' font-family='Georgia,serif' font-size='14' font-weight='700' text-anchor='middle' fill='%23f0ca78'%3ERS%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=styles">
-  <link rel="stylesheet" href="./skin-rs3.css?v=styles" id="skin-rs3">
-  <link rel="stylesheet" href="./skin-classic.css?v=styles" id="skin-classic" media="not all">
-  <link rel="stylesheet" href="./responsive.css?v=styles">
+  <link rel="stylesheet" href="./style.css?v=etap2">
+  <link rel="stylesheet" href="./skin-rs3.css?v=etap2" id="skin-rs3">
+  <link rel="stylesheet" href="./skin-classic.css?v=etap2" id="skin-classic" media="not all">
+  <link rel="stylesheet" href="./responsive.css?v=etap2">
   <!-- Styl i motyw z poprzedniej wizyty ustawiamy przed pierwszym malowaniem, żeby nic nie mignęło. -->
   <script>try{var r=document.documentElement,s=localStorage.getItem('rs-helper:style'),t=localStorage.getItem('rs-helper:theme');if(t==='astral')r.dataset.theme='astral';if(s==='classic'){r.dataset.style='classic';document.getElementById('skin-rs3').media='not all';document.getElementById('skin-classic').media='all'}}catch(e){}</script>
-  <script src="./icons.js?v=styles" defer></script>
-  <script src="./data.js?v=styles" defer></script>
-  <script src="./history.js?v=styles" defer></script>
-  <script src="./quest-requirements.js?v=styles" defer></script>
-  <script src="./quests.js?v=styles" defer></script>
-  <script src="./insights.js?v=styles" defer></script>
-  <script src="./app.js?v=styles" defer></script>
-  <script src="./compare.js?v=styles" defer></script>
+  <script src="./icons.js?v=etap2" defer></script>
+  <script src="./data.js?v=etap2" defer></script>
+  <script src="./history.js?v=etap2" defer></script>
+  <script src="./quest-requirements.js?v=etap2" defer></script>
+  <script src="./quests.js?v=etap2" defer></script>
+  <script src="./insights.js?v=etap2" defer></script>
+  <script src="./planner.js?v=etap2" defer></script>
+  <script src="./app.js?v=etap2" defer></script>
+  <script src="./compare.js?v=etap2" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Przejdź do treści</a>
@@ -48,6 +49,7 @@
     <section id="lookup" class="hero lookup" aria-labelledby="lookup-title">
       <p class="eyebrow">RuneScape 3 · Wyszukiwarka</p>
       <h1 id="lookup-title">Znajdź gracza</h1>
+      <p class="lookup-lead">Wpisz nick swojej postaci z RuneScape 3. Zobaczysz poziomy, historię XP i dziennik przygód, a Przewodnik podpowie, co robić dalej.</p>
       <form class="player-search" id="player-search" role="search">
         <label for="player-name">Nick postaci</label>
         <div>
@@ -56,7 +58,13 @@
         </div>
         <p id="lookup-source">Wynik otworzy się w oficjalnym rankingu RuneScape.</p>
         <p id="search-status" role="status"></p>
+        <div id="search-help" class="search-help" hidden></div>
       </form>
+      <ul class="lookup-features">
+        <li><span data-icon="hat" data-icon-size="28"></span><span><b>Przewodnik</b> rady wyliczone z Twoich statystyk i questów</span></li>
+        <li><span data-icon="scroll" data-icon-size="28"></span><span><b>Szlak do Quest Cape</b> od którego questa zacząć, żeby otworzyć najwięcej kolejnych</span></li>
+        <li><span data-icon="target" data-icon-size="28"></span><span><b>Cel z datą</b> kiedy przy obecnym tempie wbijesz następne 99</span></li>
+      </ul>
       <a class="demo-link" href="?demo=1#profile" data-icon="scroll">Zobacz przykładowy profil Vicky_y</a>
     </section>
     <div id="lookup-loading" class="skeleton" aria-hidden="true" hidden></div>
@@ -110,8 +118,6 @@
         <p class="stamp" id="snapshot">Wczytywanie danych z Jagex…</p>
         <button id="change-player" type="button">Zmień gracza</button>
         <button id="profile-compare" type="button">Porównaj z…</button>
-        <button class="easter-egg" type="button" id="fortune" aria-label="Porozmawiaj z Wise Old Manem" title="Porozmawiaj z Wise Old Manem" data-icon="hat" data-icon-size="22"></button>
-        <span class="fortune" id="fortune-text" role="status"></span>
       </div>
       <dl class="stats" aria-label="Statystyki postaci">
         <div><dt>Poziom całkowity</dt><dd id="total-level">—</dd></div>
@@ -121,6 +127,14 @@
       </dl>
     </section>
     <p id="load-error" class="notice" role="status" hidden></p>
+    <section class="panel guide" id="guide" aria-labelledby="guide-title" hidden>
+      <div class="guide-portrait" data-icon="hat" data-icon-size="56" aria-hidden="true"></div>
+      <div class="guide-body">
+        <h2 id="guide-title">Przewodnik</h2>
+        <p class="guide-greeting" id="guide-greeting"></p>
+        <ol class="guide-tips" id="guide-tips"></ol>
+      </div>
+    </section>
     <section class="panel insights" id="insights" aria-labelledby="insights-title">
       <div class="section-head"><h2 id="insights-title" data-icon="target" data-icon-size="24">Najważniejsze</h2></div>
       <div class="insight-grid" id="insight-grid"></div>
@@ -188,11 +202,12 @@
         <h2 id="quest-title" data-icon="scroll" data-icon-size="24">Lista questów</h2>
         <span class="aside" id="quest-count"></span>
       </div>
+      <p class="quest-cape" id="quest-cape" hidden></p>
       <div class="quest-strip" id="quest-strip"></div>
       <form id="quest-filters" class="filters" role="search" aria-label="Filtry questów">
         <label class="query">Nazwa questa <input type="search" id="quest-search" placeholder="np. Plague’s End" autocomplete="off"></label>
         <fieldset class="choices" id="quest-status"><legend>Pokaż</legend><div class="choice-items"><label><input type="radio" name="quest-status" value="TODO" checked><span>Do zrobienia</span></label><label><input type="radio" name="quest-status" value="READY"><span>Gotowe do startu</span></label><label><input type="radio" name="quest-status" value="STARTED"><span>W toku</span></label><label><input type="radio" name="quest-status" value="COMPLETED"><span>Ukończone</span></label><label><input type="radio" name="quest-status" value="all"><span>Wszystkie</span></label></div></fieldset>
-        <fieldset class="choices" id="quest-sort"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="quest-sort" value="readiness" checked><span>Gotowość</span></label><label><input type="radio" name="quest-sort" value="name"><span>A–Z</span></label></div></fieldset>
+        <fieldset class="choices" id="quest-sort"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="quest-sort" value="readiness" checked><span>Gotowość</span></label><label><input type="radio" name="quest-sort" value="unlocks"><span>Odblokowuje</span></label><label><input type="radio" name="quest-sort" value="name"><span>A–Z</span></label></div></fieldset>
       </form>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Wyniki filtrowania questów">
         <table><thead><tr><th scope="col">Nazwa</th><th scope="col">Status</th>
@@ -217,6 +232,7 @@
         <div class="view-group" role="group" aria-label="Widok umiejętności">
           <button type="button" data-skill-view="classic" aria-pressed="true" title="Zakładka statystyk" data-icon="stats" data-icon-size="22"><span>Statystyki</span></button>
           <button type="button" data-skill-view="cards" aria-pressed="false" title="Karty z paskami postępu" data-icon="cards" data-icon-size="22"><span>Karty</span></button>
+          <button type="button" data-skill-view="gains" aria-pressed="false" title="Zdobyte XP: dziś, 7 i 30 dni" data-icon="chart" data-icon-size="22"><span>Przyrosty</span></button>
         </div>
         <div class="skill-tools">
         <div class="sort-group" role="group" aria-label="Sortuj umiejętności">
@@ -228,6 +244,7 @@
         </div>
         </div>
         <ul id="skill-list" class="skill-grid"></ul>
+        <div id="skill-gains" class="skill-gains" hidden></div>
         <div class="skill-total"><span>Poziom całkowity</span><b id="skill-total">—</b></div>
         <p class="skill-hint"><span class="hint-hover">Najedź na umiejętność, żeby zobaczyć XP.</span><span class="hint-touch">Dotknij umiejętności, żeby zobaczyć XP.</span></p>
       </section>

@@ -289,7 +289,7 @@ input[type=search], input[type=date] {
 .lookup .player-search input { border-radius: 0; }
 .lookup .player-search button, .compare-fields button { border-radius: 0; color: var(--yellow); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-hi) var(--on-lo) var(--on-lo) var(--on-hi); }
 body { min-height: 100vh; }
-.insight .insight-link, .insight .insight-link:hover:not(:disabled) {
+:is(.insight, .quest-cape) .insight-link, :is(.insight, .quest-cape) .insight-link:hover:not(:disabled), .gain-sort, .gain-sort:hover:not(:disabled) {
   min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; filter: none;
   color: var(--accent); font-weight: 400; text-shadow: none;
 }
@@ -321,7 +321,7 @@ body { min-height: 100vh; }
 .profile-layout { display: grid; gap: 24px; margin: 26px 0 8px; }
 .profile-main { display: contents; }
 #profile .hero, #profile .panel { margin: 0; }
-.profile-hero { order: 1; } #load-error { order: 2; margin: 0; }
+.profile-hero { order: 1; } #load-error { order: 2; margin: 0; } #guide { order: 2; margin: 0; }
 .profile-side { order: 3; min-width: 0; }
 #insights { order: 4; } #history { order: 5; } #activity { order: 6; } #quests { order: 7; }
 @media (min-width: 1000px) {
@@ -340,9 +340,6 @@ body { min-height: 100vh; }
 .profile-hero h1 { font-size: clamp(2.1rem, 6vw, 3.3rem); overflow-wrap: anywhere; }
 .profile-hero .stamp { margin-top: 4px; }
 #change-player, #profile-compare { margin: 12px 6px 0 0; color: var(--yellow); }
-.easter-egg { display: inline-grid; place-items: center; width: 42px; min-height: 42px; margin-top: 12px; padding: 0; vertical-align: top; }
-.fortune { display: block; margin-top: 6px; color: var(--orange); }
-.fortune:empty { display: none; }
 .stats { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; border: 0; }
 .stats div, .stats div:first-child { padding: 9px 12px; border-left: 2px solid var(--well-lo); }
 .stats dt { font-size: .8rem; letter-spacing: .03em; }
@@ -355,7 +352,7 @@ body { min-height: 100vh; }
 .insight h3 { color: var(--gold); text-shadow: 1px 1px 0 #000; }
 
 /* Zakładka statystyk: gęsta siatka 3 kolumn, kolejność jak w grze. */
-.view-group { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-bottom: 14px; }
+.view-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 14px; }
 .view-group button, .view-group button:first-child, .view-group button:last-child {
   display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin: 0;
   border-radius: 5px 5px 0 0; color: var(--ink); background: linear-gradient(var(--tab-1), var(--tab-2));
@@ -428,3 +425,20 @@ body { min-height: 100vh; }
 .verdict-split [data-state=tied] { background: var(--tied); }
 .verdict h3 { color: var(--gold); }
 
+
+/* Przewodnik jak dialog w starym czacie: pergamin, imię NPC na granatowo, tekst ciemny. */
+.guide-body { padding: 10px 14px; background: linear-gradient(var(--parch-1), var(--parch-2)); border: 2px solid #000; color: var(--parch-ink); box-shadow: inset 0 0 18px var(--parch-shade); }
+.guide h2 { color: var(--parch-red); text-shadow: none; }
+.guide-greeting { color: var(--parch-blue); }
+.guide-tips li + li { border-top: 1px solid var(--parch-shade); padding-top: 8px; }
+.guide-portrait { background: var(--well); border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); }
+.lookup-features li, .search-help, .quest-cape { background: var(--well); border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); }
+.quest-difficulty, .quest-unlocks { border-radius: 0; }
+.goal-fields select, .goal-fields input { border-radius: 0; }
+.gain-sort { color: var(--yellow); font-weight: 700; padding: 2px 4px; }
+.gain-table th[aria-sort=descending] .gain-sort { color: var(--orange); }
+@media (max-width: 600px) {
+  .guide-tips { padding: 10px 12px; background: linear-gradient(var(--parch-1), var(--parch-2)); border: 2px solid #000; color: var(--parch-ink); box-shadow: inset 0 0 18px var(--parch-shade); }
+  .guide h2 { color: var(--gold); text-shadow: 1px 1px 0 #000; text-align: left; }
+  .guide-greeting { color: var(--yellow); text-shadow: 1px 1px 0 #000; text-align: left; }
+}
