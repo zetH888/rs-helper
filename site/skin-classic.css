@@ -352,7 +352,7 @@ body { min-height: 100vh; }
 .insight h3 { color: var(--gold); text-shadow: 1px 1px 0 #000; }
 
 /* Zakładka statystyk: gęsta siatka 3 kolumn, kolejność jak w grze. */
-.view-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 14px; }
+.view-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-bottom: 14px; }
 .view-group button, .view-group button:first-child, .view-group button:last-child {
   display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin: 0;
   border-radius: 5px 5px 0 0; color: var(--ink); background: linear-gradient(var(--tab-1), var(--tab-2));

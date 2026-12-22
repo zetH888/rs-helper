@@ -21,6 +21,8 @@ NAMES = ["North Knight", "Second Miner", "Third Knight"]
 
 def fixture(index):
     snap = copy.deepcopy(SAMPLE)
+    # Archiwum zapisuje też rangi i minigry, ale testy same decydują, kiedy je dodać (with_hiscores).
+    snap.pop("hiscores", None)
     data = snap["playerData"]
     data["name"] = NAMES[index]
     for key, level, xp in [

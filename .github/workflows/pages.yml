@@ -72,9 +72,14 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp site/index.html site/*.css site/*.js site/skill-icons.png dist/
+          cp site/index.html site/*.css site/*.js site/*.png site/*.jpg site/manifest.webmanifest dist/
           cp vicky_y.json dist/
           cp -R site/fonts data dist/
+          # Każda publikacja dostaje własny numer wersji plików, żeby przeglądarki nie trzymały starego CSS i JS.
+          version="$(git rev-parse --short=8 HEAD)"
+          sed -i -E "s/\?v=[A-Za-z0-9_-]+\"/?v=${version}\"/g" dist/index.html
+          if grep -q '?v=etap' dist/index.html; then echo "::error::Nie podmieniono wersji plików"; exit 1; fi
+          grep -c "?v=${version}\"" dist/index.html
       - name: Zapisz pliki dla Pages
         uses: actions/upload-pages-artifact@v3
         with:

@@ -1,0 +1,16 @@
+{
+  "name": "RS Helper · Tracker RuneScape 3",
+  "short_name": "RS Helper",
+  "description": "Statystyki, historia XP, questy i pojedynki graczy RuneScape 3.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0a09",
+  "theme_color": "#14120f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

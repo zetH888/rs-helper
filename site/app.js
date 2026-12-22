@@ -676,8 +676,16 @@ if (initialName && !demo) {
 if (demo) {
   get('lookup').hidden = location.hash !== '#lookup';
   showProfile();
+  // Dane przykładowego profilu zmieniają się co 4 godziny, więc otwarta karta sprawdza je co 10 minut,
+  // a karta w tle wcale. Po powrocie do karty sprawdzamy od razu, jeśli minęło 10 minut.
+  const demoRefreshMs = 600_000;
+  let lastDemoRefresh = Date.now();
+  const demoTick = () => { lastDemoRefresh = Date.now(); refresh(); };
   refresh();
-  window.setInterval(() => { if (!document.hidden) refresh(); }, 60_000);
+  window.setInterval(() => { if (!document.hidden) demoTick(); }, demoRefreshMs);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - lastDemoRefresh >= demoRefreshMs) demoTick();
+  });
 }
 window.setInterval(() => {
   if (activeName && !pendingSearch && !document.hidden) searchPlayer(activeName, true);
