@@ -1,6 +1,6 @@
 # Worker RS Helper
 
-Worker obsługuje `GET /api/player?nick=Vicky_y`. Zwraca `playerData`, `playerEvents` i datę `updatedAtUtc` w ISO 8601. Statystyki pochodzą z Jagex Hiscores, a questy i zdarzenia z Adventurer’s Log. Trwałe archiwum XP publikuje GitHub Pages w `data/history/`.
+Worker obsługuje `GET /api/player?nick=Vicky_y`. Zwraca `playerData`, `playerEvents`, `hiscores` i datę `updatedAtUtc` w ISO 8601. Umiejętności w `playerData.skills` mają `level`, `fine_xp` i, gdy Jagex ją podaje, `rank`. Obiekt `hiscores` zawiera `overall` (`rank`, `level`, `xp`) i listę `activities` (`id`, `name`, `rank`, `score`); brak rangi to `null`. Klucz cache to `player-v2`, więc po wdrożeniu nie wracają odpowiedzi bez tych pól. Statystyki pochodzą z Jagex Hiscores, a questy i zdarzenia z Adventurer’s Log. Trwałe archiwum XP publikuje GitHub Pages w `data/history/`.
 
 ## Uruchomienie lokalne
 

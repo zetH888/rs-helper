@@ -86,7 +86,7 @@ function renderMinigames(current) {
       const cell = element('li');
       cell.dataset.tier = item.id;
       cell.title = `${activityName(item)} · ${rankText(item.rank)}`;
-      cell.append(element('b', number.format(item.score)), element('small', activityLabel(item).detail));
+      cell.append(element('b', number.format(item.score)), element('small', item.id === 31 ? 'mistrz.' : activityLabel(item).detail));
       row.append(cell);
     }
     box.append(row);

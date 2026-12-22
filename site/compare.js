@@ -128,7 +128,7 @@ function measurement(slot, metric, name, view) {
 }
 
 // lower: mniejsza liczba wygrywa (ranga), więc pasek i znak różnicy odwracamy.
-function metricCells(metric, name, unit, view, { bars = false, lower = false, prefix = '' } = {}) {
+function metricCells(metric, name, unit, view, { bars = false, lower = false, prefix = '', compact = false } = {}) {
   const values = slots.map(slot => measurement(slot, metric, name, view));
   const baseline = values[view.reference].value;
   const numbers = values.map(({ value }) => value).filter(Number.isFinite);
@@ -143,12 +143,15 @@ function metricCells(metric, name, unit, view, { bars = false, lower = false, pr
       line.append(placeholder, element('span', unit ? `${unit} · ${message}` : message, 'visually-hidden'));
       return line;
     }
-    const amount = prefix + (view.days ? signed(value) : precise.format(value));
+    // Łączne XP idzie w miliardy, więc na wąskim ekranie pokazujemy skrót (5,7b), a pełną liczbę w dymku.
+    const short = compact ? (value < 0 ? '−' : view.days && value > 0 ? '+' : '') + formatXP(Math.abs(value)) : null;
+    const amount = prefix + (short ?? (view.days ? signed(value) : precise.format(value)));
+    if (short) line.title = precise.format(value);
     line.append(document.createTextNode(unit ? `${amount} ${unit}` : amount));
     const delta = Math.round((value - baseline) * 10) / 10 * (lower ? -1 : 1);
     if (i !== view.reference && Number.isFinite(delta)) {
       const detail = delta === 0 ? '0 · remis' : signed(delta);
-      const difference = element('small', detail, 'delta');
+      const difference = element('small', compact && delta ? (delta > 0 ? '+' : '−') + formatXP(Math.abs(delta)) : detail, 'delta');
       difference.classList.add(delta > 0 ? 'positive' : delta < 0 ? 'negative' : 'tie');
       line.append(difference);
     }
@@ -197,7 +200,7 @@ function renderMetrics() {
   const summary = [];
   if (!view.days) summary.push(['Poziom bojowy', metricCells('combat', null, '', view, { bars: true })]);
   summary.push(['Poziom całkowity', metricCells('level', null, '', view, { bars: true })],
-    ['Łączne XP', metricCells('xp', null, '', view, { bars: true })],
+    ['Łączne XP', metricCells('xp', null, '', view, { bars: true, compact: true })],
     ['Ukończone questy', metricCells('quest', null, '', view, { bars: true })]);
   if (!view.days && slots.some(slot => slot.player?.current.hiscores?.overall)) {
     summary.push(['Ranga ogólna', metricCells('rank', null, '', view, { lower: true, prefix: '#' })]);

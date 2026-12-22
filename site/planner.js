@@ -497,7 +497,7 @@ function renderPlanner() {
   renderGuide(context);
   get('insights').hidden = !skills.length;
   get('insight-grid').replaceChildren(
-    goalCard(context, renderPlanner), nextLevelsInsight(skills, player), weekInsight(player, skills), questCapeCard(context), tier === 'fresh' ? firstMilestonesCard(skills) : maxInsight(skills));
+    goalCard(context, renderPlanner), nextLevelsInsight(skills, player), weekInsight(player, skills), questCapeCard(context), tier === 'fresh' ? firstMilestonesCard(skills) : maxInsight(skills, player));
   renderGainTable(player, skills);
   renderQuestCapeStrip(context);
 }

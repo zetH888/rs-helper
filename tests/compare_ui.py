@@ -547,7 +547,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         grid = p.locator("#insight-grid")
         await expect(grid).to_contain_text("Komplet 200m XP")
         await expect(grid).to_contain_text("Minigry")
-        await expect(grid).to_contain_text("Droga do 200m")
+        await expect(grid).to_contain_text("Najlepsze minigry")
         await expect(grid).not_to_contain_text("Brak danych")
         await expect(grid).not_to_contain_text("Brak umiejętności")
 

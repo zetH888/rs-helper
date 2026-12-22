@@ -75,9 +75,9 @@ function weekInsight(player, skills) {
     insightNote(`XP zdobywane w ${days.size} z 7 dni · ${gains.length} umiejętności z przyrostem.`));
 }
 
-function maxInsight(skills) {
+function maxInsight(skills, player) {
   const maxed = skills.filter(isMaxed).length;
-  if (skills.length && maxed === skills.length) return capeOf200mInsight(skills);
+  if (skills.length && maxed === skills.length) return capeOf200mInsight(skills, player);
   const missing = skills.filter(skill => !isMaxed(skill) && finite(skill.xp))
     .map(skill => ({ name: skill.name, remaining: Math.max(0, maxTarget(skill.name) - skill.xp) }))
     .sort((a, b) => a.remaining - b.remaining);
@@ -108,9 +108,18 @@ function nearest200mInsight(skills, player) {
   })), insightNote('Wszystkie poziomy są na maksie, więc liczymy drogę do limitu 200m XP.'));
 }
 
-function capeOf200mInsight(skills) {
+function capeOf200mInsight(skills, player) {
   const done = skills.filter(skill => finite(skill.xp) && skill.xp >= fullXP).length;
   const left = skills.reduce((sum, skill) => sum + (finite(skill.xp) ? Math.max(0, fullXP - skill.xp) : 0), 0);
+  if (!left) {
+    // Komplet 200m pokazuje już karta celu, więc tu lepiej pochwalić się miejscami w minigrach.
+    const best = playedActivities(player?.current.hiscores).filter(item => item.rank).sort((a, b) => a.rank - b.rank).slice(0, 3);
+    if (best.length) {
+      return insightCard('trophy', 'Najlepsze minigry', insightList(best.map(item =>
+        [element('span', activityName(item)), insightValue(`#${number.format(item.rank)}`)])),
+      insightNote('Najwyższe miejsca w rankingach minigier i aktywności.'));
+    }
+  }
   return insightCard('trophy', 'Droga do 200m', insightValue(`${done} / ${skills.length}`, 'insight-headline'),
     meter(skills.length ? done / skills.length : 0, 'meter insight-meter'),
     insightNote(left ? `Maks zdobyty we wszystkim. Do 200m XP w każdej umiejętności brakuje ${formatXP(left)} XP.`
