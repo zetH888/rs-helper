@@ -397,7 +397,7 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 #compare-status:empty { margin: 0; }
 #compare-results > .panel { margin-bottom: 16px; }
 #rival-control { display: none; }
-#player-states { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 12px; margin: 20px 0 24px; }
+#player-states { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,140px),1fr)); gap: 12px; margin: 20px 0 24px; }
 .player-state { padding: 12px; border-left: 2px solid var(--accent); background: var(--surface); overflow-wrap: anywhere; }
 .player-state p { margin: 4px 0; font-size: .83rem; color: var(--muted); }
 .verdict-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 24px; }
@@ -511,3 +511,106 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 /* Cel to główna karta: cały rząd nad pozostałymi czterema. */
 #goal-card { grid-column: 1 / -1; }
 #goal-card .insight-meter { max-width: 520px; }
+
+/* ==========================================================================
+   Etap 3: poziom bojowy, rangi, minigry i udostępnianie
+   ========================================================================== */
+.hero-badges { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 0; padding: 0; list-style: none; }
+.hero-badges[hidden], .hero-badges:empty { display: none; }
+.hero-badge { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .9rem; }
+.hero-badge b { color: var(--ink); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.share-button { display: inline-flex; align-items: center; gap: 6px; margin: 12px 6px 0 0; }
+.skill-rank { color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.skill-grid[data-view=classic] .skill-rank { display: none; }
+
+.minigames { margin-bottom: 20px; }
+.minigame-highlights { display: grid; grid-template-columns: minmax(150px, .6fr) minmax(0, 2fr); gap: 12px; margin-bottom: 14px; }
+.minigame-highlights > :only-child { grid-column: 1 / -1; }
+.minigame-score, .minigame-clues { display: grid; align-content: start; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); background: var(--surface); }
+.minigame-label { color: var(--muted); font-size: .8rem; }
+.minigame-score b { font: 700 1.7rem var(--heading); color: var(--ink); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.minigame-score small, .minigame-rank { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.clue-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+.clue-row li { display: grid; justify-items: center; padding: 6px 2px; border: 1px solid var(--line); background: var(--control); text-align: center; }
+.clue-row b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.clue-row small { color: var(--muted); font-size: .72rem; }
+.clue-row [data-tier="27"] b { color: #9be07a; }
+.clue-row [data-tier="28"] b { color: #7fc8ff; }
+.clue-row [data-tier="29"] b { color: #d59cff; }
+.clue-row [data-tier="30"] b { color: #ffd75e; }
+.clue-row [data-tier="31"] b { color: #ff9a6a; }
+.minigame-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0 24px; margin: 0; padding: 0; list-style: none; }
+.minigame-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.minigame-list li > b { font-variant-numeric: tabular-nums; }
+.minigame-name { display: grid; min-width: 0; grid-row: span 2; }
+.minigame-name small { color: var(--muted); font-size: .76rem; }
+.minigame-list .minigame-rank { grid-column: 2; text-align: right; }
+
+.share-dialog {
+  width: min(760px, calc(100% - 24px)); max-height: 92dvh; padding: 18px;
+  border: 1px solid var(--control-line); border-radius: var(--radius);
+  background: var(--panel); color: var(--ink);
+}
+.share-dialog::backdrop { background: #080910cc; }
+.share-dialog h2 { margin: 0; }
+.share-preview { margin: 12px 0; aspect-ratio: 1200 / 630; border: 1px solid var(--line); background: var(--control); }
+.share-preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.share-preview img:not([src]) { visibility: hidden; }
+.share-link { display: grid; gap: 4px; color: var(--muted); font-size: .85rem; }
+.share-link input { width: 100%; min-height: 42px; padding: 6px 10px; border: 1px solid var(--control-line); color: var(--ink); background: var(--control); font: inherit; }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.share-dialog .section-head button { min-width: 44px; min-height: 44px; font-size: 1.4rem; line-height: 1; }
+.share-status { min-height: 1.4em; margin: 10px 0 0; color: var(--muted); font-size: .86rem; }
+@media (max-width: 560px) {
+  .minigame-highlights { grid-template-columns: 1fr; }
+  .share-actions > * { flex: 1 1 calc(50% - 8px); justify-content: center; }
+}
+
+/* Pojedynek: tablica wyniku jak po walce w Duel Arenie. */
+.duel { display: grid; gap: 10px; padding: 16px 18px; }
+.duel-board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.duel-side { display: grid; gap: 2px; min-width: 0; }
+.duel-side[data-side=left] { text-align: left; }
+.duel-side[data-side=right] { text-align: right; }
+.duel-name { font: 700 clamp(1.15rem, 2.4vw, 1.6rem) var(--heading); color: var(--title, var(--gold)); overflow-wrap: anywhere; line-height: 1.15; }
+.duel-side[data-winner] .duel-name { color: var(--gold); }
+.duel-crown { color: var(--positive); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.duel-facts { color: var(--muted); font-size: .8rem; }
+.duel-score { display: flex; align-items: baseline; gap: 6px; font: 800 clamp(2.4rem, 6vw, 3.6rem) var(--heading); line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
+.duel-score span { color: var(--muted); font-size: .7em; }
+.duel-caption { margin: 0; color: var(--muted); font-size: .84rem; text-align: center; }
+.duel .verdict-split { margin: 0; }
+.duel .verdict-split [data-state=left] { background: var(--positive); }
+.duel .verdict-split [data-state=right] { background: var(--negative); }
+.duel .verdict-split [data-state=tied] { background: var(--tied, #8a7d66); }
+.duel .verdict-facts dd { overflow-wrap: anywhere; }
+.duel-share { justify-self: start; margin: 4px 0 0; }
+.compare-rank { display: block; color: var(--muted); font-size: .74rem; font-variant-numeric: tabular-nums; }
+.minigame-leader { color: var(--gold); font-weight: 700; }
+.compare-ties { margin-top: 12px; }
+.compare-ties summary { cursor: pointer; padding: 10px 0; color: var(--muted); font-size: .9rem; }
+#compare .section-head #skill-order legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 560px) {
+  .duel-board { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
+  .duel-facts { font-size: .72rem; }
+}
+.compare-picked { display: none; }
+#compare[data-compact] .compare-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 0; }
+#compare[data-compact] #compare-form { display: none; }
+#compare[data-compact] .hero h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); }
+#compare-picked-names { font-weight: 700; overflow-wrap: anywhere; }
+#player-states { margin: 12px 0 20px; }
+.player-state { padding: 8px 12px; font-size: .82rem; }
+.player-state p { margin: 2px 0 0; }
+.compare-options + #period-note, .compare-options { margin-bottom: 14px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 2; margin-top: -8px; }
+.hero-actions button, .hero-actions .share-button { margin: 0 !important; }
+@media (max-width: 600px) {
+  .hero-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+  .hero-actions button { padding-inline: 4px; font-size: .74rem; letter-spacing: .01em; justify-content: center; }
+  .hero-actions .share-button svg { display: none; }
+  .hero-badges { gap: 2px 12px; }
+  .hero-badge { font-size: .82rem; }
+}
+/* Różnica w tej samej linii co wartość: wiersz umiejętności ma trzy linijki zamiast pięciu. */
+.compare-table .delta { display: inline-block; margin-left: .5em; }

@@ -153,6 +153,7 @@ function skillCard(skill) {
       ? `Następny poziom (${progress.next}): ${number.format(Math.ceil(skill.xp + progress.remaining))}`
       : progress ? 'Maks. poziom wirtualny' : '',
     progress?.next ? `Brakuje: ${number.format(Math.ceil(progress.remaining))}` : '',
+    skill.rank ? `Ranga: #${number.format(skill.rank)}` : '',
   ].filter(Boolean).join('\n');
   card.tabIndex = 0;
   if (progress) {
@@ -162,6 +163,10 @@ function skillCard(skill) {
       ? `${formatXP(progress.remaining)} do ${progress.next} · ${Math.floor(progress.fraction * 100)}%`
       : 'Maks. poziom wirtualny';
     card.append(bar, element('div', text, 'progress-text'));
+  }
+  if (skill.rank) {
+    const rank = element('div', `Ranga #${number.format(skill.rank)}`, 'skill-rank');
+    card.append(rank);
   }
   return card;
 }
@@ -307,7 +312,7 @@ function display(snapshot) {
   const player = preparePlayer(snapshot);
   const { current } = player;
   const skills = skillNames.filter(name => finite(current.skills[name]) || finite(current.levels[name]))
-    .map(name => ({ name, xp: current.skills[name], level: current.levels[name] }))
+    .map(name => ({ name, xp: current.skills[name], level: current.levels[name], rank: current.ranks[name] }))
     .sort((a, b) => (b.xp ?? -1) - (a.xp ?? -1) || alphabet.compare(a.name, b.name));
   const events = (Array.isArray(playerEvents?.events) ? playerEvents.events : []).filter(e => Number.isFinite(Date.parse(e?.date)))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
@@ -322,6 +327,7 @@ function display(snapshot) {
     document.createTextNode(' (czas polski)'));
   const level = completeTotal(current.levels);
   get('total-level').textContent = finite(level) ? number.format(level) : 'Brak danych';
+  renderHeroBadges(current);
   get('skill-total').textContent = finite(level) ? number.format(level) : '—';
   get('total-xp').textContent = finite(current.total) ? formatXP(current.total) : 'Brak danych';
   get('total-xp').title = finite(current.total) ? number.format(current.total) : '';
@@ -335,6 +341,23 @@ function display(snapshot) {
   historyView.update(player, skills);
   renderEvents(events);
   questView.update(player);
+  renderMinigames(current);
+}
+
+// Poziom bojowy (liczony z poziomów) i ranga ogólna (gdy Worker ją podał) obok nicku, jak nad głową w grze.
+function renderHeroBadges(current) {
+  const badges = [];
+  const badge = (icon, label, value, tip) => {
+    const item = element('li', undefined, 'hero-badge');
+    item.append(gameIcon(icon, 18), element('span', label), element('b', value));
+    if (tip) item.title = tip;
+    badges.push(item);
+  };
+  if (finite(current.combat)) badge('swords', 'Poziom bojowy', number.format(current.combat), 'Wzór z RS3: najwyższy styl walki, obrona, zdrowie, połowa modlitwy i przywołania. Maksimum to 152.');
+  const rank = current.hiscores?.overall?.rank;
+  if (rank) badge('trophy', 'Ranga', '#' + number.format(rank), 'Miejsce w ogólnym rankingu HiScores (poziom całkowity, potem XP).');
+  get('hero-badges').replaceChildren(...badges);
+  get('hero-badges').hidden = !badges.length;
 }
 
 async function refresh() {
@@ -481,6 +504,9 @@ function openPlayerLookup() {
   get('player-name').focus();
 }
 get('change-player').addEventListener('click', openPlayerLookup);
+get('profile-share').addEventListener('click', () => {
+  if (profilePlayer) openShare(profileShare(profilePlayer, profileSkills));
+});
 const sortButtons = document.querySelectorAll('[data-sort-skill]');
 for (const button of sortButtons) {
   button.addEventListener('click', () => {

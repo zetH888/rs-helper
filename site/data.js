@@ -59,6 +59,29 @@ function levelProgress(name, xp) {
   return { level, next: level + 1, fraction: (xp - low) / (high - low), remaining: high - xp };
 }
 
+// RS3 Wiki, Module:Combat level: najwyższy z ataków ×1,3 plus obrona, zdrowie i połowy modlitwy i przywołania.
+// Poziomy powyżej 99 też się liczą (maks. 152), więc bierzemy je tak, jak podaje HiScores.
+function combatLevel(levels) {
+  const level = name => levels?.[name];
+  const needed = ['Attack', 'Strength', 'Defence', 'Constitution', 'Ranged', 'Magic', 'Prayer', 'Summoning'];
+  if (!needed.every(name => Number.isFinite(level(name)))) return null;
+  const offence = Math.max(level('Attack') + level('Strength'), 2 * level('Magic'), 2 * level('Ranged'),
+    2 * (level('Necromancy') ?? 1));
+  return Math.floor((offence * 1.3 + level('Defence') + level('Constitution') +
+    Math.floor(level('Prayer') / 2) + Math.floor(level('Summoning') / 2)) / 4);
+}
+
+// Ranga ogólna i minigry dochodzą z nowszym Workerem; starsza odpowiedź ich nie ma i wtedy zwracamy null.
+function hiscoreData(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const rank = value => Number.isInteger(value) && value > 0 ? value : null;
+  const overall = raw.overall && Number.isFinite(raw.overall.xp) ? { ...raw.overall, rank: rank(raw.overall.rank) } : null;
+  const activities = (Array.isArray(raw.activities) ? raw.activities : [])
+    .filter(item => Number.isInteger(item?.id) && typeof item.name === 'string' && Number.isFinite(item.score))
+    .map(item => ({ id: item.id, name: item.name, rank: rank(item.rank), score: item.score }));
+  return { overall, activities };
+}
+
 const dayMs = 86_400_000;
 const finite = value => Number.isFinite(value) && value >= 0;
 const nickKey = name => name.trim().replace(/[_ ]+/g, ' ').toLowerCase();
@@ -105,10 +128,14 @@ function currentReading(snapshot) {
   const player = snapshot.playerData;
   const skills = normalizeSkills(player.skills, 'fine_xp');
   const levels = normalizeSkills(player.skills, 'level');
+  const ranks = normalizeSkills(player.skills, 'rank');
   const quests = [...questRecords(player.quests).values()];
   const completed = quests.length && quests.every(q => knownStatus(q.status))
     ? quests.filter(q => q.status === 'COMPLETED').length : null;
-  return { at: snapshot.updatedAtUtc, total: completeTotal(skills), skills, levels, completed };
+  return {
+    at: snapshot.updatedAtUtc, total: completeTotal(skills), skills, levels, completed, ranks,
+    combat: combatLevel(levels), hiscores: hiscoreData(snapshot.hiscores),
+  };
 }
 
 // Keep one observed snapshot per UTC day and player, for measures absent from API history.
@@ -126,7 +153,9 @@ function observedReadings(name, current) {
   // A background response or an older demo must not displace a newer observation.
   if (!sameDay || Date.parse(sameDay.at) < time) {
     rows = rows.filter(row => row !== sameDay);
-    rows.push(current);
+    // Zapisujemy tylko to, co da się porównać w czasie; rangi i minigry są ważne jedynie teraz.
+    const { at, total, skills, levels, completed } = current;
+    rows.push({ at, total, skills, levels, completed });
     rows.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
     rows = rows.slice(-45);
     try { localStorage.setItem(key, JSON.stringify(rows)); } catch { /* Keep this visit usable. */ }

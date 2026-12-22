@@ -8,21 +8,23 @@
   <meta name="theme-color" content="#14120f">
   <title>RS Helper | Tracker RuneScape 3</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2319251d'/%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='5' fill='none' stroke='%23f0ca78' stroke-width='1.5'/%3E%3Ctext x='16' y='21.5' font-family='Georgia,serif' font-size='14' font-weight='700' text-anchor='middle' fill='%23f0ca78'%3ERS%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=etap2">
-  <link rel="stylesheet" href="./skin-rs3.css?v=etap2" id="skin-rs3">
-  <link rel="stylesheet" href="./skin-classic.css?v=etap2" id="skin-classic" media="not all">
-  <link rel="stylesheet" href="./responsive.css?v=etap2">
+  <link rel="stylesheet" href="./style.css?v=etap3">
+  <link rel="stylesheet" href="./skin-rs3.css?v=etap3" id="skin-rs3">
+  <link rel="stylesheet" href="./skin-classic.css?v=etap3" id="skin-classic" media="not all">
+  <link rel="stylesheet" href="./responsive.css?v=etap3">
   <!-- Styl i motyw z poprzedniej wizyty ustawiamy przed pierwszym malowaniem, żeby nic nie mignęło. -->
   <script>try{var r=document.documentElement,s=localStorage.getItem('rs-helper:style'),t=localStorage.getItem('rs-helper:theme');if(t==='astral')r.dataset.theme='astral';if(s==='classic'){r.dataset.style='classic';document.getElementById('skin-rs3').media='not all';document.getElementById('skin-classic').media='all'}}catch(e){}</script>
-  <script src="./icons.js?v=etap2" defer></script>
-  <script src="./data.js?v=etap2" defer></script>
-  <script src="./history.js?v=etap2" defer></script>
-  <script src="./quest-requirements.js?v=etap2" defer></script>
-  <script src="./quests.js?v=etap2" defer></script>
-  <script src="./insights.js?v=etap2" defer></script>
-  <script src="./planner.js?v=etap2" defer></script>
-  <script src="./app.js?v=etap2" defer></script>
-  <script src="./compare.js?v=etap2" defer></script>
+  <script src="./icons.js?v=etap3" defer></script>
+  <script src="./data.js?v=etap3" defer></script>
+  <script src="./history.js?v=etap3" defer></script>
+  <script src="./quest-requirements.js?v=etap3" defer></script>
+  <script src="./quests.js?v=etap3" defer></script>
+  <script src="./hiscores.js?v=etap3" defer></script>
+  <script src="./insights.js?v=etap3" defer></script>
+  <script src="./planner.js?v=etap3" defer></script>
+  <script src="./app.js?v=etap3" defer></script>
+  <script src="./share.js?v=etap3" defer></script>
+  <script src="./compare.js?v=etap3" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Przejdź do treści</a>
@@ -42,6 +44,7 @@
       <a class="tab" href="#skills" data-icon="stats">Statystyki</a>
       <a class="tab" href="#history" data-icon="chart">Historia XP</a>
       <a class="tab" href="#activity" data-icon="book">Dziennik</a>
+      <a class="tab" href="#minigames" data-icon="trophy" hidden>Minigry</a>
       <a class="tab" href="#quests" data-icon="scroll">Questy</a>
     </nav>
   </div></header>
@@ -81,9 +84,12 @@
           </div>
           <p id="compare-status" role="status"></p>
         </form>
+        <p class="compare-picked" id="compare-picked"><span id="compare-picked-names"></span> <button type="button" id="compare-edit">Zmień graczy</button></p>
       </header>
       <div id="compare-results" hidden>
         <div class="panel">
+          <div id="compare-verdict" class="verdict-grid" aria-live="polite"></div>
+          <div id="player-states"></div>
           <div class="compare-options">
             <fieldset class="choices" id="period"><legend>Okres</legend><div class="choice-items"><label><input type="radio" name="period" value="0" checked><span>Teraz</span></label><label><input type="radio" name="period" value="7"><span>7 dni</span></label><label><input type="radio" name="period" value="30"><span>30 dni</span></label></div></fieldset>
             <fieldset class="choices" id="level-mode"><legend>Poziomy</legend><div class="choice-items"><label><input type="radio" name="level-mode" value="actual" checked><span>Rzeczywiste</span></label><label><input type="radio" name="level-mode" value="virtual"><span>Wirtualne</span></label></div></fieldset>
@@ -91,12 +97,19 @@
             <fieldset class="choices" id="rival-control" hidden><legend>Drugi widoczny gracz</legend><div class="choice-items" id="rival"></div></fieldset>
           </div>
           <p id="period-note" class="footnote" hidden>Odczyt bazowy pochodzi z dnia UTC sprzed 7 lub 30 dni. Daty poniżej są podane w czasie polskim. API zapisuje XP. Poziomy rzeczywiste i liczbę ukończeń przeglądarka zapamiętuje podczas wizyt.</p>
-          <div id="player-states"></div>
-          <div id="compare-verdict" class="verdict-grid" aria-live="polite"></div>
           <h2>Podsumowanie</h2>
           <div id="compare-summary"></div>
         </div>
-        <section class="panel"><h2>Umiejętności</h2><div id="compare-skills"></div></section>
+        <section class="panel">
+          <div class="section-head"><h2>Umiejętności</h2><fieldset class="choices" id="skill-order"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="skill-order" value="gap" checked><span>Największa różnica</span></label><label><input type="radio" name="skill-order" value="game"><span>Jak w grze</span></label></div></fieldset></div>
+          <div id="compare-skills"></div>
+          <details id="compare-ties" class="compare-ties" hidden><summary></summary><div id="compare-tie-table"></div></details>
+        </section>
+        <section class="panel" id="compare-minigames-panel" hidden>
+          <div class="section-head"><h2>Minigry i osiągnięcia</h2></div>
+          <p class="footnote">Wyniki i rangi z HiScores. Pokazujemy pozycje, w których ktoś z Was ma wynik.</p>
+          <div id="compare-minigames"></div>
+        </section>
         <section class="panel">
           <div class="section-head"><h2>Questy</h2><fieldset class="choices" id="quest-view"><legend>Widok</legend><div class="choice-items"><label><input type="radio" name="quest-view" value="diff" checked><span>Różnice</span></label><label><input type="radio" name="quest-view" value="todo"><span>Wspólne do zrobienia</span></label><label><input type="radio" name="quest-view" value="all"><span>Pełna lista</span></label></div></fieldset></div>
           <p class="footnote">Aktualne statusy z Jagex. Licznik obejmuje ukończone pozycje z tej listy, w tym miniquesty i podquesty.</p>
@@ -115,9 +128,13 @@
       <div class="hero-text">
         <p class="eyebrow">RuneScape 3 · Karta postaci</p>
         <h1 id="player" tabindex="-1">Vicky_y</h1>
+        <ul class="hero-badges" id="hero-badges" aria-label="Poziom bojowy i ranga"></ul>
         <p class="stamp" id="snapshot">Wczytywanie danych z Jagex…</p>
+      </div>
+      <div class="hero-actions">
         <button id="change-player" type="button">Zmień gracza</button>
         <button id="profile-compare" type="button">Porównaj z…</button>
+        <button id="profile-share" type="button" class="share-button" data-icon="share" data-icon-size="18"><span>Udostępnij</span></button>
       </div>
       <dl class="stats" aria-label="Statystyki postaci">
         <div><dt>Poziom całkowity</dt><dd id="total-level">—</dd></div>
@@ -196,6 +213,10 @@
         <span class="level-firework" data-icon="firework" data-icon-size="44"></span>
         <div><strong>Nowy poziom!</strong><p id="level-banner-text"></p></div>
       </div>
+    </section>
+    <section class="panel minigames" id="minigames" aria-labelledby="minigames-title" hidden>
+      <div class="section-head"><h2 id="minigames-title" data-icon="trophy" data-icon-size="24">Minigry i osiągnięcia</h2></div>
+      <div id="minigame-body"></div>
     </section>
     <section class="panel quest-panel" id="quests" aria-labelledby="quest-title">
       <div class="section-head">

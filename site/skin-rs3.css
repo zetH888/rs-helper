@@ -301,7 +301,7 @@ input[type=search], input[type=date] {
 #profile .hero, #profile .panel { margin: 0; }
 .profile-hero { order: 1; } #load-error { order: 2; margin: 0; } #guide { order: 2; margin: 0; }
 .profile-side { order: 3; min-width: 0; }
-#insights { order: 4; } #history { order: 5; } #activity { order: 6; } #quests { order: 7; }
+#insights { order: 4; } #history { order: 5; } #activity { order: 6; } #minigames { order: 7; margin: 0; } #quests { order: 8; }
 @media (min-width: 1000px) {
   .profile-layout:not(:has(#skill-list[data-view=cards])) { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
   .profile-layout:not(:has(#skill-list[data-view=cards])) .profile-main { display: grid; gap: 22px; min-width: 0; }

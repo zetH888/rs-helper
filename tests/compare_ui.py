@@ -3,6 +3,7 @@ import asyncio
 import copy
 import json
 import os
+import re
 import shutil
 import sys
 import unittest
@@ -88,13 +89,18 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             await route.fulfill(json=self.snapshots[name])
 
     async def compare(self, names):
+        # Po wyniku formularz jest zwinięty do jednej linijki z przyciskiem „Zmień graczy”.
+        if await self.page.locator("#compare-edit").is_visible():
+            await self.page.locator("#compare-edit").click()
         for i in range(3):
             await self.page.locator(f"#nick-{i+1}").fill(names[i] if i < len(names) else "")
         await self.page.locator("#compare-form button").click()
 
     def row(self, table, title):
-        return self.page.locator(f"#compare-{table} tbody tr").filter(
-            has=self.page.get_by_role("rowheader", name=title, exact=True))
+        # Remisy w umiejętnościach siedzą w zwiniętej tabeli pod główną.
+        rows = "#compare-skills tbody tr, #compare-tie-table tbody tr" if table == "skills" else f"#compare-{table} tbody tr"
+        return self.page.locator(rows).filter(
+            has=self.page.locator("th[scope=row]").get_by_text(title, exact=True))
 
     async def test_comparison(self):
         p = self.page
@@ -481,6 +487,108 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             await p.locator(f'#period label:has(input[value="{str(days)}"])').click()
             await expect(self.row("skills", "Mining").locator("td").first).to_contain_text("+1 poz.")
             await expect(self.row("summary", "Ukończone questy").locator("td").first).to_contain_text("+1")
+
+    def with_hiscores(self, snap):
+        """Odpowiedź nowego Workera: rangi przy skillach, ranga ogólna i minigry."""
+        snap["playerData"]["skills"]["mining"]["rank"] = 367
+        snap["hiscores"] = {"overall": {"rank": 12345, "level": 2000, "xp": 1},
+                            "activities": [{"id": 4, "name": "Castle Wars Games", "rank": None, "score": 277},
+                                           {"id": 27, "name": "Clue Scrolls (easy)", "rank": 3271, "score": 12},
+                                           {"id": 9, "name": "Duel Tournament", "rank": None, "score": 0}]}
+        return snap
+
+    @staticmethod
+    def combat(snap):
+        lv = {k: v["level"] for k, v in snap["playerData"]["skills"].items()}
+        offence = max(lv["attack"] + lv["strength"], 2 * lv["magic"], 2 * lv["ranged"], 2 * lv.get("necromancy", 1))
+        return int((offence * 1.3 + lv["defence"] + lv.get("constitution", lv.get("hitpoints")) + lv["prayer"] // 2 + lv["summoning"] // 2) // 4)
+
+    async def test_profile_combat_ranks_minigames_and_share(self):
+        p = self.page
+        self.with_hiscores(self.snapshots[NAMES[0]])
+        await p.goto(self.url + "?nick=North Knight")
+        await expect(p.locator("#player")).to_have_text("North Knight")
+        badges = p.locator("#hero-badges")
+        await expect(badges).to_contain_text(f"Poziom bojowy{self.combat(self.snapshots[NAMES[0]])}")
+        await expect(badges).to_contain_text("Ranga#12\u00a0345")
+        await expect(p.locator("#minigames")).to_be_visible()
+        await expect(p.locator('#profile-nav a[href="#minigames"]')).to_be_visible()
+        await expect(p.locator("#minigames .minigame-list")).to_contain_text("Castle Wars")
+        await expect(p.locator("#minigames .minigame-list")).not_to_contain_text("Duel Tournament")
+        await expect(p.locator("#minigames .clue-row")).to_contain_text("12")
+        mining = p.locator("#skill-list .skill-card").filter(has=p.get_by_text("Mining", exact=True))
+        self.assertIn("Ranga: #367", await mining.get_attribute("data-tip"))
+        await p.locator("#profile-share").click()
+        dialog = p.locator("#share-dialog")
+        await expect(dialog).to_be_visible()
+        await expect(dialog.locator("img")).to_have_attribute("src", re.compile("^blob:"))
+        await expect(dialog.locator("input")).to_have_value(re.compile(r"\?nick=North%20Knight$"))
+        await dialog.get_by_role("button", name="Zamknij udostępnianie").click()
+        # Stara odpowiedź Workera: bez rang i minigier, poziom bojowy liczy się z poziomów.
+        await p.goto(self.url + "?nick=Second Miner")
+        await expect(p.locator("#player")).to_have_text("Second Miner")
+        await expect(badges).to_contain_text(f"Poziom bojowy{self.combat(self.snapshots[NAMES[1]])}")
+        await expect(badges).not_to_contain_text("Ranga")
+        await expect(p.locator("#minigames")).to_be_hidden()
+        await expect(p.locator('#profile-nav a[href="#minigames"]')).to_be_hidden()
+        for width in [390, 320]:
+            await p.set_viewport_size({"width": width, "height": 844})
+            self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
+    async def test_maxed_player_cards(self):
+        p = self.page
+        snap = self.with_hiscores(fixture(0))
+        for key, skill in snap["playerData"]["skills"].items():
+            skill.update(level=120 if key == "invention" else 99, fine_xp=2_000_000_000)
+        snap["playerData"]["name"] = "Max Player"
+        self.snapshots["Max Player"] = snap
+        await p.goto(self.url + "?nick=Max Player")
+        await expect(p.locator("#player")).to_have_text("Max Player")
+        grid = p.locator("#insight-grid")
+        await expect(grid).to_contain_text("Komplet 200m XP")
+        await expect(grid).to_contain_text("Minigry")
+        await expect(grid).to_contain_text("Najlepsze minigry")
+        await expect(grid).not_to_contain_text("Brak danych")
+        await expect(grid).not_to_contain_text("Brak umiejętności")
+
+    async def test_duel_link_scoreboard_and_share(self):
+        p = self.page
+        self.with_hiscores(self.snapshots[NAMES[0]])
+        await p.goto(self.url + "?vs=North%20Knight,Second%20Miner#compare")
+        duel = p.locator(".duel")
+        await expect(duel).to_have_count(1)
+        xp = [{k: v["fine_xp"] for k, v in self.snapshots[n]["playerData"]["skills"].items()} for n in NAMES[:2]]
+        a, b = xp
+        wins = [sum(a[k] > b[k] for k in a), sum(b[k] > a[k] for k in a)]
+        ties = sum(a[k] == b[k] for k in a)
+        await expect(duel).to_have_attribute("aria-label", f"North Knight {wins[0]} : {wins[1]} Second Miner")
+        await expect(duel.locator(".duel-side[data-winner]")).to_contain_text("Second Miner")
+        self.assertIn("vs=North%20Knight,Second%20Miner", p.url)
+        # Najpierw największa różnica XP, remisy zwinięte pod tabelą.
+        gaps = sorted(((abs(xp[0][k] - xp[1][k]), k) for k in xp[0] if xp[0][k] != xp[1][k]), reverse=True)
+        first = p.locator("#compare-skills tbody tr").first.locator("th")
+        await expect(first).to_contain_text(gaps[0][1].title())
+        await expect(p.locator("#compare-skills tbody tr")).to_have_count(len(gaps))
+        await expect(p.locator("#compare-ties summary")).to_contain_text(f"Remisy: {ties}")
+        await expect(p.locator("#compare-ties")).not_to_have_attribute("open", "")
+        await expect(self.row("summary", "Ranga ogólna").locator("td").first).to_contain_text("#12")
+        await expect(self.row("minigames", "Castle Wars: rozegrane gry").locator("td").nth(1)).to_have_text("—")
+        await p.locator('#skill-order label:has(input[value="game"])').click()
+        await expect(p.locator("#compare-skills tbody tr").first.locator("th")).to_contain_text("Attack")
+        # Na telefonie wynik jest nad ustawieniami, a formularz jest zwinięty.
+        await p.set_viewport_size({"width": 390, "height": 844})
+        self.assertLess(await duel.evaluate("e => e.getBoundingClientRect().top"),
+                        await p.locator(".compare-options").evaluate("e => e.getBoundingClientRect().top"))
+        await expect(p.locator("#compare-form")).to_be_hidden()
+        self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        await duel.locator(".duel-share").click()
+        dialog = p.locator("#share-dialog")
+        await expect(dialog.locator("img")).to_have_attribute("src", re.compile("^blob:"))
+        await expect(dialog.locator("input")).to_have_value(re.compile(r"\?vs=North%20Knight,Second%20Miner#compare$"))
+        await dialog.get_by_role("button", name="Zamknij udostępnianie").click()
+        # Powrót do wyszukiwarki zdejmuje pojedynek z adresu.
+        await p.locator(".back-link").click()
+        await expect(p).not_to_have_url(re.compile("vs="))
 
 
 if __name__ == "__main__":

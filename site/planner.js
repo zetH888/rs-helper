@@ -279,7 +279,13 @@ function goalCard(context, onChange) {
   const card = insightCard('target', 'Cel');
   card.id = 'goal-card';
   if (!goal) {
-    card.append(insightNote('Brak danych XP, z których dałoby się wybrać cel.'));
+    const complete = skills.length && skills.every(skill => finite(skill.xp) && skill.xp >= maxXP);
+    if (complete) {
+      card.append(insightValue('Komplet 200m XP', 'insight-headline positive'),
+        insightNote('Każda umiejętność ma 200m XP, więcej się nie da. Zostają rangi, minigry i questy.'));
+    } else {
+      card.append(insightNote('Brak danych XP, z których dałoby się wybrać cel.'));
+    }
     return card;
   }
   const { remaining, pace, eta } = forecast;
@@ -491,7 +497,7 @@ function renderPlanner() {
   renderGuide(context);
   get('insights').hidden = !skills.length;
   get('insight-grid').replaceChildren(
-    goalCard(context, renderPlanner), nextLevelsInsight(skills), weekInsight(player, skills), questCapeCard(context), tier === 'fresh' ? firstMilestonesCard(skills) : maxInsight(skills));
+    goalCard(context, renderPlanner), nextLevelsInsight(skills, player), weekInsight(player, skills), questCapeCard(context), tier === 'fresh' ? firstMilestonesCard(skills) : maxInsight(skills, player));
   renderGainTable(player, skills);
   renderQuestCapeStrip(context);
 }
