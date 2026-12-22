@@ -67,7 +67,8 @@ test('zwraca dane VPS i zachowuje jednostki XP dla dwóch postaci', async () => 
     const response = await createWorker(upstream).fetch(request(nick));
     assert.equal(response.status, fixture.status);
     const body = await response.json();
-    assert.deepEqual(Object.keys(body), ['playerData', 'playerEvents', 'updatedAtUtc']);
+    assert.deepEqual(Object.keys(body), ['playerData', 'playerEvents', 'hiscores', 'updatedAtUtc']);
+    assert.deepEqual(body.hiscores, { overall: { rank: null, level: 2, xp: 3 }, activities: [] });
     assert.deepEqual(body.playerData, fixture.payload.playerData);
     assert.deepEqual(body.playerEvents, fixture.payload.playerEvents);
     assert.ok(Number.isFinite(Date.parse(body.updatedAtUtc)));
@@ -175,4 +176,31 @@ test('ogranicza ruch według IP bez wykonywania odczytu upstreamu', async () => 
   assert.equal(response.headers.get('Retry-After'), '60');
   assert.equal(response.headers.get('X-Cache'), 'BYPASS');
   assert.equal(upstream.calls.length, 0);
+});
+
+test('dodaje rangi umiejętności, rangę ogólną i minigry z HiScores', async () => {
+  const upstream = mockUpstream(fixtures.demo.payload, {
+    hiscores: () => Response.json({
+      skills: [
+        { id: 0, name: 'Overall', rank: 6861, level: 3232, xp: 5709998811 },
+        { id: 1, name: 'Attack', rank: 367, level: 120, xp: 200000000 },
+        { id: 2, name: 'Defence', rank: -1, level: 1, xp: 0 },
+      ],
+      activities: [
+        { id: 2, name: 'Dominion Tower', rank: 155, score: 26445855 },
+        { id: 4, name: 'Castle Wars Games', rank: -1, score: 277 },
+        { id: 9, name: 'Broken', rank: 1 },
+      ],
+    }),
+  });
+  const body = await (await createWorker(upstream).fetch(request())).json();
+  assert.deepEqual(body.playerData.skills.Attack, { level: 120, fine_xp: 2_000_000_000, rank: 367 });
+  assert.deepEqual(body.playerData.skills.Defence, { level: 1, fine_xp: 0 });
+  assert.deepEqual(body.hiscores, {
+    overall: { rank: 6861, level: 3232, xp: 5709998811 },
+    activities: [
+      { id: 2, name: 'Dominion Tower', rank: 155, score: 26445855 },
+      { id: 4, name: 'Castle Wars Games', rank: null, score: 277 },
+    ],
+  });
 });

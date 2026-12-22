@@ -11,12 +11,20 @@ function navigate() {
   document.body.classList.toggle('comparing', comparing);
   get('compare').hidden = !comparing;
   if (comparing) {
+    if (prefillFocus) delete get('compare').dataset.compact;
     (prefillFocus ? compareInputs[1] : get('compare-title')).focus();
     prefillFocus = false;
-  } else if (location.hash === '#lookup') {
-    openPlayerLookup();
-  } else if (!get('profile').hidden) {
-    historyView.render();
+  } else {
+    // Poza porównaniem adres znów wskazuje profil, a nie pojedynek.
+    const page = new URL(location.href);
+    if (page.searchParams.has('vs')) {
+      page.searchParams.delete('vs');
+      if (activeName) page.searchParams.set('nick', activeName);
+      window.history.replaceState(null, '', page);
+    }
+    document.title = get('profile').hidden ? 'RS Helper | Tracker RuneScape 3' : `${get('player').textContent} · RS Helper`;
+    if (location.hash === '#lookup') openPlayerLookup();
+    else if (!get('profile').hidden) historyView.render();
   }
 }
 window.addEventListener('hashchange', navigate);
@@ -25,6 +33,18 @@ get('profile-compare').addEventListener('click', () => {
   prefillFocus = true;
   location.hash = 'compare';
 });
+
+// Link do pojedynku: ?vs=Nick1,Nick2[,Nick3]#compare otwiera od razu gotowe porównanie.
+const duelLink = names => shareUrl({ vs: names.join(',') }, 'compare');
+function linkedDuel() {
+  const names = (params.get('vs') ?? '').split(',').map(name => name.trim()).filter(Boolean).slice(0, 3);
+  return names.length >= 2 && names.every(validNick) ? names : null;
+}
+const openingDuel = linkedDuel();
+if (openingDuel) {
+  compareInputs.forEach((input, i) => { input.value = openingDuel[i] ?? ''; });
+  if (location.hash !== '#compare') window.history.replaceState(null, '', '#compare');
+}
 navigate();
 
 function playerChoices(id, values, selected) {
@@ -89,6 +109,10 @@ function signed(value) {
 function measurement(slot, metric, name, view) {
   if (slot.loading) return { message: 'Pobieranie…' };
   if (!slot.player) return { message: view.days ? 'Brak danych historycznych' : 'Brak danych' };
+  if (metric === 'combat' || metric === 'rank') {
+    const value = metric === 'combat' ? slot.player.current.combat : slot.player.current.hiscores?.overall?.rank;
+    return finite(value) && value > 0 ? { value } : { message: metric === 'rank' ? 'Bez rangi' : 'Brak danych' };
+  }
   const end = measure(slot.player.current, metric, name, view.virtual);
   if (!view.days) return finite(end) ? { value: end } : { message: 'Brak danych' };
   if (finite(end)) {
@@ -103,11 +127,13 @@ function measurement(slot, metric, name, view) {
   return { message: 'Brak danych historycznych' };
 }
 
-function metricCells(metric, name, unit, view, bars = false) {
+// lower: mniejsza liczba wygrywa (ranga), więc pasek i znak różnicy odwracamy.
+function metricCells(metric, name, unit, view, { bars = false, lower = false, prefix = '' } = {}) {
   const values = slots.map(slot => measurement(slot, metric, name, view));
   const baseline = values[view.reference].value;
+  const numbers = values.map(({ value }) => value).filter(Number.isFinite);
   // Bars compare players within one row: the leader fills the bar, the rest scale to it.
-  const best = Math.max(0, ...values.map(({ value }) => Number.isFinite(value) ? value : 0));
+  const best = lower ? Math.min(...numbers) : Math.max(0, ...numbers);
   return values.map(({ value, at, message }, i) => {
     const line = element('span', undefined, 'metric');
     if (message) {
@@ -117,9 +143,9 @@ function metricCells(metric, name, unit, view, bars = false) {
       line.append(placeholder, element('span', unit ? `${unit} · ${message}` : message, 'visually-hidden'));
       return line;
     }
-    const amount = view.days ? signed(value) : precise.format(value);
+    const amount = prefix + (view.days ? signed(value) : precise.format(value));
     line.append(document.createTextNode(unit ? `${amount} ${unit}` : amount));
-    const delta = Math.round((value - baseline) * 10) / 10;
+    const delta = Math.round((value - baseline) * 10) / 10 * (lower ? -1 : 1);
     if (i !== view.reference && Number.isFinite(delta)) {
       const detail = delta === 0 ? '0 · remis' : signed(delta);
       const difference = element('small', detail, 'delta');
@@ -127,8 +153,9 @@ function metricCells(metric, name, unit, view, bars = false) {
       line.append(difference);
     }
     if (at) line.title = date.format(Date.parse(at)) + ' → ' + date.format(Date.parse(slots[i].player.current.at));
-    if (bars && best > 0) {
-      const bar = meter(Math.max(0, value) / best, 'meter compare-meter');
+    if (bars && numbers.length && (lower ? best > 0 : best > 0)) {
+      const share = lower ? best / value : Math.max(0, value) / best;
+      const bar = meter(share, 'meter compare-meter');
       if (value === best) bar.dataset.leader = '';
       line.append(bar);
     }
@@ -136,28 +163,71 @@ function metricCells(metric, name, unit, view, bars = false) {
   });
 }
 
+const viewState = () => ({ days: Number(choice('period')), virtual: choice('level-mode') === 'virtual',
+  reference: Number(choice('reference')), rival: Number(choice('rival')) });
+const xpOf = (slot, name, view) => slot ? measurement({ ...slot, usedDates: new Set() }, 'xp', name, view).value : NaN;
+
+// Różnica XP w jednym skillu między widocznymi graczami; NaN, gdy komuś brakuje danych.
+function skillGap(name, view) {
+  const values = slots.filter(slot => slot.player).map(slot => xpOf(slot, name, view));
+  if (values.length < 2 || !values.every(Number.isFinite)) return NaN;
+  return Math.max(...values) - Math.min(...values);
+}
+
+function skillRow(name, view) {
+  const levels = metricCells('level', name, 'poz.', view);
+  const xp = metricCells('xp', name, 'XP', view, { bars: true });
+  return [skillLabel(name), levels.map((level, i) => {
+    const cell = element('div');
+    cell.append(level, xp[i]);
+    const rank = !view.days && slots[i].player?.current.ranks?.[name];
+    if (rank) cell.append(element('small', `ranga #${number.format(rank)}`, 'compare-rank'));
+    return cell;
+  })];
+}
+
 function renderMetrics() {
-  const view = { days: Number(choice('period')), virtual: choice('level-mode') === 'virtual',
-    reference: Number(choice('reference')) };
+  const view = viewState();
   get('period-note').hidden = !view.days;
   for (const slot of slots) {
     slot.baselines = view.days && slot.player ? periodReadings(slot.player, view.days) : [];
     slot.usedDates = new Set();
   }
   const levelTitle = view.virtual ? 'Poziom wirtualny' : 'Poziom rzeczywisty';
-  const summary = [['Poziom całkowity', 'level'], ['Łączne XP', 'xp'], ['Ukończone questy', 'quest']];
-  makeTable(get('compare-summary'), view.days ? 'Przyrost' : 'Stan obecny', summary.map(([title, metric]) =>
-    [title, metricCells(metric, null, '', view, true)]));
-  makeTable(get('compare-skills'), levelTitle + ' i XP', skillNames.map(name => {
-    const levels = metricCells('level', name, 'poz.', view);
-    const xp = metricCells('xp', name, 'XP', view, true);
-    return [skillLabel(name), levels.map((level, i) => {
-      const cell = element('div');
-      cell.append(level, xp[i]);
-      return cell;
-    })];
-  }));
+  const summary = [];
+  if (!view.days) summary.push(['Poziom bojowy', metricCells('combat', null, '', view, { bars: true })]);
+  summary.push(['Poziom całkowity', metricCells('level', null, '', view, { bars: true })],
+    ['Łączne XP', metricCells('xp', null, '', view, { bars: true })],
+    ['Ukończone questy', metricCells('quest', null, '', view, { bars: true })]);
+  if (!view.days && slots.some(slot => slot.player?.current.hiscores?.overall)) {
+    summary.push(['Ranga ogólna', metricCells('rank', null, '', view, { lower: true, prefix: '#' })]);
+  }
+  makeTable(get('compare-summary'), view.days ? 'Przyrost' : 'Stan obecny', summary);
+
+  // Najpierw skille, w których dzieli Was najwięcej XP; remisy chowamy pod jedną linijką.
+  const order = choice('skill-order') ?? 'gap';
+  const loaded = slots.filter(slot => slot.player).length >= 2;
+  const gaps = new Map(skillNames.map(name => [name, skillGap(name, view)]));
+  let shown = order === 'game' ? gameSkillOrder.filter(name => skillNames.includes(name)) : [...skillNames];
+  let ties = [];
+  if (order === 'gap' && loaded) {
+    ties = shown.filter(name => gaps.get(name) === 0);
+    shown = shown.filter(name => gaps.get(name) !== 0).sort((a, b) => {
+      const [left, right] = [gaps.get(a), gaps.get(b)];
+      if (!Number.isFinite(left) || !Number.isFinite(right)) return Number.isFinite(right) - Number.isFinite(left);
+      return right - left || alphabet.compare(a, b);
+    });
+  }
+  makeTable(get('compare-skills'), levelTitle + ' i XP', shown.map(name => skillRow(name, view)));
+  const tieBox = get('compare-ties');
+  tieBox.hidden = !ties.length;
+  if (ties.length) {
+    const what = view.days ? 'ten sam przyrost XP' : 'tyle samo XP';
+    tieBox.querySelector('summary').textContent = `Remisy: ${plural(ties.length, ['umiejętność', 'umiejętności', 'umiejętności'])} (${what}) · ${ties.join(', ')}`;
+    makeTable(get('compare-tie-table'), levelTitle + ' i XP', ties.map(name => skillRow(name, view)));
+  }
   renderVerdict(view);
+  renderComparedMinigames(view);
   for (const slot of slots) {
     if (!slot.player) continue;
     const end = date.format(Date.parse(slot.player.current.at));
@@ -167,56 +237,178 @@ function renderMetrics() {
   }
 }
 
-// Plain-language result of each player against the reference player.
+// Wynik pojedynku gracza odniesienia z każdym innym: liczba skilli z przewagą XP po obu stronach.
+function duelScore(left, right, view) {
+  let leftWins = 0, rightWins = 0, tied = 0;
+  let leftBest = null, rightBest = null;
+  for (const name of skillNames) {
+    const mine = xpOf(left, name, view);
+    const theirs = xpOf(right, name, view);
+    if (!Number.isFinite(mine) || !Number.isFinite(theirs)) continue;
+    const gap = mine - theirs;
+    if (gap > 0) leftWins++; else if (gap < 0) rightWins++; else tied++;
+    if (gap > 0 && (!leftBest || gap > leftBest.gap)) leftBest = { name, gap };
+    if (gap < 0 && (!rightBest || -gap > rightBest.gap)) rightBest = { name, gap: -gap };
+  }
+  const total = xpOf(left, null, view) - xpOf(right, null, view);
+  const [doneLeft, doneRight] = [left, right].map(slot => measure(slot.player.current, 'quest'));
+  const quests = !view.days && finite(doneLeft) && finite(doneRight) ? doneLeft - doneRight : NaN;
+  return { left, right, leftWins, rightWins, tied, leftBest, rightBest, total, quests, days: view.days };
+}
+
+function duelSide(slot, wins, winner, side) {
+  const box = element('div', undefined, 'duel-side');
+  box.dataset.side = side;
+  if (winner) box.dataset.winner = '';
+  const name = element('strong', slot.name, 'duel-name');
+  const facts = [];
+  const current = slot.player.current;
+  if (finite(current.combat)) facts.push(`bojowy ${number.format(current.combat)}`);
+  const level = completeTotal(current.levels);
+  if (finite(level)) facts.push(`całkowity ${number.format(level)}`);
+  box.append(element('span', winner ? 'Prowadzi' : '\u00a0', 'duel-crown'), name, element('small', facts.join(' · '), 'duel-facts'));
+  return box;
+}
+
 function renderVerdict(view) {
   const reference = slots[view.reference];
   const cards = [];
-  const xpOf = (slot, name) => measurement({ ...slot, usedDates: new Set() }, 'xp', name, view).value;
   slots.forEach((slot, index) => {
     if (index === view.reference || !slot.player || !reference?.player) return;
-    let ahead = 0, behind = 0, tied = 0;
-    let best = null, worst = null;
-    for (const name of skillNames) {
-      const mine = xpOf(slot, name);
-      const theirs = xpOf(reference, name);
-      if (!Number.isFinite(mine) || !Number.isFinite(theirs)) continue;
-      const gap = mine - theirs;
-      if (gap > 0) ahead++; else if (gap < 0) behind++; else tied++;
-      if (gap > 0 && (!best || gap > best.gap)) best = { name, gap };
-      if (gap < 0 && (!worst || gap < worst.gap)) worst = { name, gap };
-    }
-    const counted = ahead + behind + tied;
-    const card = element('article', undefined, 'verdict');
-    const heading = element('h3');
-    heading.append(element('strong', slot.name), document.createTextNode(` vs ${reference.name}`));
-    const score = element('p', undefined, 'verdict-score');
-    score.append(element('b', number.format(ahead)), document.createTextNode(` z ${number.format(counted)} umiejętności ${view.days ? 'z większym przyrostem XP' : 'z przewagą XP'}`));
+    const score = duelScore(reference, slot, view);
+    const card = element('article', undefined, 'verdict duel');
+    card.setAttribute('aria-label', `${reference.name} ${score.leftWins} : ${score.rightWins} ${slot.name}`);
+    const board = element('div', undefined, 'duel-board');
+    const result = element('div', undefined, 'duel-score');
+    result.append(element('b', number.format(score.leftWins)), element('span', ':'), element('b', number.format(score.rightWins)));
+    result.title = `Liczba umiejętności ${view.days ? 'z większym przyrostem XP' : 'z przewagą XP'}`;
+    board.append(duelSide(reference, score.leftWins, score.leftWins > score.rightWins, 'left'), result,
+      duelSide(slot, score.rightWins, score.rightWins > score.leftWins, 'right'));
+    const caption = element('p', `${view.days ? `Przyrost XP z ${view.days} dni` : 'Przewaga XP'} w umiejętnościach` +
+      (score.tied ? ` · ${plural(score.tied, ['remis', 'remisy', 'remisów'])}` : ''), 'duel-caption');
     const split = element('div', undefined, 'verdict-split');
     split.setAttribute('aria-hidden', 'true');
-    for (const [count, state] of [[ahead, 'ahead'], [tied, 'tied'], [behind, 'behind']]) {
+    for (const [count, state] of [[score.leftWins, 'left'], [score.tied, 'tied'], [score.rightWins, 'right']]) {
       const part = element('span');
       part.dataset.state = state;
       part.style.flexGrow = count;
       split.append(part);
     }
     const facts = [];
-    const total = xpOf(slot, null) - xpOf(reference, null);
-    if (Number.isFinite(total)) facts.push([view.days ? 'Przyrost łącznego XP' : 'Łączne XP', `${total > 0 ? '+' : total < 0 ? '−' : ''}${formatXP(Math.abs(total))} XP`, total]);
-    if (best) facts.push(['Największa przewaga', `${best.name} +${formatXP(best.gap)} XP`, 1]);
-    if (worst) facts.push(['Największa strata', `${worst.name} −${formatXP(-worst.gap)} XP`, -1]);
-    const [doneMine, doneTheirs] = [slot, reference].map(player => measure(player.player.current, 'quest'));
-    const quests = finite(doneMine) && finite(doneTheirs) ? doneMine - doneTheirs : NaN;
-    if (!view.days && Number.isFinite(quests)) facts.push(['Ukończone questy', quests ? signed(quests) : 'remis', quests]);
+    const lead = (value, format) => value > 0 ? `${reference.name} +${format(value)}` : value < 0 ? `${slot.name} +${format(-value)}` : 'remis';
+    if (Number.isFinite(score.total)) facts.push([view.days ? 'Przyrost łącznego XP' : 'Łączne XP', lead(score.total, v => formatXP(v) + ' XP')]);
+    if (score.leftBest) facts.push([`Atut: ${reference.name}`, `${score.leftBest.name} +${formatXP(score.leftBest.gap)} XP`]);
+    if (score.rightBest) facts.push([`Atut: ${slot.name}`, `${score.rightBest.name} +${formatXP(score.rightBest.gap)} XP`]);
+    if (Number.isFinite(score.quests)) facts.push(['Ukończone questy', lead(score.quests, v => number.format(v))]);
     const list = element('dl', undefined, 'verdict-facts');
-    for (const [label, value, sign] of facts) {
-      const dd = element('dd', value);
-      if (sign) dd.className = sign > 0 ? 'positive' : 'negative';
-      list.append(element('dt', label), dd);
-    }
-    card.append(heading, score, split, list);
+    for (const [label, value] of facts) list.append(element('dt', label), element('dd', value));
+    const share = element('button', undefined, 'share-button duel-share');
+    share.type = 'button';
+    share.append(gameIcon('share', 18), element('span', 'Udostępnij wynik'));
+    share.addEventListener('click', () => openShare(duelShare(score, view)));
+    card.append(board, caption, split, list, share);
     cards.push(card);
   });
   get('compare-verdict').replaceChildren(...cards);
+}
+
+// Minigry: tylko pozycje, w których ktoś ma wynik; lider w wierszu jest złoty.
+function renderComparedMinigames(view) {
+  const panel = get('compare-minigames-panel');
+  const ids = new Map();
+  for (const slot of slots) {
+    for (const item of playedActivities(slot.player?.current.hiscores)) {
+      if (!ids.has(item.id)) ids.set(item.id, item);
+    }
+  }
+  panel.hidden = view.days > 0 || !ids.size;
+  if (panel.hidden) return;
+  const rows = [...ids.values()].map(sample => {
+    const scores = slots.map(slot => slot.player?.current.hiscores?.activities.find(item => item.id === sample.id));
+    const best = Math.max(...scores.map(item => item?.score ?? 0));
+    return [element('span', activityName(sample)), scores.map((item, i) => {
+      const cell = element('span', undefined, 'metric');
+      if (!slots[i].player?.current.hiscores) {
+        cell.append(element('span', '—'));
+        cell.title = 'Brak danych z HiScores';
+        return cell;
+      }
+      cell.append(element('span', number.format(item?.score ?? 0), item && item.score === best && best > 0 ? 'minigame-leader' : ''));
+      if (item?.rank) cell.append(element('small', `ranga #${number.format(item.rank)}`, 'compare-rank'));
+      return cell;
+    })];
+  });
+  makeTable(get('compare-minigames'), 'Minigra', rows);
+}
+
+// Obrazek pojedynku: wynik na środku, nicki po bokach, atuty każdej ze stron.
+function duelShare(score, view) {
+  const names = slots.map(slot => slot.name);
+  const link = duelLink(names);
+  const { left, right } = score;
+  return {
+    title: `Pojedynek ${left.name} ${score.leftWins} : ${score.rightWins} ${right.name}`,
+    text: `${left.name} ${score.leftWins} : ${score.rightWins} ${right.name} w RS Helper.`,
+    link,
+    filename: `rs-helper-pojedynek-${[left.name, right.name].map(name => nickKey(name).replace(/ /g, '_')).join('-')}.png`,
+    async paint(ctx, p) {
+      const { sprite } = await shareAssets(p);
+      const { width } = shareSize;
+      draw.frame(ctx, p);
+      draw.text(ctx, view.days ? `POJEDYNEK · PRZYROST XP Z ${view.days} DNI` : 'POJEDYNEK · RUNESCAPE 3', width / 2, 70,
+        { font: `600 18px ${p.body}`, color: p.muted, align: 'center', shadow: false });
+      const sides = [[left, score.leftWins, 300, score.leftBest], [right, score.rightWins, width - 300, score.rightBest]];
+      const leader = score.leftWins === score.rightWins ? null : score.leftWins > score.rightWins ? left : right;
+      for (const [slot, , x] of sides) {
+        const current = slot.player.current;
+        ctx.font = `800 52px ${p.heading}`;
+        const size = Math.min(52, Math.floor(52 * 380 / Math.max(380, ctx.measureText(slot.name).width)));
+        if (slot === leader) draw.text(ctx, 'PROWADZI', x, 118, { font: `700 18px ${p.body}`, color: p.positive, align: 'center' });
+        draw.text(ctx, slot.name, x, 170, { font: `800 ${size}px ${p.heading}`, color: slot === leader ? p.gold : p.title, align: 'center', max: 400 });
+        const facts = [];
+        if (finite(current.combat)) facts.push(`Poziom bojowy ${number.format(current.combat)}`);
+        const level = completeTotal(current.levels);
+        if (finite(level)) facts.push(`Całkowity ${number.format(level)}`);
+        draw.text(ctx, facts.join(' · '), x, 206, { font: `400 20px ${p.body}`, color: p.ink, align: 'center', max: 400, shadow: false });
+        if (finite(current.total)) draw.text(ctx, `${formatXP(current.total)} XP`, x, 236, { font: `400 18px ${p.body}`, color: p.muted, align: 'center', shadow: false });
+      }
+      draw.text(ctx, `${score.leftWins} : ${score.rightWins}`, width / 2, 196, { font: `800 92px ${p.heading}`, color: p.title, align: 'center' });
+      draw.text(ctx, score.tied ? plural(score.tied, ['remis', 'remisy', 'remisów']) : 'bez remisów', width / 2, 236,
+        { font: `400 18px ${p.body}`, color: p.muted, align: 'center', shadow: false });
+      // Pasek: przewagi lewej strony, remisy, przewagi prawej.
+      const total = Math.max(1, score.leftWins + score.tied + score.rightWins);
+      let x = 80;
+      const barWidth = width - 160;
+      for (const [count, color] of [[score.leftWins, p.positive], [score.tied, p.tied], [score.rightWins, p.negative]]) {
+        const w = barWidth * count / total;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, 268, w, 14);
+        x += w;
+      }
+      ctx.strokeStyle = '#000';
+      ctx.strokeRect(80.5, 268.5, barWidth - 1, 13);
+      const summary = [];
+      const lead = (value, format) => value > 0 ? `${left.name} +${format(value)}` : value < 0 ? `${right.name} +${format(-value)}` : 'remis';
+      if (Number.isFinite(score.total)) summary.push(`${view.days ? 'Przyrost XP' : 'Łączne XP'}: ${lead(score.total, v => formatXP(v))}`);
+      if (Number.isFinite(score.quests)) summary.push(`Questy: ${lead(score.quests, v => number.format(v))}`);
+      draw.text(ctx, summary.join('   ·   '), width / 2, 316, { font: `600 19px ${p.body}`, color: p.ink, align: 'center', shadow: false, max: 1000 });
+      // Trzy największe atuty każdej strony.
+      const top = (a, b) => skillNames.map(name => ({ name, gap: xpOf(a, name, view) - xpOf(b, name, view) }))
+        .filter(({ gap }) => Number.isFinite(gap) && gap > 0).sort((m, n) => n.gap - m.gap).slice(0, 3);
+      [[top(left, right), 80, left.name], [top(right, left), width / 2 + 20, right.name]].forEach(([list, x0, owner]) => {
+        draw.text(ctx, `Atuty: ${owner}`, x0, 356, { font: `700 18px ${p.body}`, color: p.muted, shadow: false, max: 480 });
+        if (!list.length) draw.text(ctx, 'brak przewag', x0, 394, { font: `400 20px ${p.body}`, color: p.muted, shadow: false });
+        list.forEach(({ name, gap }, i) => {
+          const y = 370 + i * 56;
+          draw.tile(ctx, p, x0, y, width / 2 - 100, 50);
+          draw.icon(ctx, sprite, name, x0 + 10, y + 9, 32, p.classic);
+          draw.text(ctx, name, x0 + 52, y + 33, { font: `700 21px ${p.body}`, color: p.ink, max: 230 });
+          draw.text(ctx, `+${formatXP(gap)} XP`, x0 + width / 2 - 116, y + 33, { font: `800 22px ${p.heading}`, color: p.positive, align: 'right' });
+        });
+      });
+      draw.footer(ctx, p, link, names.length > 2 ? `Pojedynek ${names.length} graczy` : '');
+    },
+  };
 }
 
 function renderComparisonQuests() {
@@ -309,9 +501,24 @@ get('compare-form').addEventListener('submit', event => {
   renderMetrics();
   renderComparisonQuests();
   for (const slot of slots) loadSlot(slot, comparisonRequest);
+  // Po starcie pojedynku formularz zwija się do jednej linijki, żeby wynik był od razu na ekranie.
+  get('compare').dataset.compact = '';
+  get('compare-picked-names').textContent = names.join(' vs ');
+  // Adres z nickami da się skopiować z paska albo odświeżyć bez wpisywania ich od nowa.
+  const page = new URL(location.href);
+  page.searchParams.delete('nick');
+  page.searchParams.delete('demo');
+  page.searchParams.delete('vs');
+  const rest = page.searchParams.toString();
+  window.history.replaceState(null, '', duelLink(names).replace('#', rest ? '&' + rest + '#' : '#'));
+  document.title = `${names.join(' vs ')} · RS Helper`;
 });
-for (const id of ['period', 'level-mode']) get(id).addEventListener('change', renderMetrics);
+for (const id of ['period', 'level-mode', 'skill-order']) get(id).addEventListener('change', renderMetrics);
 get('quest-view').addEventListener('change', renderComparisonQuests);
+get('compare-edit').addEventListener('click', () => {
+  delete get('compare').dataset.compact;
+  compareInputs[0].focus();
+});
 
 get('reference').addEventListener('change', () => {
   updateRival();
@@ -323,3 +530,5 @@ get('rival').addEventListener('change', () => {
   renderComparisonQuests();
 });
 get('compare-quest-search').addEventListener('input', renderComparisonQuests);
+
+if (openingDuel) get('compare-form').requestSubmit();

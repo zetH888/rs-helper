@@ -10,6 +10,8 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 API = "https://secure.runescape.com/m=adventurers-log/api/v1"
+HISCORES = "https://secure.runescape.com/m=hiscore/index_lite.json?player="
+SKILL_KEYS = {"hitpoints": "constitution", "runecraft": "runecrafting"}
 NICK = re.compile(r"[a-z0-9 _-]{1,12}", re.I | re.ASCII)
 
 
@@ -38,12 +40,45 @@ def fetch_player(name):
         or not isinstance(player.get("quests"), (dict, list))
         or not isinstance(events.get("events"), list)):
         raise ValueError("Jagex returned an incomplete or mismatched profile")
-    return {
+    snapshot = {
         "updatedAtUtc": datetime.now(timezone.utc).isoformat(),
         "source": {"playerData": data_url, "playerEvents": events_url},
         "playerData": player,
         "playerEvents": events,
     }
+    try:
+        add_hiscores(snapshot, fetch_json(HISCORES + encoded))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        # Ranks are extra: the profile is still worth archiving without them.
+        print(f"No HiScores ranks for {name}: {error}", flush=True)
+    return snapshot
+
+
+def ranked(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+
+def add_hiscores(snapshot, data):
+    """Copy skill ranks, the overall rank and minigame scores in the Worker's response format."""
+    skills = snapshot["playerData"]["skills"]
+    overall = None
+    for entry in data.get("skills") or []:
+        if entry.get("id") == 0:
+            overall = {"rank": ranked(entry.get("rank")), "level": entry["level"], "xp": entry["xp"]}
+            continue
+        name = str(entry.get("name", "")).lower()
+        canonical = SKILL_KEYS.get(name, name)
+        # RuneMetrics names keys "hitpoints" and "runecraft"; the Worker uses the HiScores names.
+        key = next((k for k in skills if SKILL_KEYS.get(k.lower(), k.lower()) == canonical), None)
+        if key and ranked(entry.get("rank")):
+            skills[key]["rank"] = entry["rank"]
+    activities = [
+        {"id": item["id"], "name": item["name"], "rank": ranked(item.get("rank")), "score": item["score"]}
+        for item in data.get("activities") or []
+        if isinstance(item.get("id"), int) and isinstance(item.get("name"), str)
+        and isinstance(item.get("score"), int) and item["score"] >= 0
+    ]
+    snapshot["hiscores"] = {"overall": overall, "activities": activities}
 
 
 def reading(snapshot):

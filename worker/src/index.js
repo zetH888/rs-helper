@@ -84,10 +84,28 @@ function hiscoreSkills(entries) {
       typeof skill.name !== 'string' || !Number.isInteger(skill.level) || !Number.isInteger(skill.xp))) {
     return null;
   }
-  return Object.fromEntries(skills.map(skill => [
-    skill.name,
-    { level: Math.max(0, skill.level), fine_xp: Math.max(0, skill.xp) * 10 },
-  ]));
+  return Object.fromEntries(skills.map(skill => {
+    const entry = { level: Math.max(0, skill.level), fine_xp: Math.max(0, skill.xp) * 10 };
+    // Jagex marks an unranked skill with -1; the site shows a rank only when there is one.
+    if (Number.isInteger(skill.rank) && skill.rank > 0) entry.rank = skill.rank;
+    return [skill.name, entry];
+  }));
+}
+
+// Overall rank and minigame scores, which the site shows on the profile and in duels.
+// Older pages ignore this field, so it can be added without breaking them.
+function hiscoreExtras(data) {
+  const overall = Array.isArray(data.skills) ? data.skills.find(skill => skill?.id === 0) : null;
+  const ranked = value => Number.isInteger(value) && value > 0 ? value : null;
+  const activities = (Array.isArray(data.activities) ? data.activities : [])
+    .filter(activity => Number.isInteger(activity?.id) && typeof activity.name === 'string' &&
+      Number.isInteger(activity.score) && activity.score >= 0)
+    .map(activity => ({ id: activity.id, name: activity.name, rank: ranked(activity.rank), score: activity.score }));
+  return {
+    overall: overall && Number.isInteger(overall.level) && Number.isInteger(overall.xp)
+      ? { rank: ranked(overall.rank), level: overall.level, xp: overall.xp } : null,
+    activities,
+  };
 }
 
 async function lookup(name, fetchUpstream, timeoutMs) {
@@ -117,6 +135,7 @@ async function lookup(name, fetchUpstream, timeoutMs) {
     payload: {
       playerData: { ...data, name: data.name ?? log.name ?? name, skills },
       playerEvents: log,
+      hiscores: hiscoreExtras(hiscores.data),
       updatedAtUtc: new Date().toISOString(),
     },
   };
@@ -124,7 +143,8 @@ async function lookup(name, fetchUpstream, timeoutMs) {
 
 function cacheEntry(request, name) {
   const key = new URL(request.url);
-  key.pathname = '/_cache/player-v1';
+  // v2: odpowiedzi z rangami i minigrami; stare wpisy bez nich nie wracają z pamięci.
+  key.pathname = '/_cache/player-v2';
   key.search = '';
   key.searchParams.set('nick', name);
   return new Request(key);

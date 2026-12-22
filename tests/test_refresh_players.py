@@ -53,6 +53,25 @@ class RefreshPlayersTest(unittest.TestCase):
                 self.assertEqual(fetch.call_count, 1)
             self.assertEqual(json.loads(manifest.read_text()), ["Vicky_y"])
 
+    def test_adds_ranks_and_minigames_from_hiscores(self):
+        snapshot = {"playerData": {"skills": {"attack": {"level": 99, "fine_xp": 1}, "hitpoints": {"level": 99, "fine_xp": 1},
+                                              "mining": {"level": 1, "fine_xp": 0}}}}
+        refresh_players.add_hiscores(snapshot, {
+            "skills": [{"id": 0, "name": "Overall", "rank": 50, "level": 199, "xp": 2},
+                       {"id": 1, "name": "Attack", "rank": 367, "level": 99, "xp": 1},
+                       {"id": 4, "name": "Hitpoints", "rank": 12, "level": 99, "xp": 1},
+                       {"id": 15, "name": "Mining", "rank": -1, "level": 1, "xp": 0}],
+            "activities": [{"id": 4, "name": "Castle Wars Games", "rank": -1, "score": 277}, {"id": 5, "name": "Bad"}],
+        })
+        skills = snapshot["playerData"]["skills"]
+        self.assertEqual(skills["attack"]["rank"], 367)
+        self.assertEqual(skills["hitpoints"]["rank"], 12)
+        self.assertNotIn("rank", skills["mining"])
+        self.assertEqual(snapshot["hiscores"], {
+            "overall": {"rank": 50, "level": 199, "xp": 2},
+            "activities": [{"id": 4, "name": "Castle Wars Games", "rank": None, "score": 277}],
+        })
+
 
 if __name__ == "__main__":
     unittest.main()

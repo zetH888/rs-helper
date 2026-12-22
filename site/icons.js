@@ -37,6 +37,10 @@ const iconArt = {
   trophy: `<defs><linearGradient id="t#" x2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f2c552"/><stop offset="1" stop-color="#9a6510"/></linearGradient></defs>
     <path d="M6 3h12v5a6 6 0 0 1-12 0z" fill="url(#t#)" stroke="#000" stroke-width=".9"/><path d="M6 5H3v2a4 4 0 0 0 4 4M18 5h3v2a4 4 0 0 1-4 4" fill="none" stroke="#000" stroke-width="2.4"/>
     <path d="M6 5H3v2a4 4 0 0 0 4 4M18 5h3v2a4 4 0 0 1-4 4" fill="none" stroke="#e0ad3a" stroke-width="1.2"/><path d="M10.5 14h3v3h-3zM7.5 21v-2.5a1.5 1.5 0 0 1 1.5-1.5h6a1.5 1.5 0 0 1 1.5 1.5V21z" fill="url(#t#)" stroke="#000" stroke-width=".9"/>`,
+  share: `<defs><linearGradient id="u#" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a0"/><stop offset="1" stop-color="#c47a12"/></linearGradient></defs>
+    <path d="M4 10v10h16V10" fill="none" stroke="#000" stroke-width="3.6" stroke-linejoin="round"/><path d="M4 10v10h16V10" fill="none" stroke="#c9c2b4" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M12 16V4M7.5 8.5L12 4l4.5 4.5" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12 16V4M7.5 8.5L12 4l4.5 4.5" fill="none" stroke="url(#u#)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
   hat: `<defs><linearGradient id="h#" x2="1"><stop offset="0" stop-color="#6f8cff"/><stop offset="1" stop-color="#1c2d8a"/></linearGradient></defs>
     <path d="M12 1.5l6.5 16h-13z" fill="url(#h#)" stroke="#000" stroke-width=".9" stroke-linejoin="round"/><path d="M2 18.5c3-1.5 17-1.5 20 0v1.5c-3 1.5-17 1.5-20 0z" fill="#26328f" stroke="#000" stroke-width=".9"/>
     <path d="M11 8l.6 1.3 1.4.2-1 1 .3 1.4-1.3-.7-1.3.7.3-1.4-1-1 1.4-.2zM14 13.5l.4.8.9.1-.7.6.2.9-.8-.4-.8.4.2-.9-.7-.6.9-.1z" fill="#ffd75e"/>`,
@@ -97,6 +101,10 @@ const pixelArt = {
   hat: [
     '.....kk.....', '....kbbk....', '....kbbk....', '...kbbbbk...', '...kbybbk...',
     '..kbbbbbbk..', '..kbbbbybk..', '.kbbybbbbbk.', 'kkkkkkkkkkkk', 'kBBBBBBBBBBk', '.kkkkkkkkkk.',
+  ],
+  share: [
+    '.....kk.....', '....kyyk....', '...kyyyyk...', '..kyyyyyyk..', '..kkkyykkk..', '....kyyk....',
+    '.k..kyyk..k.', '.ks.kyyk.sk.', '.ks.kkkk.sk.', '.ks......sk.', '.kssssssssk.', '..kkkkkkkk..',
   ],
   firework: [
     '.....y.....', '.o...y...o.', '..o..y..o..', '...o...o...', '.....c.....',
