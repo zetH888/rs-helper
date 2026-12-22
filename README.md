@@ -4,7 +4,7 @@
 
 ## Strona profilu
 
-[Profil postaci w GitHub Pages](https://zeth888.github.io/rs-helper/) korzysta z [opublikowanego JSON-a](https://zeth888.github.io/rs-helper/vicky_y.json). Otwarta karta sprawdza go co minutę. Plik w repozytorium jest zapasowym odczytem do pierwszej publikacji.
+[Profil postaci w GitHub Pages](https://zeth888.github.io/rs-helper/) korzysta z [opublikowanego JSON-a](https://zeth888.github.io/rs-helper/vicky_y.json). Otwarta karta sprawdza go co 10 minut (karta w tle nie pobiera danych). Plik w repozytorium jest zapasowym odczytem do pierwszej publikacji.
 
 ## Odświeżanie danych i trwała historia
 

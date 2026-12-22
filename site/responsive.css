@@ -4,6 +4,9 @@
 /* Linki-przyciski w kartach mają co najmniej 24 px wysokości (WCAG 2.2), w obu stylach. */
 :is(.insight, .quest-cape) .insight-link, :is(.insight, .quest-cape) .insight-link:hover:not(:disabled) { min-height: 24px; padding-block: 4px; }
 .gain-sort { min-height: 28px; }
+/* Rozwijane „Starsze wpisy” i link w stopce też mają wygodne pole dotyku. */
+#more-events > summary { width: fit-content; padding-block: 6px; }
+.footer a { display: inline-flex; align-items: center; min-height: 32px; }
 @media (min-width: 900px) {
   .top-inner { flex-wrap: nowrap; }
   #profile-nav { flex: 0 1 auto; order: 1; margin-left: 12px; }
@@ -32,6 +35,12 @@
      --nav-offset liczy app.js z prawdziwej wysokości pierwszego rzędu. */
   body:has(#profile-nav:not([hidden])) .top { position: sticky; top: calc(var(--nav-offset, 0px) * -1); z-index: 20; }
   #profile :is(section, .hero) { scroll-margin-top: 60px; }
+}
+
+@media (max-width: 380px) {
+  /* Najwęższe telefony: przyciski widoku umiejętności bez ikon, żeby napisy się zmieściły w stylu OSRS. */
+  .view-group button, .view-group button:first-child, .view-group button:last-child { gap: 4px; padding-inline: 4px; font-size: .78rem; }
+  .view-group button svg { display: none; }
 }
 
 @media (max-width: 760px) {

@@ -28,6 +28,11 @@ ROUTES = {
     "/share.js": (SITE / "share.js", "text/javascript; charset=utf-8"),
     "/insights.js": (SITE / "insights.js", "text/javascript; charset=utf-8"),
     "/planner.js": (SITE / "planner.js", "text/javascript; charset=utf-8"),
+    "/manifest.webmanifest": (SITE / "manifest.webmanifest", "application/manifest+json; charset=utf-8"),
+    "/icon-192.png": (SITE / "icon-192.png", "image/png"),
+    "/icon-512.png": (SITE / "icon-512.png", "image/png"),
+    "/apple-touch-icon.png": (SITE / "apple-touch-icon.png", "image/png"),
+    "/og-image.jpg": (SITE / "og-image.jpg", "image/jpeg"),
     "/vicky_y.json": (SITE.parent / "vicky_y.json", "application/json; charset=utf-8"),
 }
 
