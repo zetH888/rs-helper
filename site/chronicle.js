@@ -165,7 +165,7 @@ function buildChapters(events) {
       const items = new Map();
       for (const row of drops) items.set(itemOf(row.event), (items.get(itemOf(row.event)) ?? 0) + 1);
       const count = run.reduce((sum, row) => sum + row.count, 0);
-      add('hunt', [...run, ...drops].sort((a, b) => a.time - b.time), { icon: 'swords', title: `Polowanie: ${npc}`,
+      add('hunt', [...run, ...drops].sort((a, b) => a.time - b.time), { icon: 'swords', title: `Polowanie: ${npc.charAt(0).toUpperCase()}${npc.slice(1)}`,
         text: `${plural(count, ['zapisane zabójstwo', 'zapisane zabójstwa', 'zapisanych zabójstw'])}`,
         tiles: [...items].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([label, value]) => [value, label]) });
     }
@@ -185,13 +185,13 @@ function buildChapters(events) {
   // Ukończony quest: tytuł po naszemu, a opowieść oddajemy grze.
   const finished = rows.filter(({ event }) => event.type === 'rs_plog_quest');
   for (const row of finished) {
-    const title = row.event.text?.match(/^Quest complete: (.+?)\.*$/)?.[1];
+    const title = row.event.text?.match(/^Quest complete: (.+?)\.?$/)?.[1].replace(/([^.])\.\.$/, '$1...');
     if (!title) continue;
     const points = rows.filter(({ event, time }) => event.type === 'rs_plog_qp_milestone' && Math.abs(time - row.time) < 3_600_000 &&
       // Próg należy do najbliższego questa, więc drugi quest z tej samej godziny go nie powtarza.
       finished.every(other => Math.abs(time - row.time) <= Math.abs(time - other.time)) && !used.has(event));
     const qp = points[0]?.event.text?.match(/^(\d+)/)?.[1];
-    add('quest', [row, ...points], { icon: 'scroll', title, text: qp ? `Quest ukończony. To już ${qp} Quest Points` : 'Quest ukończony', quote: row.event.details });
+    add('quest', [row, ...points], { icon: 'scroll', title, text: qp ? `Quest ukończony. To już ${qp} Quest Points` : `${questKind(title) === 'miniquest' ? 'Miniquest' : 'Quest'} ukończony`, quote: row.event.details });
   }
 
   const levels = rows.filter(row => !used.has(row.event) && levelOf(row.event)).map(row => ({ ...row, ...levelOf(row.event) }));
@@ -209,7 +209,7 @@ function buildChapters(events) {
       tiles: [...best].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([skill, level]) => [level, skill]) });
   }
   for (const row of levels.filter(({ event, level }) => !used.has(event) && (level % 10 === 0 || level === capeLevel))) {
-    add('level', [row], { icon: 'target', skill: row.skill, title: `${row.skill} ${row.level}`, text: row.level === capeLevel ? 'Peleryna czeka' : 'Okrągły poziom' });
+    add('level', [row], { icon: 'target', skill: row.skill, title: `${row.skill} ${row.level}`, text: row.level === capeLevel ? 'Peleryna czeka' : row.level === skillCap(row.skill) ? 'Najwyższy poziom tego skilla' : 'Okrągły poziom' });
   }
   return chapters.sort((a, b) => b.to - a.to);
 }

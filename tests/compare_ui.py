@@ -761,7 +761,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         p = self.page
         snap = fixture(0)
         quest = lambda title, status, qp, eligible=True: {"title": title, "status": status, "qp": qp, "eligible": eligible, "difficulty": 0, "members": True}
-        snap["playerData"].update(qp=10, qp_max=10, quests={
+        snap["playerData"].update(qp=1, qp_max=6, quests={
             "534": quest("All Souls' Eve", "NOT_STARTED", 0), "173": quest("Sheep Shearer (miniquest)", "NOT_STARTED", 0),
             "470": quest("The Vault of Shadows", "NOT_STARTED", 0), "81": quest("Tears of Guthix", "COMPLETED", 1),
             "160": quest("While Guthix Sleeps", "NOT_STARTED", 5, False)})
@@ -780,6 +780,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await sleeps.locator("summary").first.click()
         await expect(sleeps.locator(".quest-blockers")).to_contain_text("RuneScape Wiki")
         await expect(sleeps.locator(".quest-blockers")).not_to_contain_text("Tears of Guthix")
+        snap["playerData"]["qp"] = 6
         snap["playerData"]["quests"] = {"81": quest("Tears of Guthix", "COMPLETED", 1), "534": quest("All Souls' Eve", "NOT_STARTED", 0)}
         await p.reload()
         await expect(p.locator("#cape-row")).to_contain_text("Quest Cape")
@@ -790,12 +791,54 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({t for t in [*catalog["ids"].values(), *catalog["titles"].values()] if t not in known}, set())
         for title, entry in catalog["quests"].items():
             for text in entry.get("manual", []):
-                self.assertNotRegex(text, r"[{}|]|\[\[|\b(or|for|of)$", title)
+                self.assertNotRegex(text, r"[{}|]|\[\[|\b(or|for|of)$|\((or )?to (buy|enter)|\(\)", title)
             for required in entry.get("requires", []):
                 # Druga nazwa tego samego questa ukryłaby jego status w profilu.
                 self.assertFalse(required.endswith(" (quest)") and required[:-8] in known, required)
         for quest_id, quest in SAMPLE["playerData"]["quests"].items():
             self.assertIn(quest_id, catalog["ids"], quest["title"])
+
+    async def test_replayed_quest_and_settled_conditions(self):
+        """Powtarzana Dimension of Disaster zostaje ukończona, a spełnionych warunków nie trzeba sprawdzać w grze."""
+        p = self.page
+        snap = copy.deepcopy(SAMPLE)
+        snap.pop("hiscores", None)
+        data = snap["playerData"]
+        data["name"] = "Replayer"
+        by_title = {quest["title"]: quest for quest in data["quests"].values()}
+        for title, quest in by_title.items():
+            quest["status"] = "NOT_STARTED" if title.startswith("Dimension of Disaster") else "COMPLETED"
+        by_title["Dimension of Disaster"]["status"] = "STARTED"
+        # Bez kompletu QP: w nadwyżce widać dziesięć punktów z powtarzanego questa.
+        by_title["Swan Song"].update(status="NOT_STARTED", eligible=False)
+        data["qp"] = data["qp_max"] - by_title["Swan Song"]["qp"]
+        self.snapshots["Replayer"] = snap
+        await p.goto(self.url + "?nick=Replayer")
+        await expect(p.locator("#quest-cape")).to_contain_text("brakuje 1 questa")
+        # Przed pierwszym ukończeniem nadwyżki nie ma, więc quest zostaje na liście.
+        data["qp"] -= sum(quest["qp"] for title, quest in by_title.items() if title.startswith("Dimension of Disaster"))
+        await p.reload()
+        await expect(p.locator("#quest-cape")).to_contain_text("brakuje 2 questów")
+        checks = await p.evaluate("""async () => {
+          const catalog = await loadQuestCatalog();
+          const met = (text, player = profilePlayer) => conditionMet(text, player, catalog);
+          const weak = { ...profilePlayer, current: { ...profilePlayer.current, levels: { Attack: 60, Strength: 60, Defence: 1 } } };
+          const guild = catalog.quests['While Guthix Sleeps'].manual.find(text => text.includes("Warriors' Guild"));
+          return [met('Ability to enter Morytania'), met('Częściowe ukończenie — Swan Song'), met('125 Kudos'), met(guild), met(guild, weak),
+            provenByLater('Anachronia base camp tutorial', profilePlayer, catalog), inventionLock({ Crafting: 80, Divination: 79, Smithing: 1 })];
+        }""")
+        self.assertEqual(checks, [True, False, False, True, False, True, "Invention odblokujesz po wbiciu 80 w Divination i Smithing."])
+
+    async def test_backpack_lists_parts_and_tool_belt(self):
+        items = await self.page.evaluate("""() => [
+          packItem('Ring of charos (a)\\n- or 5,000 coins'),
+          packItem('Knife (tool belt works; can be obtained during quest)'),
+          packItem('Secateurs (tool belt will not work, can be obtained during the quest)'),
+          packList('X', { manual: ['Przedmioty — Obtained during quest\\n- Cabbage', 'Przedmioty — For the ritual\\n- 4 light sources', '125 Kudos'] })]""")
+        self.assertEqual(items[0], {"name": "Ring of charos (a)", "note": "", "parts": ["or 5,000 coins"]})
+        self.assertEqual(items[1]["note"], "wystarczy ten z tool belt, można zdobyć w trakcie questa")
+        self.assertIn("will not work", items[2]["note"])
+        self.assertEqual(items[3], {"items": ["For the ritual\n- 4 light sources"], "checks": ["125 Kudos"]})
 
     async def test_boss_kills_share_one_polish_entry(self):
         p = self.page

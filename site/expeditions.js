@@ -87,7 +87,9 @@ const stepLevel = (player, name, target) => {
 
 // Quest można zacząć, gdy nie blokują go inne pozycje z drogi ani poziomy, a Jagex nie mówi inaczej.
 function questStep({ title, id, record, entry }, player, route) {
-  const waits = (entry.requires ?? []).filter(required => route.left.some(item => item.title === required) || route.unknown.includes(required));
+  // Status samouczka jest nieznany; gdy Jagex pozwala zacząć questa, samouczek go nie wstrzymuje i trafia tylko do „Sprawdź w grze”.
+  const waits = (entry.requires ?? []).filter(required => route.left.some(item => item.title === required) ||
+    route.unknown.includes(required) && record.eligible !== true);
   const levels = missingLevels(entry, player);
   const started = record.status === 'STARTED';
   return { kind: 'quest', key: `quest:${id}`, id, title: record.title, catalogTitle: title, entry, started, waits, levels,
@@ -107,13 +109,16 @@ function questPlan(expedition, player, catalog) {
     .sort((a, b) => (a.remaining ?? Infinity) - (b.remaining ?? Infinity));
   // Zablokowane idą w kolejności drogi: najgłębsze najpierw, cel na końcu.
   const blocked = quests.filter(step => !step.ready).reverse();
+  // Warunki, których strona nie policzy (np. 125 Kudos), mogą zatrzymać drogę tak samo jak poziom.
+  const conditions = quests.flatMap(step => (step.entry.manual ?? [])
+    .filter(text => !text.startsWith('Przedmioty') && !step.started && !conditionMet(text, player, catalog)).map(text => `${step.title}: ${text}`));
   const patron = patrons[expedition.patron];
   const known = patron && [...player.quests.values()].some(quest => quest.title === patron.met && quest.status === 'COMPLETED');
   return {
     ...expedition, ready, levels, steps: [...ready, ...levels, ...blocked], left: quests.length, done: route.done,
     finished: byTitle.get(expedition.root).record.status === 'COMPLETED',
     goalLabel: byTitle.get(expedition.root).record.title,
-    checks: [...route.unknown.map(title => `${title}: Jagex nie podaje, czy masz to za sobą.`), ...(expedition.checks ?? [])],
+    checks: [...conditions, ...route.unknown.map(title => `${title}: Jagex nie podaje, czy masz to za sobą.`), ...(expedition.checks ?? [])],
     patron: known ? patron : null, line: known ? expedition.lines[quests.length <= 3 ? 1 : 0] : '',
   };
 }
@@ -147,7 +152,7 @@ function skillPlan({ skill, level }, player, catalog = null) {
   if (!finite(xp)) return null;
   const step = stepLevel(player, skill, level);
   const forecast = goalForecast(player, { skill, level });
-  let note = '';
+  let note = skill === 'Invention' && !xp ? inventionLock(player.current.levels) : '';
   if (forecast.eta) note = `Ostatnio ${formatXP(forecast.pace.perDay)} XP dziennie. W tym tempie około ${longDate.format(forecast.eta)}.`;
   return { id: 'skill', skill, level, title: `Wbij ${goalName({ skill, level })}`, goalLabel: goalName({ skill, level }),
     reward: level === capeLevel ? `Peleryna ${skill}.` : level && level === skillCap(skill) ? 'Prawdziwy limit tego skilla.' : level ? skillReward(skill, level, player, catalog) : 'Limit XP jednego skilla.',
@@ -371,7 +376,7 @@ function stepText(step) {
 function stepHint(step) {
   if (step.kind === 'level') return `${formatXP(step.remaining)} XP`;
   if (step.kind === 'qp') return `brakuje ${step.target - step.from}`;
-  if (step.started) return 'w toku';
+  if (step.started && step.ready) return 'w toku';
   if (step.ready) return step.unlocks ? `odblokowuje ${number.format(step.unlocks)}` : 'możesz zacząć';
   const waits = step.waits.length ? `po: ${step.waits.map(title => title.replace(/ \(quest\)$/, '')).slice(0, 2).join(', ')}${step.waits.length > 2 ? '…' : ''}` : '';
   return waits || (step.levels.length ? step.levels.map(level => `${level.name} ${level.target}`).join(', ') : 'sprawdź w grze');
