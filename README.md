@@ -8,7 +8,7 @@
 
 ## Odświeżanie danych i trwała historia
 
-Co cztery godziny GitHub Actions pobiera profile postaci zapisanych w `data/tracked-players.json`. Każdy udany odczyt dopisuje datę UTC, XP, poziomy i liczbę ukończonych questów do `data/history/<nick>.json`. Jagex zwraca tylko 20 ostatnich wpisów dziennika przygód, dlatego wpisy Vicky_y są dodatkowo dopisywane do `data/events/vicky_y.json` (tylko dla postaci z listy `EVENT_ARCHIVE` w skrypcie). Strona tego pliku jeszcze nie pokazuje. Najnowszy profil trafia do `data/profiles/<nick>.json`. Dla Vicky_y nadal służy do tego `vicky_y.json`. GitHub Pages publikuje pliki, więc historia jest dostępna po wyczyszczeniu przeglądarki.
+Co cztery godziny GitHub Actions pobiera profile postaci zapisanych w `data/tracked-players.json`. Każdy udany odczyt dopisuje datę UTC, XP, poziomy i liczbę ukończonych questów do `data/history/<nick>.json`. Jagex zwraca tylko 20 ostatnich wpisów dziennika przygód, dlatego wpisy Vicky_y są dodatkowo dopisywane do `data/events/vicky_y.json` (tylko dla postaci z listy `EVENT_ARCHIVE` w skrypcie). Kronika na stronie łączy je z bieżącymi wpisami. Najnowszy profil trafia do `data/profiles/<nick>.json`. Dla Vicky_y nadal służy do tego `vicky_y.json`. GitHub Pages publikuje pliki, więc historia jest dostępna po wyczyszczeniu przeglądarki.
 
 Lista jest inicjalizowana nickiem Vicky_y, jedyną postacią z rzeczywistym odczytem w repozytorium. Publiczne wyszukiwanie działa przez istniejący endpoint. Dostępny publiczny odczyt postaci nie daje przeglądarce uprawnienia do zapisania nicku w GitHub.
 
@@ -16,7 +16,7 @@ W zakładce **Actions → Archiwizuj i publikuj profile RS3 → Run workflow** m
 
 ## Porównanie postaci
 
-Sekcja [Compare 😈](https://zeth888.github.io/rs-helper/#compare) zestawia dwóch lub trzech graczy. Pola z różnicą pokazują wartość danej postaci pomniejszoną o wartość gracza odniesienia. W widokach 7 i 30 dni porównywane są przyrosty. Tabela questów pokazuje aktualny stan, niezależnie od okresu.
+Sekcja [Compare 😈](https://zeth888.github.io/rs-helper/#compare) zestawia dwóch lub trzech graczy. Podsumowanie pokazuje różnice względem lewego gracza z wybranej pary, a umiejętności są narysowane jak przeciąganie liny. Przy trzech graczach pole „Kto przeciąga linę” wybiera parę. Długość paska to XP albo procent drogi do limitu. W widokach 7 i 30 dni porównywane są przyrosty. Tabela questów pokazuje aktualny stan, niezależnie od okresu.
 
 - Poziom rzeczywisty pochodzi z pola `level` API. Poziom wirtualny wynika z XP i kończy się na 120, a dla Invention na 150 według osobnej krzywej. Nazwy i ikony 29 umiejętności pochodzą z [listy umiejętności RS3](https://runescape.wiki/w/Skills), progi z [tabeli XP](https://runescape.wiki/w/Experience/Table). Grafiki gry należą do Jagex. Plik `site/skill-icons.png` zawiera ikony z tej listy w porządku alfabetycznym.
 - Odpowiedź wyszukiwarki obejmuje `playerData`, `playerEvents`, `updatedAtUtc` i `history`. Jednostki sprawdzono 6 grudnia 2026 na odczycie Vicky_y. Bieżące `Attack.fine_xp = 54364650` odpowiadało historycznemu `skills.Attack = 5436465` w tym samym momencie. Historię XP interpretuje się bez dodatkowego dzielenia. [Format Jagex Player Data](https://developer.runescape.com/platform/modules/adventurers-log/player-data.html)
@@ -35,13 +35,18 @@ Szczegóły questa porównują rzeczywiste poziomy, punkty questowe i statusy gr
 
 Katalog powstał z szablonów `Quest details` na stronach questów i z [Module:Questreq/data](https://runescape.wiki/w/Module:Questreq/data). Zawiera przetworzone dane autorów RuneScape Wiki na licencji [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Pole `rev` wskazuje rewizję strony Wiki, a `retrievedOn` datę odczytu. W katalogu stosujemy ID Jagex oraz warianty tytułów dla pozycji bez ID.
 
-## Przewodnik, cel i szlak do Quest Cape
+## Wyprawa, karty umiejętności, Kronika i Gablota
 
-Wszystko poniżej jest liczone w przeglądarce z odczytu postaci i z historii odczytów (`site/planner.js`).
+Wszystko poniżej jest liczone w przeglądarce z odczytu postaci, z historii odczytów i z katalogu questów.
 
-- **Przewodnik** pod kartą postaci daje 1–3 rady. Ton zależy od etapu postaci: świeża (poziom całkowity poniżej 500), w drodze albo zmaksowana.
-- **Cel** to domyślnie najbliższe 99 albo prawdziwy limit umiejętności powyżej 99, a przy niskich poziomach najbliższa dziesiątka. Własny cel zapisuje się w przeglądarce. Data wynika z tempa z ostatnich 14 dni historii. Przy historii krótszej niż 2 dni albo bez przyrostu karta mówi, że daty nie da się jeszcze podać.
-- **Najbliższe awanse**: najpierw umiejętności z co najmniej 75% drogi do następnego poziomu, od najwyższego poziomu. Resztę miejsc dopełnia najwyższy procent. Umiejętności na prawdziwym limicie (99, 110 albo 120, tabela `raisedCaps` w `site/data.js`) są pominięte.
-- **Droga do Max Cape** liczy XP do 99 w każdej umiejętności, także w Invention ([wymagania](https://runescape.wiki/w/Max_cape)).
-- **Szlak do Quest Cape** liczy brakujące QP i wszystkie questy, także te za 0 QP. Miniquesty i questy sezonowe nie są wymagane, więc nie trafiają do rad (`questKind` w `site/data.js`; nowy quest sezonowy trzeba tam dopisać). „Odblokowuje N” to liczba nieukończonych questów, które wymagają danego questa bezpośrednio lub przez inne questy, według katalogu wymagań Wiki. Świeża postać dostaje questy od najłatwiejszych.
-- **Przyrosty** to trzeci widok umiejętności: XP dziś (od ostatniego odczytu sprzed północy czasu polskiego), w 7 i w 30 dni. Gdy historia jest krótsza od okresu, tabela podaje datę początku.
+- **Wyprawa** (`site/expeditions.js`): gracz wybiera cel, a strona pokazuje jeden następny krok, brakujące poziomy i drogę do celu. Cele questowe są w `questExpeditions`; każdy ma quest końcowy (`root`) i nagrodę sprawdzoną na Wiki. Wyprawę zleca postać (`patrons`) tylko wtedy, gdy gracz ukończył jej questa. Dowolny poziom ustawia się w karcie umiejętności.
+- **Plecak** (`site/backpack.js`): lista przedmiotów i poziomów na questa do odhaczania na telefonie. Listy pochodzą z katalogu wymagań, a niejednoznaczne wpisy mają ręczne poprawki w `packFixes`.
+- **Karta umiejętności** (`site/skill-card.js`): dotknięcie umiejętności otwiera drogę do 99 i prawdziwego limitu (tabela `raisedCaps` w `site/data.js`), questy, które ten poziom blokuje, i przycisk ustawiający wyprawę.
+- **Kronika** (`site/chronicle.js`): „Gdy Cię nie było…” porównuje odczyt z ostatnią wizytą w tej przeglądarce (przerwa co najmniej 30 minut). Rozdziały powstają z wpisów dziennika: polowania, Daemonheim, questy, serie i okrągłe poziomy. Dla Vicky_y dochodzą wpisy z `data/events/`. Pełny dziennik jest pod spodem.
+- **Gablota peleryn i metal** (`site/capes.js`): zdobyte peleryny i jedna następna. Max Cape to 99 w każdej umiejętności, także w Invention ([wymagania](https://runescape.wiki/w/Max_cape)). Rama karty postaci ma metal według średniego poziomu umiejętności; przycisk na karcie ją wyłącza. Portret postaci pochodzi z serwera Jagex, a gdy się nie wczyta, zostaje inicjał.
+- **Duch i lina** (`site/rope.js`): Duch porównuje XP z ostatnich 7 albo 30 dni z poprzednim, równie długim okresem tej samej postaci. Przycisk pojawia się, gdy historia obejmuje oba okresy. Tak samo narysowany jest pojedynek graczy: jeden wiersz na umiejętność, dokładne liczby po dotknięciu.
+- **Najbliższe awanse**: najpierw umiejętności z co najmniej 75% drogi do następnego poziomu, od najwyższego poziomu. Resztę miejsc dopełnia najwyższy procent. Umiejętności na prawdziwym limicie są pominięte.
+- **Szlak do Quest Cape** liczy brakujące QP i wszystkie questy, także te za 0 QP. Miniquesty i questy sezonowe nie są wymagane (`questKind` w `site/data.js`; nowy quest sezonowy trzeba tam dopisać). „Odblokowuje N” to liczba nieukończonych questów, które wymagają danego questa bezpośrednio lub przez inne questy.
+- **Przyrosty** to drugi widok umiejętności: XP dziś (od ostatniego odczytu sprzed północy czasu polskiego), w 7 i w 30 dni. Gdy historia jest krótsza od okresu, tabela podaje datę początku.
+
+Wybrana wyprawa, odhaczone przedmioty, ostatnia wizyta i wyłącznik metalu są zapisane tylko w przeglądarce (`rs-helper:expedition|pack|visit:<nick>`, `rs-helper:metal`).

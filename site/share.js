@@ -151,7 +151,9 @@ function profileShare(player, skills) {
     filename: `rs-helper-${nickKey(name).replace(/ /g, '_')}.png`,
     async paint(ctx, p) {
       const { sprite } = await shareAssets(p);
-      draw.frame(ctx, p);
+      // Rama obrazka jest z tego samego metalu co karta postaci.
+      const metal = metalOn() ? metalFor(current.levels) : null;
+      draw.frame(ctx, metal ? { ...p, frameHi: metal.hi, frameLo: metal.lo } : p);
       draw.text(ctx, 'KARTA POSTACI · RUNESCAPE 3', 48, 72, { font: `600 17px ${p.body}`, color: p.muted, shadow: false });
       ctx.save();
       ctx.font = `800 64px ${p.heading}`;
@@ -198,7 +200,7 @@ function profileShare(player, skills) {
         const rankValue = current.ranks?.[skill];
         if (rankValue) draw.text(ctx, '#' + number.format(rankValue), x + 48, y + 30, { font: `400 15px ${p.body}`, color: p.muted, shadow: false, max: 80 });
       });
-      draw.footer(ctx, p, link, `Odczyt ${shortDate.format(Date.parse(current.at))}`);
+      draw.footer(ctx, p, link, `Odczyt ${shortDate.format(Date.parse(current.at))}${metal ? ` · Metal: ${metal.name}` : ''}`);
     },
   };
 }

@@ -2,7 +2,7 @@
    13. Responsywność (od najszerszych ekranów do najwęższych)
    ========================================================================== */
 /* Linki-przyciski w kartach mają co najmniej 24 px wysokości (WCAG 2.2), w obu stylach. */
-:is(.insight, .quest-cape) .insight-link, :is(.insight, .quest-cape) .insight-link:hover:not(:disabled) { min-height: 24px; padding-block: 4px; }
+.quest-cape .insight-link, .quest-cape .insight-link:hover:not(:disabled) { min-height: 24px; padding-block: 4px; }
 .gain-sort { min-height: 28px; }
 /* Rozwijane „Starsze wpisy” i link w stopce też mają wygodne pole dotyku. */
 #more-events > summary { width: fit-content; padding-block: 6px; }
@@ -29,7 +29,7 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 /* Na ekranach dotykowych cele są wyższe, a pola mają 16 px, bo mniejsze iPhone powiększa razem z całą stroną. */
 @media (pointer: coarse) {
   input:is([type=search], [type=date], [type=number]), select { font-size: 16px !important; }
-  :is(.insight, .quest-cape) .insight-link, :is(.insight, .quest-cape) .insight-link:hover:not(:disabled) { min-height: 36px; }
+  .quest-cape .insight-link, .quest-cape .insight-link:hover:not(:disabled) { min-height: 36px; }
   .quest-details > summary { padding-block: 9px !important; }
   .back-link { padding-block: 9px; margin: -9px 0 7px; }
   .demo-link { min-height: 44px; margin-top: 12px; }
@@ -70,7 +70,6 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 }
 
 @media (max-width: 700px) {
-  #rival-control { display: grid; }
   .compare-table .extra-column { display: none; }
   .compare-table th, .compare-table td { padding-inline: 5px; }
   .compare-table th:first-child { width: 34%; }
@@ -90,15 +89,6 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 @media (max-width: 600px) {
   .panel { --pad-y: 18px; --pad-x: 16px; }
   .top-inner { column-gap: 10px; }
-  .skill-grid[data-view=cards] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  /* Karty: nazwa ma cały pierwszy wiersz, poziom i XP schodzą niżej. */
-  .skill-grid[data-view=cards] .skill-card { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; padding: 8px 10px; }
-  .skill-grid[data-view=cards] .skill-card-head { display: contents; }
-  .skill-grid[data-view=cards] .skill-label { grid-column: 1 / -1; font-size: .85rem; gap: 5px; }
-  .skill-grid[data-view=cards] .skill-xp { justify-self: end; }
-  .skill-grid[data-view=cards] .skill-meter,
-  .skill-grid[data-view=cards] .progress-text { grid-column: 1 / -1; }
-  .skill-grid[data-view=cards] .skill-level { font-size: 1.15rem; }
   /* Karta postaci: awatar obok nicka, liczniki 2 × 2. */
   .profile-hero { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 18px 16px; }
   .avatar { width: 76px; height: 92px; }
@@ -111,15 +101,6 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
   .timeline time { font-size: .74rem; white-space: normal; line-height: 1.35; padding-top: 3px; }
   .chat-box { padding: 8px 10px; }
   .chat-filters button { font-size: .8rem; padding-inline: 2px; }
-  .levelup { padding: 10px 12px; gap: 10px; }
-  /* Przewodnik: portret obok imienia, rady na całą szerokość. */
-  .guide { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; align-items: center; }
-  .guide-body { display: contents; }
-  .guide-portrait { grid-row: span 2; width: 52px; height: 52px; }
-  .guide-greeting { margin: 0; }
-  .guide-tips { grid-column: 1 / -1; margin-top: 10px; }
-  .guide-portrait svg, .guide-portrait canvas { width: 40px; height: 40px; }
-  .guide-action { width: 100%; }
 }
 
 @media (max-width: 460px) {
@@ -161,8 +142,5 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 }
 
 @media (max-width: 360px) {
-  /* Najwęższe telefony: gdy nazwa nie mieści się obok liczb, liczby schodzą niżej zamiast ucinać nazwę. */
-  .insight-list li { flex-wrap: wrap; justify-content: end; row-gap: 0; }
-  .insight-list li > :first-child { flex: 1 0 auto; max-width: 100%; }
   .compare-table .skill-name { font-size: .74rem; }
 }

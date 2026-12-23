@@ -269,6 +269,12 @@ async function fetchArchivedHistory(name, signal) {
   return [];
 }
 
+// Archiwum wpisów istnieje tylko u śledzonych postaci, więc pytamy o nie dopiero, gdy jest historia XP.
+async function attachArchive(snapshot, name, signal) {
+  snapshot.archiveHistory = await fetchArchivedHistory(name, signal);
+  snapshot.archiveEvents = snapshot.archiveHistory.length ? await fetchArchivedEvents(name) : [];
+}
+
 async function fetchPublishedProfile(name, signal) {
   const key = nickKey(name).replace(/ /g, '_');
   const path = key === 'vicky_y' ? './vicky_y.json' : './data/profiles/' + encodeURIComponent(key) + '.json';
@@ -277,7 +283,7 @@ async function fetchPublishedProfile(name, signal) {
   const snapshot = await response.json();
   if (nickKey(snapshot?.playerData?.name ?? '') !== nickKey(name) ||
       !Number.isFinite(Date.parse(snapshot.updatedAtUtc))) return null;
-  snapshot.archiveHistory = await fetchArchivedHistory(name, signal);
+  await attachArchive(snapshot, name, signal);
   return snapshot;
 }
 
@@ -315,7 +321,7 @@ async function fetchLiveSnapshot(name, signal) {
   if (!snapshot?.playerData?.name || !Number.isFinite(Date.parse(snapshot.updatedAtUtc))) {
     throw lookupError('Serwer zwrócił niepełną odpowiedź.', 'Spróbuj ponownie za chwilę.', true);
   }
-  snapshot.archiveHistory = await fetchArchivedHistory(snapshot.playerData.name, signal);
+  await attachArchive(snapshot, snapshot.playerData.name, signal);
   return snapshot;
 }
 

@@ -15,7 +15,7 @@
   <meta property="og:site_name" content="RS Helper">
   <meta property="og:locale" content="pl_PL">
   <meta property="og:title" content="RS Helper · Tracker RuneScape 3">
-  <meta property="og:description" content="Poziomy, historia XP, questy i pojedynki graczy RuneScape 3. Przewodnik podpowie, co robić dalej.">
+  <meta property="og:description" content="Poziomy, historia XP, questy i pojedynki graczy RuneScape 3. Wybierz wyprawę i zobacz następny krok.">
   <meta property="og:url" content="https://zeth888.github.io/rs-helper/">
   <meta property="og:image" content="https://zeth888.github.io/rs-helper/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -38,6 +38,13 @@
   <script src="./hiscores.js?v=etap3" defer></script>
   <script src="./insights.js?v=etap3" defer></script>
   <script src="./planner.js?v=etap3" defer></script>
+  <script src="./sheet.js?v=etap3" defer></script>
+  <script src="./skill-card.js?v=etap3" defer></script>
+  <script src="./expeditions.js?v=etap3" defer></script>
+  <script src="./backpack.js?v=etap3" defer></script>
+  <script src="./capes.js?v=etap3" defer></script>
+  <script src="./chronicle.js?v=etap3" defer></script>
+  <script src="./rope.js?v=etap3" defer></script>
   <script src="./app.js?v=etap3" defer></script>
   <script src="./share.js?v=etap3" defer></script>
   <script src="./compare.js?v=etap3" defer></script>
@@ -59,7 +66,7 @@
       <a class="tab" href="#profile" data-icon="hat">Profil</a>
       <a class="tab" href="#skills" data-icon="stats">Umiejętności</a>
       <a class="tab" href="#history" data-icon="chart">Historia XP</a>
-      <a class="tab" href="#activity" data-icon="book">Dziennik</a>
+      <a class="tab" href="#activity" data-icon="book">Kronika</a>
       <a class="tab" href="#minigames" data-icon="trophy" hidden>Minigry</a>
       <a class="tab" href="#quests" data-icon="scroll">Questy</a>
     </nav>
@@ -68,7 +75,7 @@
     <section id="lookup" class="hero lookup" aria-labelledby="lookup-title">
       <p class="eyebrow">RuneScape 3 · Wyszukiwarka</p>
       <h1 id="lookup-title">Znajdź gracza</h1>
-      <p class="lookup-lead">Wpisz nick swojej postaci z RuneScape 3. Zobaczysz poziomy, historię XP i dziennik przygód, a Przewodnik podpowie, co robić dalej.</p>
+      <p class="lookup-lead">Wpisz nick swojej postaci z RuneScape 3. Zobaczysz poziomy, historię XP i kronikę przygód, a Wyprawa pokaże następny krok do celu.</p>
       <form class="player-search" id="player-search" role="search">
         <label for="player-name">Nick postaci</label>
         <div>
@@ -80,9 +87,9 @@
         <div id="search-help" class="search-help" hidden></div>
       </form>
       <ul class="lookup-features">
-        <li><span data-icon="hat" data-icon-size="28"></span><span><b>Przewodnik</b> rady wyliczone z Twoich statystyk i questów</span></li>
-        <li><span data-icon="scroll" data-icon-size="28"></span><span><b>Szlak do Quest Cape</b> od którego questa zacząć, żeby otworzyć najwięcej kolejnych</span></li>
-        <li><span data-icon="target" data-icon-size="28"></span><span><b>Cel z datą</b> kiedy przy obecnym tempie wbijesz następne 99</span></li>
+        <li><span data-icon="target" data-icon-size="28"></span><span><b>Wyprawa</b> wybierasz cel, a strona pokazuje następny krok i co na niego zabrać</span></li>
+        <li><span data-icon="stats" data-icon-size="28"></span><span><b>Karta umiejętności</b> droga do 99 i limitu oraz questy, które blokuje skill</span></li>
+        <li><span data-icon="book" data-icon-size="28"></span><span><b>Kronika</b> co się zmieniło, gdy Cię nie było, i Twoje najlepsze polowania</span></li>
       </ul>
       <a class="demo-link" href="?demo=1#profile" data-icon="scroll">Zobacz przykładowy profil Vicky_y</a>
     </section>
@@ -109,15 +116,15 @@
           <div class="compare-options">
             <fieldset class="choices" id="period"><legend>Okres</legend><div class="choice-items"><label><input type="radio" name="period" value="0" checked><span>Teraz</span></label><label><input type="radio" name="period" value="7"><span>7 dni</span></label><label><input type="radio" name="period" value="30"><span>30 dni</span></label></div></fieldset>
             <fieldset class="choices" id="level-mode"><legend>Poziomy</legend><div class="choice-items"><label><input type="radio" name="level-mode" value="actual" checked><span>Rzeczywiste</span></label><label><input type="radio" name="level-mode" value="virtual"><span>Wirtualne</span></label></div></fieldset>
-            <fieldset class="choices" id="reference"><legend>Porównaj względem</legend><div class="choice-items"></div></fieldset>
-            <fieldset class="choices" id="rival-control" hidden><legend>Drugi widoczny gracz</legend><div class="choice-items" id="rival"></div></fieldset>
+            <fieldset class="choices" id="pair" hidden><legend>Kto przeciąga linę</legend><div class="choice-items"></div></fieldset>
           </div>
           <p id="period-note" class="footnote" hidden>Przyrost liczymy od odczytu najbliższego 7 lub 30 dniom wstecz (różnica do 1 lub 3 dni). Dokładne daty, w czasie polskim, są pod nickami.</p>
           <h2>Podsumowanie</h2>
           <div id="compare-summary"></div>
         </div>
         <section class="panel">
-          <div class="section-head"><h2>Umiejętności</h2><fieldset class="choices" id="skill-order"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="skill-order" value="gap" checked><span>Największa różnica</span></label><label><input type="radio" name="skill-order" value="game"><span>Jak w grze</span></label></div></fieldset></div>
+          <div class="section-head"><h2>Umiejętności</h2><fieldset class="choices" id="rope-measure"><legend>Miara</legend><div class="choice-items"><label><input type="radio" name="rope-measure" value="xp" checked><span>XP</span></label><label><input type="radio" name="rope-measure" value="cap"><span>% drogi do limitu</span></label></div></fieldset><fieldset class="choices" id="skill-order"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="skill-order" value="gap" checked><span>Największa różnica</span></label><label><input type="radio" name="skill-order" value="game"><span>Jak w grze</span></label></div></fieldset></div>
+          <p class="footnote" id="rope-hint">Dłuższy pasek ma ten, kto wygrywa. Dotknij wiersza, żeby zobaczyć dokładne liczby.</p>
           <div id="compare-skills"></div>
           <details id="compare-ties" class="compare-ties" hidden><summary></summary><div id="compare-tie-table"></div></details>
         </section>
@@ -145,6 +152,7 @@
         <p class="eyebrow">RuneScape 3 · Karta postaci</p>
         <h1 id="player" tabindex="-1">Vicky_y</h1>
         <ul class="hero-badges" id="hero-badges" aria-label="Poziom bojowy i ranga"></ul>
+        <button type="button" class="metal-toggle" id="metal-toggle" aria-pressed="true" hidden></button>
         <p class="stamp" id="snapshot">Wczytywanie danych z Jagex…</p>
       </div>
       <div class="hero-actions">
@@ -160,17 +168,27 @@
       </dl>
     </section>
     <p id="load-error" class="notice" role="status" hidden></p>
-    <section class="panel guide" id="guide" aria-labelledby="guide-title" hidden>
-      <div class="guide-portrait" data-icon="hat" data-icon-size="56" aria-hidden="true"></div>
-      <div class="guide-body">
-        <h2 id="guide-title">Przewodnik</h2>
-        <p class="guide-greeting" id="guide-greeting"></p>
-        <ol class="guide-tips" id="guide-tips"></ol>
+    <section class="panel away" id="away" aria-labelledby="away-title" hidden>
+      <span id="away-firework" data-icon="firework" data-icon-size="40" aria-hidden="true"></span>
+      <div class="away-text">
+        <h2 id="away-title"><span class="voice-rs3">Gdy Cię nie było…</span><span class="voice-classic">Witaj z powrotem w Gielinorze.</span></h2>
+        <div id="away-body"></div>
       </div>
+      <button type="button" id="away-close" class="sheet-close" aria-label="Schowaj podsumowanie">×</button>
     </section>
-    <section class="panel insights" id="insights" aria-labelledby="insights-title">
-      <div class="section-head"><h2 id="insights-title" data-icon="target" data-icon-size="24">Najważniejsze</h2></div>
-      <div class="insight-grid" id="insight-grid"></div>
+    <section class="panel expedition" id="expedition" aria-labelledby="expedition-title" hidden>
+      <p class="eyebrow" id="expedition-eyebrow">Wyprawa</p>
+      <h2 id="expedition-title" tabindex="-1">Dokąd teraz?</h2>
+      <div id="expedition-body"></div>
+    </section>
+    <section class="panel capes" id="capes" aria-labelledby="capes-title" hidden>
+      <div class="section-head">
+        <span id="cape-portrait"></span>
+        <h2 id="capes-title">Gablota peleryn</h2>
+        <span class="aside" id="cape-count"></span>
+      </div>
+      <ul class="cape-row" id="cape-row"></ul>
+      <button type="button" id="cape-all" aria-haspopup="dialog">Otwórz całą gablotę</button>
     </section>
     <section class="panel history-panel" id="history" aria-labelledby="history-title">
       <div class="section-head">
@@ -178,6 +196,7 @@
         <div class="history-controls" role="group" aria-label="Seria XP">
           <button type="button" id="history-total" aria-pressed="true">Łączne XP</button>
           <button type="button" id="history-pick" aria-haspopup="dialog" aria-controls="history-skills">Umiejętności</button>
+          <button type="button" id="history-ghost" aria-pressed="false" title="Wyścig z własnym tempem z poprzedniego okresu" hidden>Duch</button>
         </div>
       </div>
       <div class="history-controls history-range">
@@ -203,32 +222,39 @@
         </div>
         <div id="history-dates" aria-hidden="true"></div>
       </div>
+      <div id="ghost" class="ghost" hidden>
+        <h3>Ty kontra Ty sprzed <span class="history-controls" id="ghost-days" role="group" aria-label="Długość wyścigu"></span></h3>
+        <div id="ghost-body"></div>
+      </div>
       <p class="footnote" id="history-source">Odczyty z tego profilu są zapisywane w przeglądarce podczas wizyt.</p>
     </section>
     <section class="panel chat" id="activity" aria-labelledby="activity-title">
       <div class="section-head">
-        <h2 id="activity-title" data-icon="book" data-icon-size="24">Dziennik przygód</h2>
+        <h2 id="activity-title" data-icon="book" data-icon-size="24">Kronika</h2>
         <span class="aside" id="event-count"></span>
       </div>
-      <div class="chat-box">
-        <p class="chat-welcome" id="chat-welcome">Witaj w RS Helper. Oto najnowsze wieści o Twojej postaci.</p>
-        <ol id="recent-events" class="timeline chat-log"></ol>
-        <details id="more-events" hidden>
-          <summary>Starsze wpisy</summary>
-          <ol id="past-events" class="timeline chat-log"></ol>
-        </details>
-      </div>
-      <div class="chat-filters" role="group" aria-label="Pokaż wpisy dziennika">
-        <button type="button" data-event-filter="all" aria-pressed="true">Wszystko</button>
-        <button type="button" data-event-filter="levels" aria-pressed="false">Poziomy</button>
-        <button type="button" data-event-filter="quests" aria-pressed="false">Questy</button>
-        <button type="button" data-event-filter="other" aria-pressed="false">Pozostałe</button>
-      </div>
-      <div class="levelup" id="level-banner" hidden>
-        <div class="level-badge" aria-hidden="true"><span id="level-banner-level"></span></div>
-        <span class="level-firework" data-icon="firework" data-icon-size="44"></span>
-        <div><strong>Nowy poziom!</strong><p id="level-banner-text"></p></div>
-      </div>
+      <ol class="chapters" id="chapters" hidden></ol>
+      <details id="more-chapters" hidden>
+        <summary id="more-chapters-label">Starsze rozdziały</summary>
+        <ol class="chapters" id="past-chapters"></ol>
+      </details>
+      <details id="chat-log">
+        <summary>Pełny dziennik</summary>
+        <div class="chat-box">
+          <p class="chat-welcome" id="chat-welcome">Witaj w RS Helper. Oto wpisy z gry.</p>
+          <ol id="recent-events" class="timeline chat-log"></ol>
+          <details id="more-events" hidden>
+            <summary>Starsze wpisy</summary>
+            <ol id="past-events" class="timeline chat-log"></ol>
+          </details>
+        </div>
+        <div class="chat-filters" role="group" aria-label="Pokaż wpisy dziennika">
+          <button type="button" data-event-filter="all" aria-pressed="true">Wszystko</button>
+          <button type="button" data-event-filter="levels" aria-pressed="false">Poziomy</button>
+          <button type="button" data-event-filter="quests" aria-pressed="false">Questy</button>
+          <button type="button" data-event-filter="other" aria-pressed="false">Pozostałe</button>
+        </div>
+      </details>
     </section>
     <section class="panel minigames" id="minigames" aria-labelledby="minigames-title" hidden>
       <div class="section-head"><h2 id="minigames-title" data-icon="trophy" data-icon-size="24">Minigry i osiągnięcia</h2></div>
@@ -266,24 +292,18 @@
           <h2 id="skills-title" data-icon="stats" data-icon-size="24">Umiejętności</h2>
           <span class="aside" id="skill-count"></span>
         </div>
+        <div class="near-levels" id="near-levels" hidden>
+          <h3>Najbliższe awanse</h3>
+          <ul id="near-list"></ul>
+        </div>
         <div class="view-group" role="group" aria-label="Widok umiejętności">
           <button type="button" data-skill-view="classic" aria-pressed="true" title="Zakładka umiejętności jak w grze" data-icon="stats" data-icon-size="22"><span>Jak w grze</span></button>
-          <button type="button" data-skill-view="cards" aria-pressed="false" title="Karty z paskami postępu" data-icon="cards" data-icon-size="22"><span>Karty</span></button>
           <button type="button" data-skill-view="gains" aria-pressed="false" title="Zdobyte XP: dziś, 7 i 30 dni" data-icon="chart" data-icon-size="22"><span>Przyrosty</span></button>
-        </div>
-        <div class="skill-tools">
-        <div class="sort-group" role="group" aria-label="Sortuj umiejętności">
-          <span>Sortuj:</span>
-          <button type="button" data-sort-skill="xp" aria-pressed="true" data-direction="descending">XP<span aria-hidden="true"></span></button>
-          <button type="button" data-sort-skill="level" aria-pressed="false">Poziom<span aria-hidden="true"></span></button>
-          <button type="button" data-sort-skill="progress" aria-pressed="false">Postęp<span aria-hidden="true"></span></button>
-          <button type="button" data-sort-skill="name" aria-pressed="false">Nazwa<span aria-hidden="true"></span></button>
-        </div>
         </div>
         <ul id="skill-list" class="skill-grid"></ul>
         <div id="skill-gains" class="skill-gains" hidden></div>
         <div class="skill-total"><span>Poziom całkowity</span><b id="skill-total">—</b></div>
-        <p class="skill-hint"><span class="hint-hover">Najedź na umiejętność, żeby zobaczyć XP.</span><span class="hint-touch">Dotknij umiejętności, żeby zobaczyć XP.</span></p>
+        <p class="skill-hint"><span class="hint-hover">Kliknij umiejętność, żeby zobaczyć jej drogę.</span><span class="hint-touch">Dotknij umiejętności, żeby zobaczyć jej drogę.</span></p>
       </section>
     </aside>
     </div>

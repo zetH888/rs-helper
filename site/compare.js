@@ -80,17 +80,15 @@ function playerChoices(id, values, selected) {
   (group.querySelector('.choice-items') ?? group).replaceChildren(...options);
 }
 
-function updateRival() {
-  const reference = Number(choice('reference'));
-  const previous = Number(choice('rival'));
-  const rivals = slots.map((slot, index) => [slot.name, index]).filter(([, index]) => index !== reference);
-  playerChoices('rival', rivals, rivals.some(([, index]) => index === previous) ? previous : rivals[0][1]);
-  get('rival-control').hidden = slots.length < 3;
+// Lina ma dwa końce, więc przy trzech graczach wybiera się parę. Tabele nadal pokazują wszystkich.
+function updatePairs() {
+  const pairs = slots.flatMap((left, i) => slots.slice(i + 1).map((right, j) => [`${left.name} vs ${right.name}`, `${i}-${i + 1 + j}`]));
+  playerChoices('pair', pairs, pairs[0][1]);
+  get('pair').hidden = slots.length < 3;
 }
 
 function makeTable(target, title, rows) {
-  const reference = Number(choice('reference'));
-  const rival = Number(choice('rival'));
+  const { reference, rival } = viewState();
   const columnClass = index => index === reference ? 'reference-column' :
     index === rival ? 'rival-column' : 'extra-column';
   const table = element('table', undefined, 'compare-table');
@@ -100,7 +98,6 @@ function makeTable(target, title, rows) {
   slots.forEach((slot, index) => {
     const th = element('th', slot.name, columnClass(index));
     th.scope = 'col';
-    if (index === reference) th.append(element('small', 'Punkt odniesienia', 'reference-label'));
     header.append(th);
   });
   header.firstElementChild.scope = 'col';
@@ -204,30 +201,47 @@ function metricCells(metric, name, unit, view, { bars = false, lower = false, pr
 }
 
 const viewState = () => ({ days: Number(choice('period')), virtual: choice('level-mode') === 'virtual',
-  reference: Number(choice('reference')), rival: Number(choice('rival')) });
+  reference: pairOf()[0], rival: pairOf()[1], byCap: choice('rope-measure') === 'cap' && !Number(choice('period')) });
+const pairOf = () => (choice('pair') ?? '0-1').split('-').map(Number);
 const xpOf = (slot, name, view) => slot ? measurement({ ...slot, usedDates: new Set() }, 'xp', name, view).value : NaN;
 
-// Różnica XP w jednym skillu między widocznymi graczami; NaN, gdy komuś brakuje danych.
-function skillGap(name, view) {
-  const values = slots.filter(slot => slot.player).map(slot => xpOf(slot, name, view));
-  if (values.length < 2 || !values.every(Number.isFinite)) return NaN;
-  return Math.max(...values) - Math.min(...values);
+// Długość liny: XP albo procent drogi do prawdziwego limitu, który wyrównuje bardzo różne konta.
+function ropeValue(slot, name, view) {
+  const xp = slot?.player ? xpOf(slot, name, view) : NaN;
+  return view.byCap && Number.isFinite(xp) ? Math.min(100, xp / levelXP(name, skillCap(name)) * 100) : xp;
 }
 
-// Na telefonie pełne 200 000 000 XP nie mieści się w kolumnie, więc jest skrót (200,0m), a całość w dymku.
-const narrowScreen = matchMedia('(max-width: 600px)');
-narrowScreen.addEventListener('change', () => { if (slots.length) renderMetrics(); });
+// Różnica między graczami z wybranej pary; NaN, gdy komuś brakuje danych.
+function skillGap(name, view) {
+  const [left, right] = [view.reference, view.rival].map(index => ropeValue(slots[index], name, view));
+  return Math.abs(left - right);
+}
 
-function skillRow(name, view) {
-  const levels = metricCells('level', name, 'poz.', view);
-  const xp = metricCells('xp', name, 'XP', view, { bars: true, compact: narrowScreen.matches });
-  return [skillLabel(name), levels.map((level, i) => {
-    const cell = element('div');
-    cell.append(level, xp[i]);
-    const rank = !view.days && slots[i].player?.current.ranks?.[name];
-    if (rank) cell.append(element('small', `ranga #${number.format(rank)}`, 'compare-rank'));
-    return cell;
-  })];
+const percent = value => `${value >= 100 ? 100 : Math.floor(value * 10) / 10}%`.replace('.', ',');
+function skillRope(name, view) {
+  const pair = [view.reference, view.rival];
+  const names = pair.map(index => slots[index].name);
+  const [left, right] = pair.map(index => ropeValue(slots[index], name, view));
+  return ropeRow({
+    key: `duel:${name}`, name, left, right, owners: names, format: view.byCap ? percent : value => (view.days && value > 0 ? '+' : '') + formatXP(value),
+    detail: () => {
+      const levels = metricCells('level', name, 'poz.', view);
+      const xp = metricCells('xp', name, 'XP', view);
+      return pair.map(index => {
+        const cell = element('div', undefined, 'rope-player');
+        cell.append(element('b', slots[index].name), levels[index], xp[index]);
+        const rank = !view.days && slots[index].player?.current.ranks?.[name];
+        if (rank) cell.append(element('small', `ranga #${number.format(rank)}`, 'compare-rank'));
+        return cell;
+      });
+    },
+  });
+}
+
+function renderRope(target, names, view) {
+  const list = element('ul', undefined, 'rope');
+  list.append(...names.map(name => skillRope(name, view)));
+  target.replaceChildren(ropeHead(slots[view.reference].name, slots[view.rival].name), list);
 }
 
 function renderMetrics() {
@@ -237,7 +251,7 @@ function renderMetrics() {
     slot.baselines = view.days && slot.player ? periodReadings(slot.player, view.days) : [];
     slot.usedDates = new Set();
   }
-  const levelTitle = view.virtual ? 'Poziom wirtualny' : 'Poziom rzeczywisty';
+  get('rope-measure').hidden = view.days > 0;
   const summary = [];
   if (!view.days) summary.push(['Poziom bojowy', metricCells('combat', null, '', view, { bars: true })]);
   summary.push(['Poziom całkowity', metricCells('level', null, '', view, { bars: true })],
@@ -250,7 +264,7 @@ function renderMetrics() {
 
   // Najpierw skille, w których dzieli Was najwięcej XP; remisy chowamy pod jedną linijką.
   const order = choice('skill-order') ?? 'gap';
-  const loaded = slots.filter(slot => slot.player).length >= 2;
+  const loaded = slots[view.reference].player && slots[view.rival].player;
   const gaps = new Map(skillNames.map(name => [name, skillGap(name, view)]));
   let shown = order === 'game' ? gameSkillOrder.filter(name => skillNames.includes(name)) : [...skillNames];
   let ties = [];
@@ -262,13 +276,14 @@ function renderMetrics() {
       return right - left || alphabet.compare(a, b);
     });
   }
-  makeTable(get('compare-skills'), levelTitle + ' i XP', shown.map(name => skillRow(name, view)));
+  renderRope(get('compare-skills'), shown, view);
   const tieBox = get('compare-ties');
   tieBox.hidden = !ties.length;
+  get('compare-tie-table').replaceChildren();
   if (ties.length) {
-    const what = view.days ? 'ten sam przyrost XP' : 'tyle samo XP';
+    const what = view.days ? 'ten sam przyrost XP' : view.byCap ? 'ta sama część drogi' : 'tyle samo XP';
     tieBox.querySelector('summary').textContent = `Remisy: ${plural(ties.length, ['umiejętność', 'umiejętności', 'umiejętności'])} (${what}) · ${ties.join(', ')}`;
-    makeTable(get('compare-tie-table'), levelTitle + ' i XP', ties.map(name => skillRow(name, view)));
+    renderRope(get('compare-tie-table'), ties, view);
   }
   renderVerdict(view);
   renderComparedMinigames(view);
@@ -318,7 +333,7 @@ function renderVerdict(view) {
   const reference = slots[view.reference];
   const cards = [];
   slots.forEach((slot, index) => {
-    if (index === view.reference) return;
+    if (index !== view.rival) return;
     if (slot.loading || reference?.loading) {
       // Miejsce na wynik jest zajęte od początku, więc reszta strony nie zjeżdża, gdy przyjdą dane.
       const placeholder = element('div', undefined, 'skeleton duel-loading');
@@ -559,8 +574,8 @@ get('compare-form').addEventListener('submit', event => {
   get('player-states').replaceChildren();
   slots = names.map(newSlot);
   expandedTables.clear();
-  playerChoices('reference', names.map((name, index) => [name, index]), 0);
-  updateRival();
+  updatePairs();
+  openRopes.clear();
   renderMetrics();
   renderComparisonQuests();
   for (const slot of slots) loadSlot(slot, comparisonRequest);
@@ -576,7 +591,7 @@ get('compare-form').addEventListener('submit', event => {
   window.history.replaceState(null, '', duelLink(names).replace('#', rest ? '&' + rest + '#' : '#'));
   document.title = `${names.join(' vs ')} · RS Helper`;
 });
-for (const id of ['period', 'level-mode', 'skill-order']) get(id).addEventListener('change', renderMetrics);
+for (const id of ['period', 'level-mode', 'skill-order', 'rope-measure', 'pair']) get(id).addEventListener('change', renderMetrics);
 get('quest-view').addEventListener('change', () => {
   expandedTables.delete('compare-quests');
   renderComparisonQuests();
@@ -585,16 +600,7 @@ get('compare-edit').addEventListener('click', () => {
   delete get('compare').dataset.compact;
   compareInputs[0].focus();
 });
-
-get('reference').addEventListener('change', () => {
-  updateRival();
-  renderMetrics();
-  renderComparisonQuests();
-});
-get('rival').addEventListener('change', () => {
-  renderMetrics();
-  renderComparisonQuests();
-});
+get('pair').addEventListener('change', renderComparisonQuests);
 get('compare-quest-search').addEventListener('input', renderComparisonQuests);
 
 if (openingDuel) openDuel(openingDuel);
