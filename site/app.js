@@ -361,7 +361,8 @@ function display(snapshot) {
   const events = joinEvents(snapshot.archiveEvents ?? [], Array.isArray(playerEvents?.events) ? playerEvents.events : []);
   get('activity').hidden = !Array.isArray(playerEvents?.events);
   get('player').textContent = playerData.name;
-  document.title = `${playerData.name} · RS Helper`;
+  // Odczyt, który przyszedł w trakcie pojedynku, nie zmienia tytułu ani przewinięcia porównania.
+  if (location.hash !== '#compare') document.title = `${playerData.name} · RS Helper`;
   get('chat-welcome').textContent = `Witaj w RS Helper. Oto wpisy z gry o postaci ${playerData.name}.`;
   get('crest-letter').textContent = playerData.name.trim().charAt(0).toUpperCase();
   const time = element('time', date.format(new Date(snapshot.updatedAtUtc)));
@@ -547,7 +548,7 @@ function showPlayer(name, snapshot, background = false) {
   notice.textContent = message;
   notice.hidden = !snapshot.fromArchive && !message.includes('Dane częściowe.');
   get('search-status').textContent = message;
-  if (!background) {
+  if (!background && location.hash !== '#compare') {
     get('player').focus({ preventScroll: true });
     if (!(firstView && scrollToLinkedSection())) window.scrollTo(0, 0);
   }
@@ -622,6 +623,9 @@ async function searchPlayer(name, background = false) {
   if (!background) {
     get('search-help').hidden = true;
     delete get('search-status').dataset.state;
+    // Adres zmienia się od razu, więc „Wstecz” w trakcie pobierania wraca do poprzedniego gracza.
+    setPlayerUrl(name);
+    shownKey = playerKey(name);
     get('lookup').hidden = false;
     status.textContent = `Pobieram profil ${name}…`;
     get('lookup-loading').hidden = false;
@@ -635,15 +639,12 @@ async function searchPlayer(name, background = false) {
     const snapshot = await fetchSnapshot(name, signal);
     if (request.signal.aborted) return;
     rememberSnapshot(name, snapshot);
-    if (!background) setPlayerUrl(name);
     delete status.dataset.failed;
     showPlayer(name, snapshot, background);
   } catch (error) {
     if (!request.signal.aborted && !background) {
-      // Adres i tytuł nie mogą dalej wskazywać poprzedniego gracza; „Wstecz” do niego wraca.
-      setPlayerUrl(name);
+      // Tytuł nie może dalej wskazywać poprzedniego gracza; „Wstecz” do niego wraca.
       activeName = '';
-      shownKey = playerKey(name);
       status.dataset.failed = '';
       if (location.hash !== '#compare') document.title = pageTitle;
       showSearchError(name, requestError(error));

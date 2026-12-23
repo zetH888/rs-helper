@@ -208,15 +208,11 @@ function profileShare(player, skills) {
 
 function ensureShareDialog() {
   if (shareDialog) return shareDialog;
-  const dialog = element('dialog', undefined, 'share-dialog');
-  dialog.id = 'share-dialog';
-  dialog.setAttribute('aria-labelledby', 'share-title');
-  const head = element('form', undefined, 'section-head');
-  head.method = 'dialog';
-  const close = element('button', '×');
-  close.setAttribute('aria-label', 'Zamknij udostępnianie');
-  head.append(element('h2', 'Udostępnij', undefined), close);
-  head.firstElementChild.id = 'share-title';
+  // To samo okno co karta skilla: „Wstecz” zdejmuje je, zamiast zmieniać gracza pod spodem.
+  const sheet = createSheet('share-dialog', 'Zamknij udostępnianie');
+  const { body } = sheet;
+  sheet.dialog.classList.add('share-dialog');
+  sheet.title.textContent = 'Udostępnij';
   const figure = element('figure', undefined, 'share-preview');
   const image = element('img');
   image.alt = '';
@@ -241,11 +237,9 @@ function ensureShareDialog() {
   actions.append(copy, download, copyImage, native);
   const status = element('p', '', 'share-status');
   status.setAttribute('role', 'status');
-  dialog.append(head, figure, linkLabel, actions, status);
-  document.body.append(dialog);
-  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  body.append(figure, linkLabel, actions, status);
   linkInput.addEventListener('focus', () => linkInput.select());
-  shareDialog = { dialog, image, caption, linkInput, copy, download, copyImage, native, status };
+  shareDialog = { sheet, image, caption, linkInput, copy, download, copyImage, native, status };
   return shareDialog;
 }
 
@@ -267,8 +261,10 @@ async function openShare(share) {
   ui.image.alt = share.title;
   if (ui.image.src) URL.revokeObjectURL(ui.image.src);
   ui.image.removeAttribute('src');
-  if (!ui.dialog.open) ui.dialog.showModal();
-  ui.copy.focus();
+  openSheet(ui.sheet);
+  // Na niskim ekranie fokus na przycisku nie może przewinąć podglądu poza widok.
+  ui.copy.focus({ preventScroll: true });
+  ui.sheet.body.scrollTop = 0;
   let blob = null;
   ui.copy.onclick = async () => {
     const done = await copyText(share.link);
