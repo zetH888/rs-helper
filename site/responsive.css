@@ -51,6 +51,8 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
   }
   /* Po przesunięciu zakładki gasną też przy lewej krawędzi. */
   #profile-nav[data-scrolled] { mask-image: linear-gradient(90deg, transparent, #000 28px calc(100% - 28px), transparent); }
+  /* Na końcu paska ostatnia zakładka jest cała widoczna. */
+  #profile-nav[data-end] { mask-image: linear-gradient(90deg, transparent, #000 28px); }
   #profile-nav::-webkit-scrollbar { display: none; }
   #profile-nav { gap: 4px; margin-bottom: -8px; }
   #profile-nav a { flex: none; min-height: 38px; padding: 0 10px; font-size: .86rem; }
@@ -144,3 +146,41 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 @media (max-width: 360px) {
   .compare-table .skill-name { font-size: .74rem; }
 }
+
+/* ==========================================================================
+   16. Czytelność i wygoda
+   ========================================================================== */
+/* Otwarte okno zatrzymuje stronę pod spodem. Miejsce na pasek przewijania jest stałe, więc układ nie skacze. */
+html { scrollbar-gutter: stable; }
+html:has(dialog[open]) { overflow: hidden; }
+/* Style ustawiają panelom position: relative; okno ma zostać na ekranie, a nie na początku strony. */
+dialog#history-skills { position: fixed; overscroll-behavior: contain; }
+:is(#history-skills, .share-dialog) .section-head button, button.sheet-close { min-width: 44px; min-height: 44px; font: 400 1.6rem/1 system-ui, sans-serif; }
+input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.footer { align-items: center; }
+
+/* Odznaki questów miały poniżej 10 px. */
+:is(.quest-difficulty, .quest-unlocks) { font-size: .75rem; }
+.quest-meta :is(.status, .quest-requirement) { font-size: .75rem; }
+.skill-near { font-size: .72rem; }
+.quest-blockers a { display: inline-block; padding-block: 5px; }
+.event-story > summary { padding-block: 2px; }
+.compare-quest-search { margin-top: 14px; }
+
+@media (max-width: 700px) {
+  /* „Nierozpoczęty” mieści się w swojej kolumnie, a przy bardzo dużej czcionce łamie się, zamiast wchodzić na sąsiednią. */
+  .compare-table th:first-child { width: 30%; }
+  .compare-table .status { gap: 4px; font-size: .75rem; min-width: 0; overflow-wrap: anywhere; }
+}
+@media (pointer: coarse) {
+  .quest-blockers a { padding-block: 9px; }
+}
+/* Przy dużej czcionce odznaki pod nickiem zawijają się zamiast poszerzać stronę. */
+.hero-badge { flex-wrap: wrap; min-width: 0; }
+:is(h2, .choice-text) { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 1000px) {
+  /* Klawiatura w górnej części panelu skilli: panel zjeżdża tak, żeby fokus nie był pod paskiem sekcji. */
+  .profile-layout .profile-side:has(.near-levels :focus-visible) { top: calc(var(--sticky-height, 0px) + 14px); }
+}
+#history-dates { flex-wrap: wrap; }
+#compare-summary, #compare .compare-options + #period-note + h2 { margin-top: 14px; }

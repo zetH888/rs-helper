@@ -98,7 +98,7 @@ function closeAway() {
 // Archiwum wpisów mają tylko śledzone postacie; Jagex podaje ostatnie 20.
 async function fetchArchivedEvents(name) {
   try {
-    const response = await fetch('./data/events/' + encodeURIComponent(nickKey(name).replace(/ /g, '_')) + '.json', { cache: 'no-cache', signal: AbortSignal.timeout(4000) });
+    const response = await earlyFetch('./data/events/' + encodeURIComponent(nickKey(name).replace(/ /g, '_')) + '.json', { cache: 'no-cache', signal: AbortSignal.timeout(4000) });
     if (response.ok) {
       const rows = await response.json();
       if (Array.isArray(rows)) return rows;

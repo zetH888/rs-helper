@@ -24,12 +24,19 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- Czcionka nagłówków wczytuje się od razu, żeby tytuły nie przeskakiwały. -->
   <link rel="preload" href="./fonts/cinzel-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/cinzel-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css?v=etap3">
   <link rel="stylesheet" href="./skin-rs3.css?v=etap3" id="skin-rs3">
   <link rel="stylesheet" href="./skin-classic.css?v=etap3" id="skin-classic" media="not all">
   <link rel="stylesheet" href="./responsive.css?v=etap3">
   <!-- Styl i motyw z poprzedniej wizyty ustawiamy przed pierwszym malowaniem, żeby nic nie mignęło. -->
-  <script>var r=document.documentElement;try{var s=localStorage.getItem('rs-helper:style'),t=localStorage.getItem('rs-helper:theme');var q=location.search,b=/[?&]vs=/.test(q)?'duel':/[?&]demo=1/.test(q)&&location.hash!=='#lookup'?'demo':/[?&]nick=/.test(q)?'nick':'';if(b)r.dataset.boot=b;if(t==='astral')r.dataset.theme='astral';if(s==='classic'){r.dataset.style='classic';document.getElementById('skin-rs3').media='not all';document.getElementById('skin-classic').media='all';var f=document.createElement('link');f.rel='preload';f.as='font';f.type='font/woff2';f.crossOrigin='';f.href='./fonts/alegreya-latin-wght-normal.woff2';document.head.appendChild(f)}}catch(e){}</script>
+  <script>var r=document.documentElement;try{var s=localStorage.getItem('rs-helper:style'),t=localStorage.getItem('rs-helper:theme');var q=location.search,b=/[?&]vs=/.test(q)?'duel':/[?&]demo=1/.test(q)&&location.hash!=='#lookup'?'demo':/[?&]nick=/.test(q)?'nick':'';if(b)r.dataset.boot=b;if(t==='astral')r.dataset.theme='astral';if(s==='classic'){r.dataset.style='classic';document.getElementById('skin-rs3').media='not all';document.getElementById('skin-classic').media='all';['latin','latin-ext'].forEach(function(n){var f=document.createElement('link');f.rel='preload';f.as='font';f.type='font/woff2';f.crossOrigin='';f.href='./fonts/alegreya-'+n+'-wght-normal.woff2';document.head.appendChild(f)})}}catch(e){}</script>
+  <!-- Dane gracza z linku pobieramy od razu, równolegle ze skryptami. earlyFetch w data.js odbiera gotową odpowiedź. -->
+  <script>(function(){try{var b=document.documentElement.dataset.boot,p=new URLSearchParams(location.search),e=window.earlyResponses={};
+    function get(u,c){e[u]=fetch(u,{cache:c});e[u].catch(function(){})}
+    if(b==='demo')['./vicky_y.json','./data/history/vicky_y.json','./data/events/vicky_y.json'].forEach(function(u){get(u,'no-cache')});
+    var names=b==='nick'?[p.get('nick')]:b==='duel'?p.get('vs').split(',').slice(0,3):[];
+    names.forEach(function(n){n=n.trim();if(!/^[\w -]{1,12}$/.test(n))return;var u=new URL(document.querySelector('meta[name="rs-helper-api"]').content.trim());u.searchParams.set('nick',n);get(u.href,'no-store')})}catch(x){}})()</script>
   <script src="./icons.js?v=etap3" defer></script>
   <script src="./data.js?v=etap3" defer></script>
   <script src="./history.js?v=etap3" defer></script>
@@ -55,8 +62,8 @@
     <a class="brand" href="./" data-icon="logo" data-icon-size="34"><span class="brand-text">RS Helper</span></a>
     <a class="compare-link tab" href="#compare" aria-label="Porównaj graczy" title="Porównaj graczy" data-icon="swords"><span>Porównaj</span></a>
     <div class="style-picker" role="group" aria-label="Styl strony">
-      <button type="button" data-style-option="rs3" aria-pressed="true" aria-label="Styl RuneScape 3" title="Styl RuneScape 3">RS3</button>
-      <button type="button" data-style-option="classic" aria-pressed="false" aria-label="Styl Old School" title="Styl Old School">OSRS</button>
+      <button type="button" data-style-option="rs3" aria-pressed="true" aria-label="RS3: styl RuneScape 3" title="Styl RuneScape 3">RS3</button>
+      <button type="button" data-style-option="classic" aria-pressed="false" aria-label="OSRS: styl Old School" title="Styl Old School">OSRS</button>
     </div>
     <div class="theme-picker" role="group" aria-label="Motyw kolorystyczny">
       <button type="button" data-theme-option="gielinor" aria-label="Gielinor" aria-pressed="true" title="Gielinor: kamień i drewno"><span class="gem" aria-hidden="true"></span></button>

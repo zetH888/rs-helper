@@ -439,7 +439,7 @@ async function refresh() {
   const notice = get('load-error');
   try {
     const [response, archiveHistory, archiveEvents] = await Promise.all([
-      fetch('./vicky_y.json', { cache: 'no-cache' }), fetchArchivedHistory('Vicky_y'), fetchArchivedEvents('Vicky_y'),
+      earlyFetch('./vicky_y.json', { cache: 'no-cache' }), fetchArchivedHistory('Vicky_y'), fetchArchivedEvents('Vicky_y'),
     ]);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const snapshot = await response.json();
@@ -483,6 +483,10 @@ function measureNavOffset() {
   root.setProperty('--sticky-height', nav.hidden ? '0px' : `${Math.round(header.offsetHeight - offset)}px`);
 }
 window.addEventListener('resize', measureNavOffset, { passive: true });
+// Wysokość bocznego panelu: wyższy niż okno przykleja się dolną krawędzią, więc nic z niego nie ginie pod ekranem.
+new ResizeObserver(([entry]) => {
+  document.documentElement.style.setProperty('--side-height', `${Math.ceil(entry.borderBoxSize[0].blockSize)}px`);
+}).observe(document.querySelector('.profile-side'));
 
 function showProfile() {
   get('profile').hidden = false;
@@ -895,6 +899,7 @@ function createTabStrip(nav) {
   nav.addEventListener('wheel', stop, { passive: true });
   nav.addEventListener('scroll', () => {
     nav.toggleAttribute('data-scrolled', nav.scrollLeft > 4);
+    nav.toggleAttribute('data-end', nav.scrollLeft > 4 && nav.scrollLeft >= range() - 4);
     // Własny ruch pomijamy; każde inne przewinięcie (także rozpęd po puszczeniu palca) odsuwa powrót.
     if (frame || Math.abs(nav.scrollLeft - written) < 2) return;
     if (!touching) returnLater();
