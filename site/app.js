@@ -390,7 +390,7 @@ function display(snapshot) {
     document.createTextNode(' (czas polski)'));
   const level = completeTotal(current.levels);
   get('total-level').textContent = finite(level) ? number.format(level) : 'Brak danych';
-  renderHeroBadges(current);
+  renderHeroBadges(current, snapshot.hiscores === null);
   get('total-xp').textContent = finite(current.total) ? formatXP(current.total) : 'Brak danych';
   get('total-xp').title = finite(current.total) ? number.format(current.total) : '';
   get('quest-points').textContent = Number.isFinite(playerData.qp) ? number.format(playerData.qp) : '—';
@@ -414,7 +414,7 @@ function display(snapshot) {
 }
 
 // Poziom bojowy (liczony z poziomów) i ranga ogólna (gdy Worker ją podał) obok nicku, jak nad głową w grze.
-function renderHeroBadges(current) {
+function renderHeroBadges(current, unranked = false) {
   const badges = [];
   const badge = (icon, label, value, tip) => {
     const item = element('li', undefined, 'hero-badge');
@@ -425,6 +425,7 @@ function renderHeroBadges(current) {
   if (finite(current.combat)) badge('swords', 'Combat level', number.format(current.combat), 'Wzór z RS3: najwyższy combat style, Defence, Constitution oraz połowa Prayer i Summoning. Maksimum to 152.');
   const rank = current.hiscores?.overall?.rank;
   if (rank) badge('trophy', 'Ranga', '#' + number.format(rank), 'Miejsce w ogólnym rankingu HiScores (total level, potem XP).');
+  else if (unranked) badge('trophy', 'Ranga', 'brak', 'Jagex nie pokazuje tej postaci w HiScores, więc nie ma ona rang ani wyników minigier.');
   get('hero-badges').replaceChildren(...badges);
   get('hero-badges').hidden = !badges.length;
 }

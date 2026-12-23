@@ -544,6 +544,31 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         offence = max(lv["attack"] + lv["strength"], 2 * lv["magic"], 2 * lv["ranged"], 2 * lv.get("necromancy", 1))
         return int((offence * 1.3 + lv["defence"] + lv.get("constitution", lv.get("hitpoints")) + lv["prayer"] // 2 + lv["summoning"] // 2) // 4)
 
+    async def test_today_gains_need_reading_from_previous_day(self):
+        p = self.page
+        snap = self.snapshots[NAMES[0]]
+        now = {k: v["fine_xp"] / 10 for k, v in snap["playerData"]["skills"].items()}
+        today = p.locator("#skill-gains tfoot td").first
+        for index, (days, xp) in enumerate([(3, "—"), (1, "+500,0k")]):
+            skills = {**now, "attack": now["attack"] - 500_000}
+            snap["history"] = [{"at": (END - timedelta(days=days)).isoformat(), "skills": skills, "total": sum(skills.values())}]
+            await p.evaluate("localStorage.clear()") if index else None
+            await p.goto(self.url + f"?nick=North Knight&again={index}")
+            await p.locator('[data-skill-view="gains"]').click()
+            await expect(today).to_have_text(xp)
+        await expect(p.locator("#skill-gains tfoot td").nth(1)).to_have_text("+500,0k")
+
+    async def test_character_outside_hiscores_has_profile_without_ranks(self):
+        p = self.page
+        self.snapshots[NAMES[0]]["hiscores"] = None
+        self.with_hiscores(self.snapshots[NAMES[1]])
+        await p.goto(self.url + "?nick=North Knight")
+        await expect(p.locator("#hero-badges")).to_contain_text("Rangabrak")
+        await expect(p.locator("#minigames")).to_be_hidden()
+        await expect(p.locator("#skill-list .skill-card")).to_have_count(29)
+        await p.goto(self.url + "?vs=North%20Knight,Second%20Miner#compare")
+        await expect(p.locator(".duel")).to_have_count(1)
+
     async def test_profile_combat_ranks_minigames_and_share(self):
         p = self.page
         self.with_hiscores(self.snapshots[NAMES[0]])

@@ -37,7 +37,8 @@ function gainBase(player, days) {
   if (days === 0) {
     const today = warsawDay.format(now);
     const base = rows.filter(row => warsawDay.format(Date.parse(row.at)) < today).at(-1);
-    return base ? { row: base, partial: false } : null;
+    // Odczyt sprzed kilku dni zaliczyłby do dzisiejszego dnia całe XP z przerwy.
+    return base && warsawDay.format(Date.parse(base.at)) === warsawDay.format(now - dayMs) ? { row: base, partial: false } : null;
   }
   const target = now - days * dayMs;
   const base = rows.find(row => Date.parse(row.at) >= target - dayMs / 4) ?? null;
@@ -224,7 +225,7 @@ function renderGainTable(player, skills) {
   foot.append(total);
   table.append(caption, thead, body, foot);
   const notes = periods.map(({ label, base, days }) => {
-    if (!base) return `${label}: ${days === 0 ? 'brak odczytu sprzed północy' : 'brak historii'}`;
+    if (!base) return `${label}: ${days === 0 ? 'brak odczytu z poprzedniego dnia' : 'brak historii'}`;
     const from = Date.parse(base.row.at);
     return `${label}: od ${warsawTime.format(from)}${base.partial ? ' (historia jest krótsza)' : ''}`;
   });

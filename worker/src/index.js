@@ -93,6 +93,15 @@ function hiscoreSkills(entries) {
   }));
 }
 
+// HiScores leave out many real characters. The Adventurer's Log still returns all their skills, without ranks.
+function logSkills(skills) {
+  if (!isObject(skills)) return null;
+  const entries = Object.entries(skills);
+  if (!entries.length || entries.some(([, skill]) => !Number.isInteger(skill?.level) || !Number.isFinite(skill.fine_xp))) return null;
+  return Object.fromEntries(entries.map(([name, skill]) =>
+    [name, { level: Math.max(0, skill.level), fine_xp: Math.max(0, skill.fine_xp) }]));
+}
+
 // Overall rank and minigame scores, which the site shows on the profile and in duels.
 // Older pages ignore this field, so it can be added without breaking them.
 function hiscoreExtras(data) {
@@ -114,11 +123,14 @@ async function lookup(name, fetchUpstream, timeoutMs) {
   const signal = AbortSignal.timeout(timeoutMs);
   const [hiscores, profile, events] = await Promise.all([
     readUpstream(fetchUpstream, '/m=hiscore/index_lite.json?player=' + encoded, signal, true),
-    readUpstream(fetchUpstream, ADVENTURERS_LOG + '/playerData/' + encoded + '?includeQuests=true', signal),
+    readUpstream(fetchUpstream, ADVENTURERS_LOG + '/playerData/' + encoded + '?includeSkills=true&includeQuests=true', signal),
     readUpstream(fetchUpstream, ADVENTURERS_LOG + '/playerEvents/' + encoded, signal),
   ]);
-  if (hiscores.error) return fail(hiscores.error);
-  const skills = hiscoreSkills(hiscores.data.skills);
+  const unlisted = hiscores.error === 'player_not_found';
+  if (hiscores.error && !unlisted) return fail(hiscores.error);
+  if (unlisted && profile.error) return fail(profile.error);
+  const skills = unlisted ? logSkills(profile.data.skills) : hiscoreSkills(hiscores.data.skills);
+  if (unlisted && !skills) return fail('player_not_found');
   if (!skills) return fail('upstream_error');
   if (!Object.values(skills).some(skill => skill.fine_xp >= 10)) return fail('player_not_found');
   if (profile.error || events.error) return fail(profile.error ?? events.error);
@@ -136,7 +148,8 @@ async function lookup(name, fetchUpstream, timeoutMs) {
     payload: {
       playerData: { ...data, name: data.name ?? log.name ?? name, skills },
       playerEvents: log,
-      hiscores: hiscoreExtras(hiscores.data),
+      // null: the character is not in the HiScores at all.
+      hiscores: unlisted ? null : hiscoreExtras(hiscores.data),
       updatedAtUtc: new Date().toISOString(),
     },
   };
