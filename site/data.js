@@ -328,7 +328,7 @@ async function fetchLiveSnapshot(name, signal) {
     const body = await response.json().catch(() => ({}));
     throw body.error === 'no_xp'
       ? lookupError('Ta postać nie ma jeszcze żadnego XP.', 'Zdobądź pierwsze XP w grze, na przykład na Tutorial Island, i spróbuj ponownie za kilka minut.')
-      : lookupError(`Nie znaleziono postaci ${name} w HiScores.`, 'Sprawdź pisownię nicku: spacja i podkreślenie znaczą to samo. Bardzo nowe postacie mogą jeszcze nie być widoczne w rankingu.');
+      : lookupError(`Nie znaleziono postaci ${name} w HiScores.`, 'Sprawdź pisownię. Spacja, podkreślenie i myślnik znaczą to samo. Bardzo nowe postacie mogą jeszcze nie być widoczne w rankingu.');
   }
   if (response.status === 403) {
     const error = lookupError(`Profil postaci ${name} jest prywatny.`, 'Jagex nie pokazuje jej questów ani dziennika. Jeśli to Twoja postać, ustaw profil RuneMetrics jako publiczny na runescape.com.');

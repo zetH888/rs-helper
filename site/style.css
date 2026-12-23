@@ -534,7 +534,8 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .duel .verdict-split [data-state=left] { background: var(--gold); }
 .duel .verdict-split [data-state=right] { background: var(--rival, #8cc4ee); }
 .duel .duel-side[data-side=right] .duel-name { color: var(--rival, #8cc4ee); }
-.duel .verdict-split [data-state=tied] { background: var(--tied, #8a7d66); }
+/* Remisy są przygaszone, bo w motywie Astral ich kolor jest bliski barwie rywala. */
+.duel .verdict-split [data-state=tied] { background: var(--tied, #8a7d66); opacity: .35; }
 /* Długi nick łamie się w etykiecie, a nie po jednej literze w wartości. */
 .duel .verdict-facts { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
 .duel .verdict-facts dt { overflow-wrap: anywhere; }
