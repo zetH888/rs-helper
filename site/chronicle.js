@@ -121,13 +121,15 @@ const levelOf = event => {
   const skill = skillAliases.get(name?.toLowerCase());
   return skill ? { skill, level: Number(level) } : null;
 };
-const itemOf = event => event.type === 'rs_plog_item_drop' ? event.text?.match(/^I found (?:an? |some |the )?(.+?)\.?$/)?.[1] : undefined;
+const itemOf = event => /^rs_plog_item_/.test(event.type) ? event.text?.match(/^I found (?:an? |some |the )?(?:pair of )?(.+?)\.?$/)?.[1] : undefined;
 const chapterDay = time => warsawDay.format(time);
 
 function dayRange(from, to) {
   if (chapterDay(from) === chapterDay(to)) return monthDay.format(from);
   const sameMonth = chapterDay(from).slice(0, 7) === chapterDay(to).slice(0, 7);
-  return `między ${sameMonth ? new Date(from).toLocaleDateString('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric' }) : monthDay.format(from)} a ${monthDay.format(to)}`;
+  const sameYear = warsawYear.format(from) === warsawYear.format(to);
+  const start = sameMonth ? new Date(from).toLocaleDateString('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric' }) : (sameYear ? thisYearDay : monthDayYear).format(from);
+  return `między ${start} a ${monthDay.format(to)}`;
 }
 
 // Rozdział powstaje z wydarzenia, a nie z kalendarza: polowanie na bossa, wyprawa do Daemonheim, seria awansów,

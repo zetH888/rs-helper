@@ -243,7 +243,7 @@ function questBlockerPanel(quest, id, player) {
       if (!direct.blockers.length) {
         const message = quest.eligible === false
           ? 'Dostępne dane nie wyjaśniają blokady Jagex.'
-          : 'Sprawdzone wymagania bezpośrednie są spełnione.';
+          : 'Masz potrzebne poziomy i questy.';
         panel.append(element('p', message));
       }
       addGroup(panel, direct);
