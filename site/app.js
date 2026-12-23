@@ -583,6 +583,11 @@ function scrollToLinkedSection() {
   const section = link && navTarget(link);
   if (!section?.offsetHeight) return false;
   measureNavOffset();
+  // Panel skilli z boku jest widoczny od razu, więc link do niego nie przewija strony.
+  if (link.hash === '#skills' && sideWide.matches) {
+    lightSidePanel();
+    return false;
+  }
   section.scrollIntoView();
   return true;
 }
@@ -809,6 +814,55 @@ for (const [type, show] of [['pointerover', true], ['focusin', true], ['pointero
 }
 window.addEventListener('resize', hideTouchTip);
 
+// Na szerokim ekranie panel skilli stoi z boku i jedzie razem ze stroną, więc nie da się do niego przewinąć.
+// Zakładka „Skille” chowa go tam i pokazuje; na telefonie to zwykły link do sekcji. Próg jak w arkuszach stylów.
+const sideWide = matchMedia('(min-width: 1000px)');
+const sideTab = document.querySelector('#profile-nav a[href="#skills"]');
+const sideShown = () => document.documentElement.dataset.side !== 'off';
+function markSideTab() {
+  if (sideWide.matches) {
+    sideTab.setAttribute('aria-expanded', String(sideShown()));
+    sideTab.title = sideShown() ? 'Schowaj panel skilli' : 'Pokaż panel skilli';
+  } else {
+    sideTab.removeAttribute('aria-expanded');
+    sideTab.removeAttribute('title');
+  }
+}
+function lightSidePanel() {
+  const panel = get('skills');
+  panel.classList.remove('lit');
+  void panel.offsetWidth;
+  panel.classList.add('lit');
+}
+get('skills').addEventListener('animationend', event => {
+  if (event.target === event.currentTarget) event.target.classList.remove('lit');
+});
+function toggleSidePanel() {
+  const show = !sideShown();
+  // Szerokość kolumny się zmienia, więc pilnujemy, żeby czytany fragment został w tym samym miejscu okna.
+  const line = document.querySelector('header.top').getBoundingClientRect().bottom + 1;
+  const anchor = scrollY > 0 && [...document.querySelectorAll('.profile-main > *, .profile-main li, .profile-main tr')]
+    .filter(item => item.offsetHeight && !item.closest('details:not([open])') && item.getBoundingClientRect().bottom > line)
+    .sort((a, b) => Math.abs(a.getBoundingClientRect().top - line) - Math.abs(b.getBoundingClientRect().top - line))[0];
+  const before = anchor && anchor.getBoundingClientRect().top;
+  if (show) delete document.documentElement.dataset.side;
+  else document.documentElement.dataset.side = 'off';
+  if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
+  try {
+    if (show) localStorage.removeItem('rs-helper:side');
+    else localStorage.setItem('rs-helper:side', 'off');
+  } catch { /* Działa do końca wizyty. */ }
+  markSideTab();
+  if (show) lightSidePanel();
+}
+sideTab.addEventListener('click', event => {
+  if (!sideWide.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  toggleSidePanel();
+});
+sideWide.addEventListener('change', markSideTab);
+markSideTab();
+
 // Zakładka sekcji, którą właśnie czytasz, świeci się jak wybrana zakładka w grze.
 const navLinks = [...document.querySelectorAll('#profile-nav a')];
 const navTarget = link => get(link.hash === '#profile' ? 'player-card' : link.hash.slice(1));
@@ -912,8 +966,8 @@ const tabStrip = createTabStrip(get('profile-nav'));
 function markCurrentSection() {
   navFrame = 0;
   if (get('profile').hidden) return;
-  // Przyklejony panel statystyk z boku jest zawsze widoczny, więc nie wskazuje miejsca czytania.
-  const sideSticky = getComputedStyle(get('skills').parentElement).position === 'sticky';
+  // Przyklejony panel statystyk z boku jedzie razem ze stroną, więc nie wskazuje miejsca czytania.
+  const sideSticky = sideWide.matches;
   const line = innerHeight * 0.3;
   const passed = navLinks
     .map(link => ({ link, box: navTarget(link)?.getBoundingClientRect() }))

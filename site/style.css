@@ -856,4 +856,14 @@ blockquote { margin: 2px 0 0; padding-left: 12px; border-left: 2px solid current
 .ghost-win strong { color: var(--positive); }
 .ghost-win p { margin: 0; }
 .ghost-win .skill-label { transform: scale(1.3); }
-@media (prefers-reduced-motion: reduce) { .sheet[open], .away.fresh #away-firework, .reforged { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet[open], .away.fresh #away-firework, .reforged, #skills.lit { animation: none; } }
+
+/* Panel skilli z boku: zakładka „Skille” go chowa i pokazuje, a kropka mówi, czy jest na ekranie. */
+@keyframes panel-lit { 0%, 45% { box-shadow: 0 0 0 2px var(--accent), 0 0 34px 6px var(--accent); } }
+#skills.lit { animation: panel-lit 1.4s ease-out; }
+@media (min-width: 1000px) {
+  [data-side=off] .profile-layout { grid-template-columns: minmax(0, 1fr); }
+  [data-side=off] .profile-side { display: none; }
+  #profile-nav a[aria-expanded]::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: 6px; border: 1px solid currentColor; border-radius: 50%; }
+  #profile-nav a[aria-expanded=true]::after { background: currentColor; }
+}
