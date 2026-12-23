@@ -639,3 +639,4 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 /* 99 ma cienką złotą ramkę, a pełne wyróżnienie dostaje dopiero prawdziwy limit umiejętności. */
 #skill-list .skill-card[data-cape]:not([data-maxed]) { border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
 #skill-list .skill-card[data-cape] .skill-level { color: var(--gold); }
+@media (min-width: 361px) { .view-group button { white-space: nowrap; padding-inline: 6px; } }
