@@ -129,12 +129,6 @@ function choice(id) {
   return get(id).querySelector('input:checked')?.value;
 }
 
-function setChoice(id, value) {
-  for (const input of get(id).querySelectorAll('input[type=radio]')) {
-    if (input.value === value) input.checked = true;
-  }
-}
-
 let profileSkills = [];
 // Kolejność z zakładki statystyk w grze: trzy kolumny czytane wierszami.
 const gameSkillOrder = [
