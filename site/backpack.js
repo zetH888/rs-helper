@@ -50,8 +50,9 @@ function packList(title, entry) {
 }
 
 // „Limestone (limestone bricks will not work)”: nazwa osobno, uwaga mniejszym drukiem pod nią.
+// Przy kilku nawiasach nie wiadomo, co jest uwagą, więc tekst zostaje w całości.
 function packItem(text) {
-  const match = text.match(/^([^(]{3,}?)\s*\((.+)\)\.?$/s);
+  const match = text.match(/^([^(]{3,}?)\s*\(([^()]+)\)\.?$/s);
   if (!match) return { name: text, note: '', later: false };
   const later = /(obtain|acquired|bought|get|purchased).*(during|quest)/i.test(match[2]);
   return { name: match[1], note: later ? 'można zdobyć w trakcie questa' : match[2], later };

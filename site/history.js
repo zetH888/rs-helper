@@ -11,8 +11,8 @@ function createHistoryView() {
     if (leaveGhost) ghostOn = false;
     get('history-total').setAttribute('aria-pressed', String(!name));
     const pick = get('history-pick');
-    pick.textContent = name || 'Umiejętności';
-    pick.setAttribute('aria-label', name ? 'Zmień umiejętność: ' + name : 'Wybierz umiejętność');
+    pick.textContent = name || 'Skille';
+    pick.setAttribute('aria-label', name ? 'Zmień skill: ' + name : 'Wybierz skill');
     renderHistory();
   }
 
@@ -123,9 +123,9 @@ function createHistoryView() {
     const gain = Math.floor(last.xp) - Math.floor(first.xp);
     const signed = gain > 0 ? '+' + formatXP(gain) : formatXP(gain);
     summary.replaceChildren(element('strong', `${signed} XP`, gain > 0 ? 'gain' : undefined),
-      document.createTextNode(` · ${date.format(first.at)} – ${date.format(last.at)} · ${points.length} odczytów`));
+      document.createTextNode(` · ${date.format(first.at)} – ${date.format(last.at)} · ${plural(points.length, ['odczyt', 'odczyty', 'odczytów'])}`));
     summary.title = `${number.format(gain)} XP`;
-    canvas.setAttribute('aria-label', `Wykres ${skill || 'łącznego XP'}. ${summary.textContent}`);
+    canvas.setAttribute('aria-label', `Wykres ${skill || 'Total XP'}. ${summary.textContent}`);
     const min = Math.min(...points.map(point => point.xp));
     const max = Math.max(...points.map(point => point.xp));
     const range = max - min;

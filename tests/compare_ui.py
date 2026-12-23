@@ -176,7 +176,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.locator('#level-mode label:has(input[value="actual"])').click()
         await expect((await self.rope("Mining")).first).to_contain_text("poz. · Brak danych historycznych")
         await p.locator('#period label:has(input[value="0"])').click()
-        total = self.row("summary", "Łączne XP")
+        total = self.row("summary", "Total XP")
         for width in [390, 320]:
             await p.set_viewport_size({"width": width, "height": 844})
             self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
@@ -238,7 +238,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         # Same gotowe questy układa trudność, bo gotowość mają jednakową; inne filtry wracają do gotowości.
         first_sort = p.locator("#quest-sort label").first
         await expect(first_sort).to_have_text("Najłatwiejsze")
-        order = {"Nowicjusz": 0, "Średni": 1, "Doświadczony": 2, "Mistrz": 3, "Arcymistrz": 4, "Specjalny": 5}
+        order = {"Novice": 0, "Intermediate": 1, "Experienced": 2, "Master": 3, "Grandmaster": 4, "Special": 5}
         shown = await p.locator("#quest-list tr").evaluate_all(
             "rows => rows.map(row => row.querySelector('.quest-difficulty')?.textContent ?? '')")
         ranks = [order.get(name, 9) for name in shown]
@@ -454,7 +454,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.locator("#history-pick").click()
         await p.locator("#history-skill-search").fill("Constitution")
         await p.get_by_role("button", name="Constitution", exact=True).click()
-        await expect(p.locator("#history-summary")).to_contain_text("odczytów")
+        await expect(p.locator("#history-summary")).to_contain_text("3 odczyty")
         await expect(p.locator("#player")).to_have_text(NAMES[1])
         for name, message in [("Missing", "Nie znaleziono"), ("Private", "prywatny"), ("Offline", "połączyć")]:
             await lookup(name)
@@ -501,7 +501,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
                 for side, index in enumerate(pair):
                     await expect(players.nth(side)).to_contain_text(f"{expected[index]} poz.")
             await expect(p.locator(f'.rope-row[data-skill="{skill}"] img')).to_be_hidden()
-        await expect(self.row("summary", "Poziom całkowity").locator("td").nth(2)).to_contain_text("Brak danych")
+        await expect(self.row("summary", "Total level").locator("td").nth(2)).to_contain_text("Brak danych")
         await expect((await self.rope("Magic")).nth(1)).to_contain_text("Brak danych")
 
     async def test_recorded_levels_and_quests(self):
@@ -545,7 +545,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.goto(self.url + "?nick=North Knight")
         await expect(p.locator("#player")).to_have_text("North Knight")
         badges = p.locator("#hero-badges")
-        await expect(badges).to_contain_text(f"Poziom bojowy{self.combat(self.snapshots[NAMES[0]])}")
+        await expect(badges).to_contain_text(f"Combat level{self.combat(self.snapshots[NAMES[0]])}")
         await expect(badges).to_contain_text("Ranga#12\u00a0345")
         await expect(p.locator("#minigames")).to_be_visible()
         await expect(p.locator('#profile-nav a[href="#minigames"]')).to_be_visible()
@@ -563,7 +563,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         # Stara odpowiedź Workera: bez rang i minigier, poziom bojowy liczy się z poziomów.
         await p.goto(self.url + "?nick=Second Miner")
         await expect(p.locator("#player")).to_have_text("Second Miner")
-        await expect(badges).to_contain_text(f"Poziom bojowy{self.combat(self.snapshots[NAMES[1]])}")
+        await expect(badges).to_contain_text(f"Combat level{self.combat(self.snapshots[NAMES[1]])}")
         await expect(badges).not_to_contain_text("Ranga")
         await expect(p.locator("#minigames")).to_be_hidden()
         await expect(p.locator('#profile-nav a[href="#minigames"]')).to_be_hidden()
@@ -745,7 +745,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(near).not_to_contain_text("Agility")
         await expect(p.locator("#cape-row > [data-next]")).to_contain_text("Cooking 99")
         await p.locator("#cape-all").click()
-        await expect(p.locator("dialog[open]")).to_contain_text("28 z 29 umiejętności")
+        await expect(p.locator("dialog[open]")).to_contain_text("28 z 29 skilli")
 
     async def test_quest_cape_ignores_seasonal_quests_and_counts_zero_qp(self):
         p = self.page
@@ -792,14 +792,76 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         snap = fixture(0)
         texts = ["I killed  Nex.", "I killed 4 Nexes.", "I killed  Kerapac, the bound.", "I killed 3 Kerapacs.",
                  "I killed 2 (Hard mode) Commander Zilyanas.", "I killed 15 Dagannoth Kings.", "I killed many Rakshas.",
-                 "I killed  the Ambassador."]
+                 "I killed  the Ambassador.", "I killed  Dagannoth King."]
         snap["playerEvents"] = {"name": "North Knight", "events": [
             {"date": f"2026-12-06T{20 - i}:00:00Z", "type": "rs_plog_npc_kill_count", "text": t, "details": t} for i, t in enumerate(texts)]}
         self.snapshots[NAMES[0]] = snap
         await p.goto(self.url + "?nick=North Knight")
         lines = p.locator("#recent-events li > p")
         await expect(lines).to_have_text(["Pokonano: Nex ×5.", "Pokonano: Kerapac ×4.", "Pokonano: Commander Zilyana (hard mode) ×2.",
-                                          "Pokonano: Dagannoth Kings ×15.", "Pokonano wiele razy: Raksha.", "Pokonano: Ambassador."])
+                                          "Pokonano: Dagannoth Kings ×16.", "Pokonano wiele razy: Raksha.", "Pokonano: Ambassador."])
+
+    async def test_log_of_other_players_is_polish_and_dated(self):
+        p = self.page
+        snap = fixture(0)
+        # Prawdziwe teksty z dzienników innych graczy; każdy ma polską linię.
+        lines = [
+            ("levelup_all_milestone", "Levelled all skills over 5", "Każdy skill ma już co najmniej poziom 5."),
+            ("levelup_total_milestone", "2700 Total levels gained", "Total level 2700."),
+            ("music_milestone", "750 songs unlocked", "Masz już 750 utworów z gry."),
+            ("special_event", "Solved an archaeological mystery.", "Rozwiązano zagadkę archeologiczną."),
+            ("special_event", "Maintained Clan Fealty 3", "Utrzymano Clan Fealty na randze 3."),
+            ("finished_trail", "Elite treasure trail completed.", "Ukończono elite clue scroll."),
+            ("champions_challenge", "Challenged by the Ghoul Champion.", "Wyzwanie rzuca Ghoul Champion."),
+            ("dungeons_spend_token", "Rapid Renewal prayer bought.", "Kupiono za tokeny z Daemonheim: prayer Rapid Renewal."),
+            ("dungeons_found_book", "Daemonheim's history uncovered, 21 volumes found.", "Daemonheim: masz już 21 tomów historii."),
+        ]
+        events = [{"date": f"2023-08-16T{20 - i}:00:00Z", "type": "rs_plog_" + kind, "text": text, "details": text}
+                  for i, (kind, text, _) in enumerate(lines)]
+        # Próg QP należy do jednego questa, choć drugi skończył się w tej samej godzinie.
+        events += [{"date": f"2023-08-10T02:{minute}:00Z", "type": "rs_plog_" + kind, "text": text, "details": text} for minute, kind, text in [
+            (45, "quest", "Quest complete: Hermit Permits"), (28, "qp_milestone", "230 Quest Points obtained"),
+            (28, "quest", "Quest complete: Hearts of Sanguine")]]
+        snap["playerEvents"] = {"name": NAMES[0], "events": events}
+        self.snapshots[NAMES[0]] = snap
+        await p.goto(self.url + "?nick=North Knight")
+        await expect(p.locator("#chapters .chapter")).to_have_count(2)
+        await expect(p.locator("#chapters .chapter").filter(has_text="230 Quest Points")).to_have_count(1)
+        await expect(p.locator("#chapters .chapter").filter(has_text="Hearts of Sanguine")).to_contain_text("10 sierpnia 2023")
+        log = p.locator("#chat-log .chat-log > li")
+        for i, (_, _, polish) in enumerate(lines):
+            await expect(log.nth(i).locator("p")).to_have_text(polish)
+        await expect(log.first.locator("time")).to_have_text("16 sie 2023")
+
+    async def test_third_player_stays_out_of_phone_tables_and_nick_follows_game(self):
+        p = self.page
+        # Pierwsi dwaj mają takie same questy; różnice wnosi tylko trzeci gracz, którego telefon nie pokazuje.
+        self.snapshots["north knight"] = self.snapshots[NAMES[0]]
+        self.snapshots[NAMES[1]]["playerData"]["quests"] = copy.deepcopy(self.snapshots[NAMES[0]]["playerData"]["quests"])
+        await p.goto(self.url + "?vs=north%20knight,Second%20Miner,Third%20Knight#compare")
+        await expect(p.locator("#player-states .skeleton")).to_have_count(0)
+        await expect(p.locator("#compare-picked-names")).to_have_text(" vs ".join(NAMES))
+        await expect(p).to_have_title(" vs ".join(NAMES) + " · RS Helper")
+        await self.pair("0-1")
+        await expect(p.locator("#compare-quest-count")).not_to_have_text("Liczba wyników: 0")
+        await p.set_viewport_size({"width": 390, "height": 844})
+        await expect(p.locator("#compare-quest-count")).to_have_text("Liczba wyników: 0")
+        await self.pair("0-2")
+        await expect(p.locator("#compare-quest-count")).not_to_have_text("Liczba wyników: 0")
+
+    async def test_invalid_nick_clears_previous_help(self):
+        p = self.page
+        await p.locator("#player-name").fill("Nobody")
+        await p.locator("#lookup-submit").click()
+        await expect(p.locator("#search-help")).to_be_visible()
+        await p.locator("#player-name").fill("żółw")
+        await p.locator("#lookup-submit").click()
+        await expect(p.locator("#search-status")).to_contain_text("Wpisz poprawny nick")
+        await expect(p.locator("#search-help")).to_be_hidden()
+        # Nick skopiowany z rankingu ma twardą spację.
+        await p.locator("#player-name").fill("North\u00a0Knight")
+        await p.locator("#lookup-submit").click()
+        await expect(p.locator("#player")).to_have_text(NAMES[0])
 
     async def test_duel_without_history_and_with_archive_gap(self):
         p = self.page

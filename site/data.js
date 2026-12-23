@@ -97,6 +97,8 @@ function hiscoreData(raw) {
 const dayMs = 86_400_000;
 const finite = value => Number.isFinite(value) && value >= 0;
 const nickKey = name => name.trim().replace(/[_ ]+/g, ' ').toLowerCase();
+// Nick skopiowany z rankingu ma twardą spację, a w RuneScape to zwykła spacja.
+const typedNick = input => input.value.replace(/\u00a0/g, ' ').trim();
 const validNick = name => /^[a-z\d _-]{1,12}$/i.test(name) && /[a-z\d]/i.test(name);
 const knownStatus = status => ['COMPLETED', 'STARTED', 'NOT_STARTED'].includes(status);
 
@@ -350,7 +352,7 @@ function demoHistory(name) {
 function profileStatus(snapshot) {
   const { name, skills, quests } = snapshot.playerData;
   const missing = [];
-  if (completeTotal(normalizeSkills(skills, 'fine_xp')) === null) missing.push('umiejętności');
+  if (completeTotal(normalizeSkills(skills, 'fine_xp')) === null) missing.push('skilli');
   if (!questRecords(quests).size) missing.push('questów');
   return missing.length ? `${name} · Dane częściowe. Brak pełnych danych ${missing.join(' i ')}.` : `Wczytano profil ${name}.`;
 }

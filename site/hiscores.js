@@ -3,20 +3,20 @@
 // Minigry i aktywności z HiScores. Nazwy zostają takie jak w grze, dopisek mówi, co liczy wynik.
 const activityInfo = new Map([
   [0, ['Bounty Hunter', 'zabite cele']],
-  [1, ['Bounty Hunter', 'zabici łotrzy']],
+  [1, ['Bounty Hunter', 'zabici Rogues']],
   [2, ['Dominion Tower', 'punkty']],
   [3, ['The Crucible', 'punkty']],
   [4, ['Castle Wars', 'rozegrane gry']],
-  [5, ['Barbarian Assault', 'atakujący']],
-  [6, ['Barbarian Assault', 'obrońca']],
-  [7, ['Barbarian Assault', 'zbieracz']],
-  [8, ['Barbarian Assault', 'uzdrowiciel']],
+  [5, ['Barbarian Assault', 'Attacker']],
+  [6, ['Barbarian Assault', 'Defender']],
+  [7, ['Barbarian Assault', 'Collector']],
+  [8, ['Barbarian Assault', 'Healer']],
   [9, ['Duel Tournament', 'punkty']],
   [10, ['Mobilising Armies', 'punkty']],
   [11, ['Conquest', 'punkty']],
   [12, ['Fist of Guthix', 'punkty']],
-  [13, ['Gielinor Games', 'wyścig surowców']],
-  [14, ['Gielinor Games', 'atletyka']],
+  [13, ['Gielinor Games', 'Resource Race']],
+  [14, ['Gielinor Games', 'Athletics']],
   [17, ['World Event 2', 'wkład dla Armadyla']],
   [18, ['World Event 2', 'wkład dla Bandosa']],
   [19, ['World Event 2', 'zabójstwa PvP dla Armadyla']],
@@ -27,11 +27,11 @@ const activityInfo = new Map([
   [24, ['Przewrócone krowy', 'sztuk']],
   [25, ['Zabite szczury', 'sztuk']],
   [26, ['RuneScore', 'punkty osiągnięć']],
-  [27, ['Clue scrolls', 'łatwe']],
-  [28, ['Clue scrolls', 'średnie']],
-  [29, ['Clue scrolls', 'trudne']],
-  [30, ['Clue scrolls', 'elitarne']],
-  [31, ['Clue scrolls', 'mistrzowskie']],
+  [27, ['Clue scrolls', 'easy']],
+  [28, ['Clue scrolls', 'medium']],
+  [29, ['Clue scrolls', 'hard']],
+  [30, ['Clue scrolls', 'elite']],
+  [31, ['Clue scrolls', 'master']],
   [32, ['Leagues', 'Catalyst']],
   [33, ['Leagues II', 'Equilibrium']],
 ]);
@@ -87,7 +87,7 @@ function renderMinigames(current) {
       cell.dataset.tier = item.id;
       cell.title = `${activityName(item)}: ${number.format(item.score)} · ${rankText(item.rank)}`;
       // Pięć kratek obok siebie mieści na telefonie cztery cyfry; większe liczby są skrócone, a całość jest w dymku.
-      cell.append(element('b', item.score >= 10_000 ? formatXP(item.score) : number.format(item.score)), element('small', item.id === 31 ? 'mistrz.' : activityLabel(item).detail));
+      cell.append(element('b', item.score >= 10_000 ? formatXP(item.score) : number.format(item.score)), element('small', activityLabel(item).detail));
       row.append(cell);
     }
     box.append(row);

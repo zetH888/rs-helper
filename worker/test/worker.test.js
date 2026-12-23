@@ -114,6 +114,12 @@ test('współdzieli cache dla równoważnych nicków bez przenoszenia CORS', asy
   assert.equal([...cache.responses.values()][0].headers.get('Cache-Control'), 'public, max-age=300');
 });
 
+test('traktuje myślnik w nicku tak jak spację', async () => {
+  const response = await createWorker(mockUpstream(fixtures.demo.payload)).fetch(request('VICKY-Y'));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).playerData.name, fixtures.demo.payload.playerData.name);
+});
+
 test('zwraca rozróżnialne błędy Jagex i krótko je cache’uje', async () => {
   const cases = [
     [404, fixtures.missing.error, { hiscores: () => new Response('', { status: 404 }) }],

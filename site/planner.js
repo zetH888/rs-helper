@@ -4,7 +4,7 @@
 // Wszystko jest liczone w przeglądarce z odczytu gracza i z historii, którą już mamy.
 
 const difficultyNames = new Map([
-  [0, 'Nowicjusz'], [1, 'Średni'], [2, 'Doświadczony'], [3, 'Mistrz'], [4, 'Arcymistrz'], [250, 'Specjalny'],
+  [0, 'Novice'], [1, 'Intermediate'], [2, 'Experienced'], [3, 'Master'], [4, 'Grandmaster'], [250, 'Special'],
 ]);
 const difficultyRank = difficulty => difficulty === 250 ? 5 : finite(difficulty) ? difficulty : 9;
 const longDate = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'short', year: 'numeric' });
@@ -177,9 +177,9 @@ function renderGainTable(player, skills) {
   const dayLabel = warsawDay.format(readAt) === warsawDay.format(Date.now()) ? 'Dziś' : shortDate.format(readAt);
   const periods = gainPeriods.map(([days, label]) => ({ days, label: days === 0 ? dayLabel : label, ...skillGains(player, skills, days) }));
   const table = element('table', undefined, 'gain-table');
-  const caption = element('caption', 'Zdobyte XP w umiejętnościach', 'visually-hidden');
+  const caption = element('caption', 'Zdobyte XP w skillach', 'visually-hidden');
   const head = element('tr');
-  const nameHead = element('th', 'Umiejętność');
+  const nameHead = element('th', 'Skill');
   nameHead.scope = 'col';
   head.append(nameHead, ...periods.map(({ days, label }) => {
     const cell = element('th');

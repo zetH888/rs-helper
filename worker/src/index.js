@@ -17,7 +17,8 @@ const ERROR = {
 function nickname(value) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9 _-]{1,12}$/.test(value) ||
       !/[A-Za-z0-9]/.test(value)) return null;
-  return value.trim().replace(/[ _]+/g, ' ').trim().toLowerCase();
+  // Dla Jagexa spacja, podkreślenie i myślnik w nicku to ten sam znak.
+  return value.trim().replace(/[ _-]+/g, ' ').trim().toLowerCase();
 }
 
 function allowedOrigin(origin, env) {

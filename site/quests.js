@@ -113,7 +113,7 @@ function createQuestView() {
       details.open = open.has(quest.id);
       const fields = [
         ['QP', finite(quest.qp) ? number.format(quest.qp) : 'Brak danych'],
-        ['Dostęp', quest.members == null ? 'Brak danych' : quest.members ? 'Subskrypcja' : 'Darmowy'],
+        ['Dostęp', quest.members == null ? 'Brak danych' : quest.members ? 'Members' : 'F2P'],
       ];
       details.append(element('summary', 'Szczegóły'));
       const facts = element('dl');

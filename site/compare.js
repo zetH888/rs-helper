@@ -81,9 +81,9 @@ function playerChoices(id, values, selected) {
 }
 
 // Lina ma dwa końce, więc przy trzech graczach wybiera się parę. Tabele nadal pokazują wszystkich.
-function updatePairs() {
+function updatePairs(selected) {
   const pairs = slots.flatMap((left, i) => slots.slice(i + 1).map((right, j) => [`${left.name} vs ${right.name}`, `${i}-${i + 1 + j}`]));
-  playerChoices('pair', pairs, pairs[0][1]);
+  playerChoices('pair', pairs, selected ?? pairs[0][1]);
   get('pair').hidden = slots.length < 3;
 }
 
@@ -253,9 +253,9 @@ function renderMetrics() {
   }
   get('rope-measure').hidden = view.days > 0;
   const summary = [];
-  if (!view.days) summary.push(['Poziom bojowy', metricCells('combat', null, '', view, { bars: true })]);
-  summary.push(['Poziom całkowity', metricCells('level', null, '', view, { bars: true })],
-    ['Łączne XP', metricCells('xp', null, '', view, { bars: true, compact: true })],
+  if (!view.days) summary.push(['Combat level', metricCells('combat', null, '', view, { bars: true })]);
+  summary.push(['Total level', metricCells('level', null, '', view, { bars: true })],
+    ['Total XP', metricCells('xp', null, '', view, { bars: true, compact: true })],
     ['Questy i miniquesty', metricCells('quest', null, '', view, { bars: true })]);
   if (!view.days && slots.some(slot => slot.player?.current.hiscores?.overall)) {
     summary.push(['Ranga ogólna', metricCells('rank', null, '', view, { lower: true, prefix: '#' })]);
@@ -279,10 +279,12 @@ function renderMetrics() {
   renderRope(get('compare-skills'), shown, view);
   const tieBox = get('compare-ties');
   tieBox.hidden = !ties.length;
+  // Sam remis: bez rozwinięcia sekcja byłaby pusta.
+  if (ties.length && !shown.length) tieBox.open = true;
   get('compare-tie-table').replaceChildren();
   if (ties.length) {
     const what = view.days ? 'ten sam przyrost XP' : view.byCap ? 'ta sama część drogi' : 'tyle samo XP';
-    tieBox.querySelector('summary').textContent = `Remisy: ${plural(ties.length, ['umiejętność', 'umiejętności', 'umiejętności'])} (${what}) · ${ties.join(', ')}`;
+    tieBox.querySelector('summary').textContent = `Remisy: ${plural(ties.length, ['skill', 'skille', 'skilli'])} (${what}) · ${ties.join(', ')}`;
     renderRope(get('compare-tie-table'), ties, view);
   }
   renderVerdict(view);
@@ -322,9 +324,9 @@ function duelSide(slot, wins, winner, side) {
   const name = element('strong', slot.name, 'duel-name');
   const facts = [];
   const current = slot.player.current;
-  if (finite(current.combat)) facts.push(`bojowy ${number.format(current.combat)}`);
+  if (finite(current.combat)) facts.push(`combat ${number.format(current.combat)}`);
   const level = completeTotal(current.levels);
-  if (finite(level)) facts.push(`całkowity ${number.format(level)}`);
+  if (finite(level)) facts.push(`total ${number.format(level)}`);
   box.append(element('span', winner ? 'Prowadzi' : '\u00a0', 'duel-crown'), name, element('small', facts.join(' · '), 'duel-facts'));
   return box;
 }
@@ -358,10 +360,10 @@ function renderVerdict(view) {
     const board = element('div', undefined, 'duel-board');
     const result = element('div', undefined, 'duel-score');
     result.append(element('b', number.format(score.leftWins)), element('span', ':'), element('b', number.format(score.rightWins)));
-    result.title = `Liczba umiejętności ${view.days ? 'z większym przyrostem XP' : 'z przewagą XP'}`;
+    result.title = `Liczba skilli ${view.days ? 'z większym przyrostem XP' : 'z przewagą XP'}`;
     board.append(duelSide(reference, score.leftWins, score.leftWins > score.rightWins, 'left'), result,
       duelSide(slot, score.rightWins, score.rightWins > score.leftWins, 'right'));
-    const caption = element('p', `${view.days ? `Przyrost XP z ${view.days} dni` : 'Przewaga XP'} w umiejętnościach` +
+    const caption = element('p', `${view.days ? `Przyrost XP z ${view.days} dni` : 'Przewaga XP'} w skillach` +
       (score.tied ? ` · ${plural(score.tied, ['remis', 'remisy', 'remisów'])}` : ''), 'duel-caption');
     const split = element('div', undefined, 'verdict-split');
     split.setAttribute('aria-hidden', 'true');
@@ -373,7 +375,7 @@ function renderVerdict(view) {
     }
     const facts = [];
     const lead = (value, format) => value > 0 ? `${reference.name} +${format(value)}` : value < 0 ? `${slot.name} +${format(-value)}` : 'remis';
-    if (Number.isFinite(score.total)) facts.push([view.days ? 'Przyrost łącznego XP' : 'Łączne XP', lead(score.total, v => formatXP(v) + ' XP')]);
+    if (Number.isFinite(score.total)) facts.push([view.days ? 'Przyrost Total XP' : 'Total XP', lead(score.total, v => formatXP(v) + ' XP')]);
     if (score.leftBest) facts.push([`Atut: ${reference.name}`, `${score.leftBest.name} +${formatXP(score.leftBest.gap)} XP`]);
     if (score.rightBest) facts.push([`Atut: ${slot.name}`, `${score.rightBest.name} +${formatXP(score.rightBest.gap)} XP`]);
     if (Number.isFinite(score.quests)) facts.push(['Questy i miniquesty', lead(score.quests, v => number.format(v))]);
@@ -389,11 +391,20 @@ function renderVerdict(view) {
   get('compare-verdict').replaceChildren(...cards);
 }
 
+// Na telefonie tabele mieszczą tylko wybraną parę, więc trzeci gracz nie może decydować, które wiersze widać.
+const narrowTables = matchMedia('(max-width: 700px)');
+const visibleSlots = () => narrowTables.matches ? pairOf().map(index => slots[index]) : slots;
+narrowTables.addEventListener('change', () => {
+  if (!slots.length) return;
+  renderMetrics();
+  renderComparisonQuests();
+});
+
 // Minigry: tylko pozycje, w których ktoś ma wynik; lider w wierszu jest złoty.
 function renderComparedMinigames(view) {
   const panel = get('compare-minigames-panel');
   const ids = new Map();
-  for (const slot of slots) {
+  for (const slot of visibleSlots()) {
     for (const item of playedActivities(slot.player?.current.hiscores)) {
       if (!ids.has(item.id)) ids.set(item.id, item);
     }
@@ -443,9 +454,9 @@ function duelShare(score, view) {
         if (slot === leader) draw.text(ctx, 'PROWADZI', x, 118, { font: `700 18px ${p.body}`, color: p.positive, align: 'center' });
         draw.text(ctx, slot.name, x, 170, { font: `800 ${size}px ${p.heading}`, color: slot === leader ? p.gold : p.title, align: 'center', max: 400 });
         const facts = [];
-        if (finite(current.combat)) facts.push(`Poziom bojowy ${number.format(current.combat)}`);
+        if (finite(current.combat)) facts.push(`Combat level ${number.format(current.combat)}`);
         const level = completeTotal(current.levels);
-        if (finite(level)) facts.push(`Całkowity ${number.format(level)}`);
+        if (finite(level)) facts.push(`Total ${number.format(level)}`);
         draw.text(ctx, facts.join(' · '), x, 206, { font: `400 20px ${p.body}`, color: p.ink, align: 'center', max: 400, shadow: false });
         if (finite(current.total)) draw.text(ctx, `${formatXP(current.total)} XP`, x, 236, { font: `400 18px ${p.body}`, color: p.muted, align: 'center', shadow: false });
       }
@@ -466,7 +477,7 @@ function duelShare(score, view) {
       ctx.strokeRect(80.5, 268.5, barWidth - 1, 13);
       const summary = [];
       const lead = (value, format) => value > 0 ? `${left.name} +${format(value)}` : value < 0 ? `${right.name} +${format(-value)}` : 'remis';
-      if (Number.isFinite(score.total)) summary.push(`${view.days ? 'Przyrost XP' : 'Łączne XP'}: ${lead(score.total, v => formatXP(v))}`);
+      if (Number.isFinite(score.total)) summary.push(`${view.days ? 'Przyrost XP' : 'Total XP'}: ${lead(score.total, v => formatXP(v))}`);
       if (Number.isFinite(score.quests)) summary.push(`Questy: ${lead(score.quests, v => number.format(v))}`);
       draw.text(ctx, summary.join('   ·   '), width / 2, 316, { font: `600 19px ${p.body}`, color: p.ink, align: 'center', shadow: false, max: 1000 });
       // Trzy największe atuty każdej strony.
@@ -500,11 +511,12 @@ function renderComparisonQuests() {
   const rows = [];
   for (const [id, title] of [...titles].sort((a, b) => alphabet.compare(a[1], b[1]))) {
     if (!searchKey(title).includes(query)) continue;
-    const states = slots.map(slot => slot.player?.quests.get(id)?.status);
+    const statusOf = slot => slot.player?.quests.get(id)?.status;
+    const states = visibleSlots().map(statusOf);
     const unfinished = status => status === 'NOT_STARTED' || status === 'STARTED';
     if (mode === 'diff' && !(states.includes('COMPLETED') && states.some(unfinished))) continue;
     if (mode === 'todo' && !states.every(unfinished)) continue;
-    rows.push([title, states.map((status, i) => {
+    rows.push([title, slots.map(statusOf).map((status, i) => {
       const node = element('span', slots[i].loading ? 'Pobieranie…' : labels[status] ?? 'Brak danych', 'status');
       node.dataset.status = status ?? '';
       return node;
@@ -517,6 +529,21 @@ function renderComparisonQuests() {
     ? 'Oczekiwanie na statusy questów…' : 'Brak potwierdzonych pozycji w tym widoku.'));
 }
 
+// Nick zapisany tak jak w grze (xDeadMou5), a nie tak, jak ktoś go wpisał.
+function useGameName(slot, name) {
+  if (slot.name === name || nickKey(slot.name) !== nickKey(name)) return;
+  slot.name = name;
+  slot.title.textContent = name;
+  showNames();
+  updatePairs(choice('pair'));
+}
+
+function showNames() {
+  const text = slots.map(slot => slot.name).join(' vs ');
+  get('compare-picked-names').textContent = text;
+  if (location.hash === '#compare') document.title = `${text} · RS Helper`;
+}
+
 async function loadSlot(slot, controller) {
   const slow = setTimeout(() => {
     if (!controller.signal.aborted) slot.status.textContent = 'Nadal czekam na odpowiedź serwera…';
@@ -526,6 +553,7 @@ async function loadSlot(slot, controller) {
     const snapshot = await fetchSnapshot(slot.name, signal);
     if (controller.signal.aborted) return;
     slot.player = preparePlayer(snapshot);
+    useGameName(slot, snapshot.playerData.name);
     slot.status.textContent = profileStatus(snapshot);
   } catch (error) {
     if (!controller.signal.aborted) {
@@ -550,15 +578,16 @@ function newSlot(name) {
   const skeleton = element('div', undefined, 'skeleton');
   skeleton.setAttribute('aria-hidden', 'true');
   const dates = element('p');
-  card.append(element('strong', name), status, dates, skeleton);
+  const title = element('strong', name);
+  card.append(title, status, dates, skeleton);
   get('player-states').append(card);
   status.textContent = `Pobieram profil ${name}…`;
-  return { name, status, dates, skeleton, loading: true };
+  return { name, title, status, dates, skeleton, loading: true };
 }
 
 get('compare-form').addEventListener('submit', event => {
   event.preventDefault();
-  const names = compareInputs.map(input => input.value.trim());
+  const names = compareInputs.map(typedNick);
   if (!names[2]) names.pop();
   const invalid = names.findIndex((name, i) => !validNick(name) || names.slice(0, i).some(n => nickKey(n) === nickKey(name)));
   const status = get('compare-status');
@@ -581,7 +610,7 @@ get('compare-form').addEventListener('submit', event => {
   for (const slot of slots) loadSlot(slot, comparisonRequest);
   // Po starcie pojedynku formularz zwija się do jednej linijki, żeby wynik był od razu na ekranie.
   get('compare').dataset.compact = '';
-  get('compare-picked-names').textContent = names.join(' vs ');
+  showNames();
   // Adres z nickami da się skopiować z paska albo odświeżyć bez wpisywania ich od nowa.
   const page = new URL(location.href);
   page.searchParams.delete('nick');
@@ -589,7 +618,7 @@ get('compare-form').addEventListener('submit', event => {
   page.searchParams.delete('vs');
   const rest = page.searchParams.toString();
   window.history.replaceState(null, '', duelLink(names).replace('#', rest ? '&' + rest + '#' : '#'));
-  document.title = `${names.join(' vs ')} · RS Helper`;
+  showNames();
 });
 for (const id of ['period', 'level-mode', 'skill-order', 'rope-measure', 'pair']) get(id).addEventListener('change', renderMetrics);
 get('quest-view').addEventListener('change', () => {
