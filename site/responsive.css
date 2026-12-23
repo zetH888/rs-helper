@@ -183,3 +183,8 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
   .profile-layout .profile-side:has(.near-levels :focus-visible) { top: calc(var(--sticky-height, 0px) + 14px); }
 }
 #history-dates { flex-wrap: wrap; }
+#compare-summary, #compare .compare-options + #period-note + h2 { margin-top: 14px; }
+@media (min-width: 600px) and (max-width: 999px) {
+  /* Tablet: najbliższe awanse obok siebie zamiast trzech pasków przez całą szerokość. */
+  #near-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+}
