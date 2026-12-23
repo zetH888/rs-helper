@@ -207,8 +207,9 @@ function suggestedSkill({ player, skills, catalog }) {
 
 function suggestedCape(context) {
   const { skills, player } = context;
-  const next = skills.filter(skill => !hasCape(skill) && finite(skill.xp)).sort((a, b) => (capeTarget(a.name) - a.xp) - (capeTarget(b.name) - b.xp))[0];
-  if (context.tier !== 'fresh' && next) return { id: 'skill', skill: next.name, level: capeLevel };
+  // Najbliższe 99 pokazuje już Gablota, więc wyprawa prowadzi do Max Cape albo Quest Cape.
+  const next = skills.filter(skill => !hasCape(skill) && finite(skill.xp)).length;
+  if (next && next <= 5 && skills.length === skillNames.length) return { id: 'max-cape' };
   if (!questCape(player).done && player.quests.size) return { id: 'quest-cape' };
   return next ? { id: 'max-cape' } : null;
 }
@@ -217,13 +218,16 @@ function suggestions(context) {
   const cards = [];
   const quest = openQuestPlans(context)[0];
   if (quest) cards.push({ choice: { id: quest.id }, plan: quest, icon: 'scroll' });
-  const skill = suggestedSkill(context);
+  const found = suggestedSkill(context);
+  const cape = capeCollection(context).next;
+  // Cel bez questów, który stoi już w Gablocie, byłby powtórką.
+  const skill = found && !found.count && found.skill === cape?.skill && found.level === cape?.level ? null : found;
   const plan = skill && skillPlan(skill, context.player);
   if (plan) cards.push({ choice: { id: 'skill', skill: skill.skill, level: skill.level }, icon: 'stats',
     plan: { ...plan, reward: skill.count ? `Ten poziom blokuje ${plural(skill.count, ['quest', 'questy', 'questów'])}.` : plan.reward } });
-  const cape = suggestedCape(context);
-  const capePlan = cape && planFor(cape, context);
-  if (capePlan && !cards.some(card => card.plan.title === capePlan.title)) cards.push({ choice: cape, plan: capePlan, icon: 'trophy' });
+  const capeChoice = suggestedCape(context);
+  const capePlan = capeChoice && planFor(capeChoice, context);
+  if (capePlan && !cards.some(card => card.plan.title === capePlan.title)) cards.push({ choice: capeChoice, plan: capePlan, icon: 'trophy' });
   return cards;
 }
 
@@ -289,9 +293,11 @@ function choiceCard({ choice, plan, icon }) {
 function renderChoices(context, body) {
   const current = savedExpedition(context.player.snapshot.playerData.name);
   const cards = suggestions(context);
+  const allDone = context.skills.length === skillNames.length && context.skills.every(skill => skill.xp >= maxXP) && questCape(context.player).done;
   const list = element('ul', undefined, 'expedition-choices');
   list.append(...cards.map(choiceCard));
   const nodes = [element('p', cards.length ? 'Wybierz, dokąd zmierzasz, a strona pokaże następny krok. Zmienisz to w każdej chwili.'
+    : allDone ? '200m XP w każdym skillu i wszystkie questy. W Gielinorze nie ma już dla Ciebie wyprawy.'
     : 'Brak danych, z których dałoby się ułożyć wyprawę.', 'expedition-lead'), list];
   const taken = new Set(cards.map(({ plan }) => plan.title));
   const more = [...openQuestPlans(context).map(plan => ({ choice: { id: plan.id }, plan, icon: 'scroll' })),

@@ -173,7 +173,7 @@
 .timeline p { margin: 0; font-size: .96rem; overflow-wrap: anywhere; }
 .timeline b { color: var(--parch-red); }
 .timeline li:is([data-type=quest], [data-type=qp_milestone]) p { color: var(--parch-blue); }
-.timeline li[data-type=npc_kill_count] p, .timeline li[data-type=item_drop] p { color: var(--parch-red); }
+.timeline li[data-type^=npc_] p, .timeline li[data-type^=item_] p { color: var(--parch-red); }
 .timeline .chat-empty { display: block; color: var(--parch-muted); }
 .timeline .event-group { grid-column: 2; color: var(--parch-muted); font-size: .78rem; cursor: help; }
 #more-events { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--parch-ink) 25%, transparent); }
@@ -253,7 +253,7 @@ body.comparing .compare-link { display: inline-flex; }
   background: radial-gradient(circle at 35% 35%, #fff3b8, var(--rivet) 40%, var(--rivet-lo) 75%);
 }
 .hero::after, .panel::after { left: auto; right: -9px; }
-.well, .stats div, .verdict, .player-state, .table-scroll, #history-chart, .skill-total {
+.well, .stats div, .verdict, .player-state, .table-scroll, #history-chart {
   background: var(--well); border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); border-radius: 0;
 }
 .section-head { align-items: center; }
@@ -289,7 +289,7 @@ body { min-height: 100vh; }
 .notice { border: 2px solid #000; background: var(--parch-2); color: var(--parch-ink); }
 
 /* Liczby w stylu interfejsu: żółte z czarnym cieniem 1 px. */
-.stats dd, .verdict-score b, .skill-level, .skill-total b, .history-summary strong {
+.stats dd, .verdict-score b, .skill-level, .history-summary strong {
   color: var(--yellow); font-weight: 800; text-shadow: 1px 1px 0 #000, 0 0 1px #000;
 }
 .meter { height: 9px; border-radius: 0; background: #3a0c08; border: 1px solid #000; box-shadow: none; }
@@ -365,8 +365,6 @@ body { min-height: 100vh; }
 .skill-grid[data-view=classic] .skill-level { font: 800 1rem "Alegreya Variable", Georgia, serif; letter-spacing: -.02em; white-space: nowrap; }
 .skill-grid[data-view=classic] .skill-meter { display: none; }
 .skill-base { font-size: .72em; opacity: .85; }
-.skill-total { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding: 6px 10px; color: var(--muted); }
-.skill-total b { font-size: 1.25rem; }
 .skill-hint { margin: 10px 0 0; color: var(--orange); font-size: .82rem; font-weight: 650; text-align: center; text-shadow: 1px 1px 0 #000; }
 .hint-touch { display: none; }
 @media (hover: none) { .hint-touch { display: inline; } .hint-hover { display: none; } }
