@@ -421,7 +421,7 @@ function renderHeroBadges(current) {
     if (tip) item.title = tip;
     badges.push(item);
   };
-  if (finite(current.combat)) badge('swords', 'Combat level', number.format(current.combat), 'Wzór z RS3: najwyższy styl walki, obrona, zdrowie, połowa modlitwy i przywołania. Maksimum to 152.');
+  if (finite(current.combat)) badge('swords', 'Combat level', number.format(current.combat), 'Wzór z RS3: najwyższy combat style, Defence, Constitution oraz połowa Prayer i Summoning. Maksimum to 152.');
   const rank = current.hiscores?.overall?.rank;
   if (rank) badge('trophy', 'Ranga', '#' + number.format(rank), 'Miejsce w ogólnym rankingu HiScores (total level, potem XP).');
   get('hero-badges').replaceChildren(...badges);
