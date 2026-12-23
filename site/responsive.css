@@ -182,3 +182,4 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
   /* Klawiatura w górnej części panelu skilli: panel zjeżdża tak, żeby fokus nie był pod paskiem sekcji. */
   .profile-layout .profile-side:has(.near-levels :focus-visible) { top: calc(var(--sticky-height, 0px) + 14px); }
 }
+#history-dates { flex-wrap: wrap; }
