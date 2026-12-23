@@ -235,6 +235,18 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             await expect(first_ready.locator(".quest-meta")).to_contain_text("Spełnione")
         await p.locator('#quest-status label:has(input[value="READY"])').click()
         await expect(p.locator("#result-count")).to_contain_text(f"z {ready}" if ready else "0 wyników")
+        # Same gotowe questy układa trudność, bo gotowość mają jednakową; inne filtry wracają do gotowości.
+        first_sort = p.locator("#quest-sort label").first
+        await expect(first_sort).to_have_text("Najłatwiejsze")
+        order = {"Nowicjusz": 0, "Średni": 1, "Doświadczony": 2, "Mistrz": 3, "Arcymistrz": 4, "Specjalny": 5}
+        shown = await p.locator("#quest-list tr").evaluate_all(
+            "rows => rows.map(row => row.querySelector('.quest-difficulty')?.textContent ?? '')")
+        ranks = [order.get(name, 9) for name in shown]
+        self.assertEqual(ranks, sorted(ranks))
+        await p.locator('#quest-status label:has(input[value="TODO"])').click()
+        await expect(first_sort).to_have_text("Gotowość")
+        await expect(rows.first.locator("td:nth-child(2) .status")).to_have_text("Rozpoczęty")
+        await p.locator('#quest-status label:has(input[value="READY"])').click()
         self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         await p.set_viewport_size({"width": 1280, "height": 900})
         await expect(rows.first.locator(".quest-meta .quest-requirement")).to_be_hidden()
