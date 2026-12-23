@@ -73,6 +73,8 @@ function createQuestView() {
     return badge;
   }
 
+  const easiestFirst = () => choice('quest-status') === 'READY';
+
   function matchingQuests() {
     const query = searchKey(get('quest-search').value);
     const filter = filters[choice('quest-status')] ?? filters.TODO;
@@ -80,7 +82,9 @@ function createQuestView() {
     const matches = quests.filter(quest => searchKey(quest.title).includes(query) && filter(quest));
     const opens = quest => unlocks?.get(quest.id) ?? 0;
     // W tej samej gotowości najpierw to, czego wymaga Quest Cape, a potem to, co otwiera najwięcej questów.
-    if (sort === 'readiness') matches.sort((a, b) => readiness(a) - readiness(b) ||
+    // Przy samych gotowych questach gotowość niczego nie rozróżnia, więc zastępuje ją trudność.
+    const rank = easiestFirst() ? quest => difficultyRank(quest.difficulty) : readiness;
+    if (sort === 'readiness') matches.sort((a, b) => rank(a) - rank(b) ||
       countsForQuestCape(b) - countsForQuestCape(a) || opens(b) - opens(a));
     // „Odblokowuje”: najwięcej dalszych questów na górze, a przy remisie gotowe przed zablokowanymi.
     if (sort === 'unlocks') matches.sort((a, b) => opens(b) - opens(a) || readiness(a) - readiness(b));
@@ -88,6 +92,7 @@ function createQuestView() {
   }
 
   function renderQuestList() {
+    get('quest-sort-main').textContent = easiestFirst() ? 'Najłatwiejsze' : 'Gotowość';
     const open = new Set([...get('quest-list').querySelectorAll('details.quest-details[open]')]
       .map(details => details.dataset.questId));
     const matches = matchingQuests();
