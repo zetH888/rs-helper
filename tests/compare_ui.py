@@ -83,6 +83,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         self.delays = {}
         self.snapshots = {name: fixture(i) for i, name in enumerate(NAMES)}
         self.calls = []
+        self.statuses = {}
         await self.page.route("**/api/player?*", self.api)
         await self.page.goto(self.url)
 
@@ -100,6 +101,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             await self.delays[name].wait()
         if name == "Offline":
             await route.abort()
+        elif name in self.statuses:
+            await route.fulfill(status=self.statuses[name], json={"error": "x"})
         elif name == "Private":
             await route.fulfill(status=403, body="{}")
         elif name not in self.snapshots:
@@ -422,6 +425,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await p.locator(".skeleton:visible").first.evaluate(
             "node => getComputedStyle(node).animationName"), "none")
         del self.snapshots[NAMES[1]]["playerData"]["quests"]
+        await self.compare(NAMES[:2])
+        # Inny skład korzysta ze świeżych odczytów; ten sam pojedynek wysłany ponownie pobiera dane od nowa.
         await self.compare(NAMES[:2])
         self.delays[NAMES[2]].set()
         await expect(p.locator("#player-states")).to_contain_text("Dane częściowe")
@@ -882,7 +887,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         self.snapshots["north knight"] = self.snapshots[NAMES[0]]
         self.snapshots[NAMES[1]]["playerData"]["quests"] = copy.deepcopy(self.snapshots[NAMES[0]]["playerData"]["quests"])
         await p.goto(self.url + "?vs=north%20knight,Second%20Miner,Third%20Knight#compare")
-        await expect(p.locator("#player-states .skeleton")).to_have_count(0)
+        await expect(p.locator("#player-states .skeleton:visible")).to_have_count(0)
         await expect(p.locator("#compare-picked-names")).to_have_text(" vs ".join(NAMES))
         await expect(p).to_have_title(" vs ".join(NAMES) + " · RS Helper")
         await self.pair("0-1")
@@ -899,7 +904,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#search-help")).to_be_visible()
         await p.locator("#player-name").fill("żółw")
         await p.locator("#lookup-submit").click()
-        await expect(p.locator("#search-status")).to_contain_text("Wpisz poprawny nick")
+        await expect(p.locator("#search-status")).to_contain_text("bez polskich znaków")
         await expect(p.locator("#search-help")).to_be_hidden()
         # Nick skopiowany z rankingu ma twardą spację.
         await p.locator("#player-name").fill("North\u00a0Knight")
@@ -929,6 +934,119 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         magic = (await self.rope("Magic")).first
         await expect(magic).to_contain_text("0 XP")
         await expect(magic).not_to_contain_text("−")
+
+    async def test_back_walks_through_duels_and_reuses_readings(self):
+        p = self.page
+        picked = p.locator("#compare-picked-names")
+        await p.goto(self.url + "?nick=North%20Knight")
+        await expect(p.locator("#player")).to_have_text(NAMES[0])
+        await p.locator("#profile-compare").click()
+        await p.locator("#nick-2").fill(NAMES[1])
+        await p.locator("#compare-form button").click()
+        await expect(p.locator(".duel-score")).to_be_visible()
+        await self.compare([NAMES[0], NAMES[2]])
+        await expect(picked).to_have_text(f"{NAMES[0]} vs {NAMES[2]}")
+        await expect(p.locator(".duel-score")).to_be_visible()
+        # Świeże odczyty z tej wizyty wystarczą: każdy gracz został pobrany raz.
+        self.assertEqual(sorted(self.calls), sorted(NAMES))
+        await p.go_back()
+        await expect(picked).to_have_text(f"{NAMES[0]} vs {NAMES[1]}")
+        await expect(p).to_have_title(f"{NAMES[0]} vs {NAMES[1]} · RS Helper")
+        await p.go_back()
+        await expect(p.locator("#compare")).to_be_hidden()
+        await expect(p.locator("#player")).to_have_text(NAMES[0])
+        await p.go_forward()
+        await expect(p.locator(".duel-score")).to_be_visible()
+        await expect(p).to_have_title(f"{NAMES[0]} vs {NAMES[1]} · RS Helper")
+        await p.go_forward()
+        await expect(picked).to_have_text(f"{NAMES[0]} vs {NAMES[2]}")
+        self.assertEqual(sorted(self.calls), sorted(NAMES))
+        # „Porównaj” w nagłówku wraca do ostatniego pojedynku razem z jego adresem.
+        await p.locator(".back-link").click()
+        await expect(p).not_to_have_url(re.compile("vs="))
+        await p.locator(".compare-link").click()
+        await expect(p).to_have_url(re.compile(r"\?vs=North%20Knight,Third%20Knight#compare$"))
+        # „Porównaj z…” zaczyna od nowa, bez wyników poprzedniego pojedynku.
+        await p.locator(".back-link").click()
+        await p.locator("#profile-compare").click()
+        await expect(p.locator("#compare-results")).to_be_hidden()
+        await expect(p.locator("#nick-2")).to_be_focused()
+        await expect(p.locator("#nick-2")).to_have_value("")
+
+    async def test_failed_duel_says_why_and_retries(self):
+        p = self.page
+        duel, cards = p.locator(".duel"), p.locator(".player-state")
+        await p.goto(self.url + "?vs=North%20Knight,Offline#compare")
+        await expect(duel).to_contain_text("Nie udało się wczytać: Offline.")
+        await expect(cards.nth(1)).to_contain_text("Nie udało się połączyć z serwerem.")
+        await duel.get_by_role("button", name="Zmień nick").click()
+        await expect(p.locator("#nick-2")).to_be_focused()
+        await p.goto(self.url + "?vs=North%20Knight,Late%20Player#compare")
+        await expect(duel).to_contain_text("Nie udało się wczytać: Late Player.")
+        await expect(cards.nth(1).get_by_role("button")).to_have_count(0)
+        # Chwilowa awaria: ponowienie wczytuje tylko brakującego gracza.
+        self.statuses["Second Miner"] = 502
+        await p.goto(self.url + "?vs=North%20Knight,Second%20Miner#compare")
+        await cards.nth(1).get_by_role("button", name="Spróbuj ponownie").wait_for()
+        del self.statuses["Second Miner"]
+        calls = self.calls.count(NAMES[0])
+        await cards.nth(1).get_by_role("button", name="Spróbuj ponownie").click()
+        await expect(p.locator(".duel-score")).to_be_visible()
+        await expect(cards.get_by_role("button")).to_have_count(0)
+        self.assertEqual(self.calls.count(NAMES[0]), calls)
+
+    async def test_broken_duel_links_open_form_with_reason(self):
+        p = self.page
+        status = p.locator("#compare-status")
+        for query, message, value in [
+            ("Vicky_y,Vicky-y", "Podaj różne nicki graczy.", "Vicky-y"),
+            ("Vicky_y,a*b", "Gracz 2: Nick może mieć tylko litery bez polskich znaków", "a*b"),
+            ("Vicky_y,abcdefghijklmn", "Nick ma najwyżej 12 znaków, a ten ma 14.", "abcdefghijklmn"),
+            ("Vicky_y", "", ""),
+        ]:
+            await p.goto("about:blank")
+            await p.goto(self.url + "?vs=" + query)
+            await expect(p.locator("#compare-form")).to_be_visible()
+            await expect(status).to_contain_text(message)
+            await expect(p.locator("#nick-1")).to_have_value("Vicky_y")
+            await expect(p.locator("#nick-2")).to_have_value(value)
+            await expect(p.locator("#nick-2")).to_be_focused()
+
+    async def test_search_errors_and_archived_reading(self):
+        p = self.page
+        status, help_box = p.locator("#search-status"), p.locator("#search-help")
+        async def lookup(name):
+            await p.locator("#player-name").fill(name)
+            await p.locator("#lookup-submit").click()
+        # Za długi nick nie jest po cichu ucinany do 12 znaków.
+        await lookup("North Knight Two")
+        await expect(status).to_have_text("Nick ma najwyżej 12 znaków, a ten ma 16.")
+        self.assertEqual(self.calls, [])
+        await lookup("Private")
+        await expect(status).to_have_text("Profil postaci Private jest prywatny.")
+        await expect(help_box.get_by_role("link")).to_have_attribute("href", "https://rs.runescape.com/hiscores/player/Private")
+        self.statuses["Busy"] = 429
+        await lookup("Busy")
+        await expect(status).to_have_text("Za dużo zapytań w krótkim czasie.")
+        await p.context.set_offline(True)
+        await p.evaluate("Object.defineProperty(navigator, 'onLine', { get: () => false })")
+        await lookup("Offline")
+        await expect(status).to_have_text("Nie masz połączenia z internetem.")
+        await p.context.set_offline(False)
+        # Gdy serwer nie działa, zapisany odczyt mówi wprost, że nie jest świeży.
+        self.statuses["vicky-y"] = 502
+        await lookup("vicky-y")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        await expect(p.locator("#load-error")).to_contain_text("pokazuję zapisany odczyt")
+
+    async def test_shared_three_way_duel_starts_with_shown_pair(self):
+        p = self.page
+        await p.goto(self.url + "?vs=" + ",".join(n.replace(" ", "%20") for n in NAMES) + "#compare")
+        await expect(p.locator("#player-states .skeleton:visible")).to_have_count(0)
+        await self.pair("1-2")
+        await p.locator(".duel-share").click()
+        await expect(p.locator("#share-dialog input")).to_have_value(
+            re.compile(r"\?vs=Second%20Miner,Third%20Knight,North%20Knight#compare$"))
 
     async def test_touch_tip_quest_jump_and_pagination(self):
         context = await self.browser.new_context(viewport={"width": 393, "height": 760}, has_touch=True, is_mobile=True,
