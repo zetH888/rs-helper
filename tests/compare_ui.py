@@ -565,6 +565,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(dialog.locator("img")).to_have_attribute("src", re.compile("^blob:"))
         await expect(dialog.locator("input")).to_have_value(re.compile(r"\?nick=North%20Knight$"))
         await dialog.get_by_role("button", name="Zamknij udostępnianie").click()
+        # Okno zdejmuje też swój wpis z historii; dopiero potem można iść dalej.
+        await p.wait_for_function("!history.state?.sheet")
         # Stara odpowiedź Workera: bez rang i minigier, poziom bojowy liczy się z poziomów.
         await p.goto(self.url + "?nick=Second Miner")
         await expect(p.locator("#player")).to_have_text("Second Miner")
@@ -639,6 +641,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(dialog.locator("img")).to_have_attribute("src", re.compile("^blob:"))
         await expect(dialog.locator("input")).to_have_value(re.compile(r"\?vs=North%20Knight,Second%20Miner#compare$"))
         await dialog.get_by_role("button", name="Zamknij udostępnianie").click()
+        # Okno zdejmuje też swój wpis z historii; dopiero potem można iść dalej.
+        await p.wait_for_function("!history.state?.sheet")
         # Powrót do wyszukiwarki zdejmuje pojedynek z adresu.
         await p.locator(".back-link").click()
         await expect(p).not_to_have_url(re.compile("vs="))
@@ -1064,6 +1068,53 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.locator(".duel-share").click()
         await expect(p.locator("#share-dialog input")).to_have_value(
             re.compile(r"\?vs=Second%20Miner,Third%20Knight,North%20Knight#compare$"))
+
+    async def test_back_closes_share_and_leaves_pending_search(self):
+        p = self.page
+        async def lookup(name):
+            await p.locator("#change-player").click()
+            await p.locator("#player-name").fill(name)
+            await p.locator("#lookup-submit").click()
+        await p.goto(self.url + "?nick=North%20Knight")
+        await expect(p.locator("#player")).to_have_text(NAMES[0])
+        await lookup(NAMES[1])
+        await expect(p.locator("#player")).to_have_text(NAMES[1])
+        # „Wstecz” zdejmuje okno udostępniania, a gracz pod spodem zostaje ten sam.
+        await p.locator("#profile-share").click()
+        await expect(p.locator("#share-dialog img")).to_have_attribute("src", re.compile("^blob:"))
+        await p.go_back()
+        await expect(p.locator("#share-dialog")).to_be_hidden()
+        await expect(p.locator("#player")).to_have_text(NAMES[1])
+        # „Wstecz” w trakcie pobierania wraca do gracza, od którego się wyszło.
+        self.delays[NAMES[2]] = asyncio.Event()
+        await lookup(NAMES[2])
+        await expect(p.locator("#search-status")).to_contain_text("Pobieram profil")
+        await p.go_back()
+        await expect(p.locator("#profile")).to_be_visible()
+        await expect(p.locator("#player")).to_have_text(NAMES[1])
+        await expect(p).to_have_url(re.compile("nick=Second"))
+        # Profil, który doszedł już po przejściu do porównania, nie zmienia jego tytułu.
+        await lookup(NAMES[2])
+        await p.locator(".compare-link").click()
+        await self.compare(NAMES[:2])
+        self.delays[NAMES[2]].set()
+        await expect(p.locator("#player")).to_have_text(NAMES[2])
+        await expect(p).to_have_title(f"{NAMES[0]} vs {NAMES[1]} · RS Helper")
+
+    async def test_longest_nicks_fit_narrow_duel(self):
+        p = self.page
+        wide = ["WWWWWWWWWWWW", "MMMMMMMMMMMM"]
+        for name, source in zip(wide, NAMES):
+            self.snapshots[name] = copy.deepcopy(self.snapshots[source])
+            self.snapshots[name]["playerData"]["name"] = name
+        await p.set_viewport_size({"width": 320, "height": 640})
+        await p.goto(self.url + "?vs=" + ",".join(wide) + "#compare")
+        await expect(p.locator(".duel-score")).to_be_visible()
+        for style in ["Styl Old School", "Styl RuneScape 3"]:
+            await p.get_by_role("button", name=style).click()
+            self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"), style)
+            tallest = await p.locator(".verdict-facts dd").evaluate_all("d => Math.max(...d.map(e => e.offsetHeight))")
+            self.assertLess(tallest, 70, style)
 
     async def test_touch_tip_quest_jump_and_pagination(self):
         context = await self.browser.new_context(viewport={"width": 393, "height": 760}, has_touch=True, is_mobile=True,

@@ -513,8 +513,10 @@ function duelShare(score, view) {
       const barWidth = width - 160;
       for (const [count, color] of [[score.leftWins, p.gold], [score.tied, p.tied], [score.rightWins, p.rival]]) {
         const w = barWidth * count / total;
+        ctx.globalAlpha = color === p.tied ? .35 : 1;
         ctx.fillStyle = color;
         ctx.fillRect(x, 268, w, 14);
+        ctx.globalAlpha = 1;
         x += w;
       }
       ctx.strokeStyle = '#000';
