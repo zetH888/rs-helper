@@ -11,6 +11,7 @@ const eventLabels = {
   rs_plog_quest: 'Quest',
   rs_plog_qp_milestone: 'Próg QP',
   rs_plog_npc_kill_count: 'Boss',
+  rs_plog_npc_defeat: 'Boss',
   rs_plog_item_drop: 'Drop',
   rs_plog_special_event: 'Zdarzenie',
   rs_plog_dungeons_deepest_level: 'Daemonheim',
@@ -21,6 +22,7 @@ const eventLabels = {
   rs_plog_levelup_total_milestone: 'Poziom',
   rs_plog_item_found: 'Drop',
   rs_plog_item_found_nowhere: 'Drop',
+  rs_plog_wof_drop: 'Treasure Hunter',
   rs_plog_finished_trail: 'Clue scroll',
   rs_plog_champions_challenge: 'Wyzwanie',
   rs_plog_music_milestone: 'Muzyka',
@@ -32,6 +34,9 @@ const eventTranslations = new Map([
   ['Visited my Clan Citadel.', 'Odwiedzono Clan Citadel.'],
   ['Capped at my Clan Citadel.', 'Osiągnięto tygodniowy limit surowców w Clan Citadel.'],
   ['Unlocked all spells on the Livid Farm.', 'Odblokowano wszystkie czary z Livid Farm.'],
+  ['Completed the Fight Kiln', 'Ukończono Fight Kiln.'],
+  ['I built the statue of Dahmaroc in my house.', 'Postawiono w domu posąg Dahmaroca.'],
+  ['Holiday treasure trail completed.', 'Ukończono świąteczny clue scroll.'],
   ['Large amount of coins obtained.', 'Wygrano dużo monet w Treasure Hunter.'],
 ]);
 
@@ -41,12 +46,14 @@ const pluralBosses = new Map([
   ['nexes', 'Nex'], ["croesus's", 'Croesus'], ['lords & ladies ghrazi', 'Lord & Lady Ghrazi'],
   ['zemouregals & vorkaths', 'Zemouregal & Vorkath'],
   ['dagannoth king', 'Dagannoth Kings'],
-  // Te nazwy kończą się na „s” także w grze.
+  // Te nazwy kończą się na „s” także w grze; końcówki -os, -us, -is i -ss rozpoznaje parseKill (Telos, Osseous).
   ['dagannoth kings', 'Dagannoth Kings'], ['gate of elidinis', 'Gate of Elidinis'], ['croesus', 'Croesus'],
-  ['twin furies', 'Twin Furies'], ['barrows brothers', 'Barrows Brothers'],
+  ['seiryus', 'Seiryu'], ['twin furies', 'Twin Furies'], ['barrows brothers', 'Barrows Brothers'],
 ]);
 function parseKill(text) {
   if (eventTranslations.has(text)) return null;
+  const defeat = text?.match(/^I defeated (?:an? |the )?(.+?)(?: (\d+) times)?\.?$/i);
+  if (defeat) return { count: Number(defeat[2] ?? 1), npc: defeat[1] };
   const match = text?.match(/^I killed\s+(?:(\d+|many)\s+)?(?:(?:an?|the)\s+)?(.+?)\.?$/i);
   if (!match) return null;
   const [, amount, raw] = match;
@@ -54,7 +61,7 @@ function parseKill(text) {
   if (/^boss monsters in Daemonheim$/i.test(raw)) return { count, npc: 'bossy w Daemonheim' };
   const hard = /^\(Hard mode\)\s+/i.test(raw);
   let npc = raw.replace(/^\(Hard mode\)\s+/i, '');
-  npc = pluralBosses.get(npc.toLowerCase()) ?? (amount ? npc.replace(/s$/, '') : npc);
+  npc = pluralBosses.get(npc.toLowerCase()) ?? (amount ? npc.replace(/(?<![ouis])s$/, '') : npc);
   // Tytuł po przecinku pojawia się tylko przy jednym zabójstwie: „Kerapac, the bound”, ale „4 Kerapacs”.
   npc = npc.replace(/, .+$/, '');
   return { count, npc: hard ? `${npc} (hard mode)` : npc };
@@ -65,7 +72,8 @@ const clueTiers = { Easy: 'easy', Medium: 'medium', Hard: 'hard', Elite: 'elite'
 // Jagex writes the adventurer's log in English; known phrasings get a Polish line.
 const eventPatterns = [
   [/^I levelled my (.+?) skill, I am now level (\d+)\.$/, (_, skill, level) => `${skill} osiąga poziom ${level}.`, 'details'],
-  [/^I found (?:an? |some |the )?(.+?)\.?$/, (_, item) => `Zdobyto przedmiot: ${item}.`],
+  [/^I found (.+?), the (.+?) pet\.?$/, (_, pet, source) => `Zdobyto peta: ${pet} (${source}).`],
+  [/^I found (?:an? |some |the )?(?:pair of )?(.+?)\.?$/, (_, item) => `Zdobyto: ${item}.`],
   [/^(\d+) Quest Points obtained\.?$/, (_, points) => `Masz już ${points} Quest Points.`],
   [/^Quest complete: (.+?)\.*$/, (_, quest) => `Ukończono quest: ${quest}.`],
   [/^Dungeon floor (\d+) reached\.?$/, (_, floor) => `Daemonheim: nowe najgłębsze piętro ${floor}.`],
@@ -73,6 +81,9 @@ const eventPatterns = [
   [/^(\d+) Total levels gained\.?$/, (_, level) => `Total level ${level}.`],
   [/^(\d+) songs unlocked\.?$/, (_, count) => `Masz już ${plural(Number(count), ['utwór', 'utwory', 'utworów'])} z gry.`],
   [/^Daemonheim's history uncovered, (\d+) volumes? found\.?$/, (_, count) => `Daemonheim: masz już ${plural(Number(count), ['tom', 'tomy', 'tomów'])} historii.`],
+  [/^Reached Clan Fealty (\d+)\.?$/, (_, rank) => `Osiągnięto Clan Fealty ${rank}.`],
+  [/^Earnt my (.+?) qualification\.?$/, (_, rank) => `Archaeology: zdobyto kwalifikację ${rank}.`],
+  [/^Fully restored a collection of (.+?) artefacts\.?$/, (_, set) => `Archaeology: odnowiono całą kolekcję artefaktów ${set}.`],
   [/^Maintained Clan Fealty (\d+)\.?$/, (_, rank) => `Utrzymano Clan Fealty na randze ${rank}.`],
   [/^(Easy|Medium|Hard|Elite|Master) treasure trail completed\.?$/, (_, tier) => `Ukończono ${clueTiers[tier]} clue scroll.`],
   [/^Challenged by (?:the )?(.+? Champion)\.?$/, (_, champion) => `Wyzwanie rzuca ${champion}.`],
@@ -83,13 +94,15 @@ const eventPatterns = [
 function describeEvent(event) {
   const kill = parseKill(event.text);
   if (kill) return killText(kill);
+  if (eventTranslations.has(event.text)) return eventTranslations.get(event.text);
+  if (event.type === 'rs_plog_wof_drop') return `Wygrano w Treasure Hunter: ${event.text.replace(/ obtained\.?$/, '')}.`;
   for (const [pattern, format, field = 'text'] of eventPatterns) {
     const match = event[field]?.match(pattern);
     if (match) return format(...match);
   }
   // „I've done a special event.” nic nie mówi; treść jest dopiero w opisie.
-  if (event.text === "I've done a special event." && event.details) return event.details;
-  return eventTranslations.get(event.text) ?? event.text;
+  if (event.text === "I've done a special event." && event.details) return describeEvent({ ...event, text: event.details });
+  return event.text;
 }
 const number = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
 const compactNumber = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -251,25 +264,31 @@ function renderTrend(player) {
 }
 
 // Repeated kill counts of one boss collapse into a single entry, kept at the newest position.
+// Ten sam boss albo ten sam drop to jeden wiersz z sumą, a nie kilka jednakowych.
+function tally(event) {
+  if (['rs_plog_npc_kill_count', 'rs_plog_npc_defeat'].includes(event.type)) {
+    const kill = parseKill(event.text);
+    return kill && kill.count !== null ? { key: `kill:${kill.npc.toLowerCase()}`, count: kill.count, text: count => killText({ ...kill, count }) } : null;
+  }
+  if (!/^rs_plog_item_/.test(event.type)) return null;
+  const line = describeEvent(event);
+  return { key: line.toLowerCase(), count: 1, text: count => line.replace(/\.$/, ` ×${number.format(count)}.`) };
+}
+
 function groupEvents(events) {
   const groups = [];
-  const kills = new Map();
+  const seen = new Map();
   for (const event of events) {
-    const kill = event.type === 'rs_plog_npc_kill_count' && parseKill(event.text);
-    if (!kill || kill.count === null) {
-      groups.push({ event, entries: [event] });
-      continue;
-    }
-    const key = kill.npc.toLowerCase();
-    const group = kills.get(key);
+    const row = tally(event);
+    const group = row && seen.get(row.key);
     if (group) {
       group.entries.push(event);
-      group.count += kill.count;
-    } else {
-      const created = { event, entries: [event], count: kill.count, npc: kill.npc };
-      kills.set(key, created);
-      groups.push(created);
+      group.count += row.count;
+      continue;
     }
+    const created = { event, entries: [event], count: row?.count, text: row?.text };
+    if (row) seen.set(row.key, created);
+    groups.push(created);
   }
   return groups;
 }
@@ -299,7 +318,7 @@ function chatText(event) {
 
 function renderEvents(events = profileEvents) {
   profileEvents = events;
-  function itemFor({ event, entries, count, npc }) {
+  function itemFor({ event, entries, count, text }) {
     const item = element('li');
     const time = element('time', (isThisYear(Date.parse(event.date)) ? chatDate : oldChatDate).format(new Date(event.date)));
     time.dateTime = event.date;
@@ -316,7 +335,7 @@ function renderEvents(events = profileEvents) {
       quote.lang = 'en';
       story.append(summary, quote);
       item.append(time, type, story);
-    } else item.append(time, type, grouped ? element('p', killText({ count, npc })) : chatText(event));
+    } else item.append(time, type, grouped ? element('p', text(count)) : chatText(event));
     if (grouped) {
       const oldest = new Date(entries.at(-1).date);
       const note = element('small', `${plural(entries.length, ['wpis', 'wpisy', 'wpisów'])} od ${(isThisYear(oldest) ? shortDate : oldChatDate).format(oldest)}`, 'event-group');
@@ -372,7 +391,6 @@ function display(snapshot) {
   const level = completeTotal(current.levels);
   get('total-level').textContent = finite(level) ? number.format(level) : 'Brak danych';
   renderHeroBadges(current);
-  get('skill-total').textContent = finite(level) ? number.format(level) : '—';
   get('total-xp').textContent = finite(current.total) ? formatXP(current.total) : 'Brak danych';
   get('total-xp').title = finite(current.total) ? number.format(current.total) : '';
   get('quest-points').textContent = Number.isFinite(playerData.qp) ? number.format(playerData.qp) : '—';
@@ -404,7 +422,7 @@ function renderHeroBadges(current) {
     if (tip) item.title = tip;
     badges.push(item);
   };
-  if (finite(current.combat)) badge('swords', 'Combat level', number.format(current.combat), 'Wzór z RS3: najwyższy styl walki, obrona, zdrowie, połowa modlitwy i przywołania. Maksimum to 152.');
+  if (finite(current.combat)) badge('swords', 'Combat level', number.format(current.combat), 'Wzór z RS3: najwyższy combat style, Defence, Constitution oraz połowa Prayer i Summoning. Maksimum to 152.');
   const rank = current.hiscores?.overall?.rank;
   if (rank) badge('trophy', 'Ranga', '#' + number.format(rank), 'Miejsce w ogólnym rankingu HiScores (total level, potem XP).');
   get('hero-badges').replaceChildren(...badges);

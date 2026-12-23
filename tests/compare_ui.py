@@ -593,6 +593,11 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#expedition")).not_to_contain_text("200m XP")
         await p.locator("#skill-list .skill-open").first.click()
         await expect(p.locator("#skill-sheet")).to_contain_text("200m XP. Wyżej się nie da.")
+        # Bez żadnego celu strona nie udaje, że brakuje danych.
+        snap["playerData"]["quests"] = {"81": {"title": "Tears of Guthix", "status": "COMPLETED", "eligible": True, "qp": 1, "difficulty": 0, "members": True}}
+        snap["playerData"]["qp"] = snap["playerData"]["qp_max"]
+        await p.goto(self.url + "?nick=Max Player&again=1")
+        await expect(p.locator("#expedition")).to_contain_text("nie ma już dla Ciebie wyprawy")
 
     async def test_duel_link_scoreboard_and_share(self):
         p = self.page
@@ -801,7 +806,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         snap = fixture(0)
         texts = ["I killed  Nex.", "I killed 4 Nexes.", "I killed  Kerapac, the bound.", "I killed 3 Kerapacs.",
                  "I killed 2 (Hard mode) Commander Zilyanas.", "I killed 15 Dagannoth Kings.", "I killed many Rakshas.",
-                 "I killed  the Ambassador.", "I killed  Dagannoth King."]
+                 "I killed  the Ambassador.", "I killed  Dagannoth King.",
+                 "I killed 4 Telos.", "I killed  Telos."]
         snap["playerEvents"] = {"name": "North Knight", "events": [
             {"date": f"2026-12-06T{20 - i}:00:00Z", "type": "rs_plog_npc_kill_count", "text": t, "details": t} for i, t in enumerate(texts)]}
         self.snapshots[NAMES[0]] = snap
@@ -809,6 +815,13 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         lines = p.locator("#recent-events li > p")
         await expect(lines).to_have_text(["Pokonano: Nex ×5.", "Pokonano: Kerapac ×4.", "Pokonano: Commander Zilyana (hard mode) ×2.",
                                           "Pokonano: Dagannoth Kings ×16.", "Pokonano wiele razy: Raksha.", "Pokonano: Ambassador."])
+        await expect(p.locator("#past-events li > p")).to_have_text(["Pokonano: Telos ×5."])
+        # Ten sam drop też zajmuje jeden wiersz.
+        snap["playerEvents"]["events"] = [
+            {"date": f"2026-12-06T{20 - i}:00:00Z", "type": "rs_plog_item_found_nowhere", "text": t, "details": t}
+            for i, t in enumerate(["I found a crystal triskelion fragment."] * 3 + ["I found a pair of dragon boots."])]
+        await p.goto(self.url + "?nick=North Knight&again=1")
+        await expect(lines).to_have_text(["Zdobyto: crystal triskelion fragment ×3.", "Zdobyto: dragon boots."])
 
     async def test_log_of_other_players_is_polish_and_dated(self):
         p = self.page
@@ -824,8 +837,12 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             ("champions_challenge", "Challenged by the Ghoul Champion.", "Wyzwanie rzuca Ghoul Champion."),
             ("dungeons_spend_token", "Rapid Renewal prayer bought.", "Kupiono za tokeny z Daemonheim: prayer Rapid Renewal."),
             ("dungeons_found_book", "Daemonheim's history uncovered, 21 volumes found.", "Daemonheim: masz już 21 tomów historii."),
+            ("item_found", "I found Newton, the Magic pet.", "Zdobyto peta: Newton (Magic)."),
+            ("npc_defeat", "I defeated the Queen Black Dragon 8 times.", "Pokonano: Queen Black Dragon ×8."),
+            ("wof_drop", "Forsaken Bandos helmet obtained.", "Wygrano w Treasure Hunter: Forsaken Bandos helmet."),
+            ("special_event", "Earnt my Intern qualification.", "Archaeology: zdobyto kwalifikację Intern."),
         ]
-        events = [{"date": f"2023-08-16T{20 - i}:00:00Z", "type": "rs_plog_" + kind, "text": text, "details": text}
+        events = [{"date": f"2023-08-16T{20 - i:02}:00:00Z", "type": "rs_plog_" + kind, "text": text, "details": text}
                   for i, (kind, text, _) in enumerate(lines)]
         # Próg QP należy do jednego questa, choć drugi skończył się w tej samej godzinie.
         events += [{"date": f"2023-08-10T02:{minute}:00Z", "type": "rs_plog_" + kind, "text": text, "details": text} for minute, kind, text in [
