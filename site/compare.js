@@ -5,9 +5,15 @@ const precise = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
 let slots = [];
 let comparisonRequest;
 let prefillFocus = false;
+let comparingNow = false;
+// Długie tabele pokazują najpierw początek; tu zapisujemy te, które ktoś rozwinął.
+const expandedTables = new Set();
 
 function navigate() {
   const comparing = location.hash === '#compare';
+  // „Wstecz” wywołuje tę funkcję z popstate i czasem też z hashchange; drugi raz nie ma już nic do zrobienia.
+  if (comparing && comparingNow) return;
+  comparingNow = comparing;
   document.body.classList.toggle('comparing', comparing);
   get('compare').hidden = !comparing;
   if (comparing) {
@@ -20,14 +26,23 @@ function navigate() {
     if (page.searchParams.has('vs')) {
       page.searchParams.delete('vs');
       if (activeName) page.searchParams.set('nick', activeName);
+      else if (shownKey === 'demo') page.searchParams.set('demo', '1');
       window.history.replaceState(null, '', page);
     }
-    document.title = get('profile').hidden ? 'RS Helper | Tracker RuneScape 3' : `${get('player').textContent} · RS Helper`;
+    document.title = get('profile').hidden ? pageTitle : `${get('player').textContent} · RS Helper`;
     if (location.hash === '#lookup') openPlayerLookup();
     else if (!get('profile').hidden) historyView.render();
   }
 }
 window.addEventListener('hashchange', navigate);
+window.addEventListener('popstate', () => {
+  const names = linkedDuel();
+  if (location.hash === '#compare') {
+    if (names && names.map(nickKey).join() !== slots.map(slot => nickKey(slot.name)).join()) openDuel(names);
+  } else if (!names) restoreFromUrl();
+  // Po popstate przeglądarka sama przenosi fokus do kotwicy, więc widok zmieniamy chwilę później.
+  setTimeout(navigate);
+});
 get('profile-compare').addEventListener('click', () => {
   compareInputs[0].value = get('player').textContent;
   prefillFocus = true;
@@ -37,12 +52,15 @@ get('profile-compare').addEventListener('click', () => {
 // Link do pojedynku: ?vs=Nick1,Nick2[,Nick3]#compare otwiera od razu gotowe porównanie.
 const duelLink = names => shareUrl({ vs: names.join(',') }, 'compare');
 function linkedDuel() {
-  const names = (params.get('vs') ?? '').split(',').map(name => name.trim()).filter(Boolean).slice(0, 3);
+  const names = (new URLSearchParams(location.search).get('vs') ?? '').split(',').map(name => name.trim()).filter(Boolean).slice(0, 3);
   return names.length >= 2 && names.every(validNick) ? names : null;
+}
+function openDuel(names) {
+  compareInputs.forEach((input, i) => { input.value = names[i] ?? ''; });
+  get('compare-form').requestSubmit();
 }
 const openingDuel = linkedDuel();
 if (openingDuel) {
-  compareInputs.forEach((input, i) => { input.value = openingDuel[i] ?? ''; });
   if (location.hash !== '#compare') window.history.replaceState(null, '', '#compare');
 }
 navigate();
@@ -100,6 +118,24 @@ function makeTable(target, title, rows) {
     });
   }
   target.replaceChildren(table);
+}
+
+// Tabela z pierwszymi wierszami i przyciskiem, który odsłania resztę.
+function makeLongTable(target, title, rows, limit) {
+  const cut = rows.length > limit && !expandedTables.has(target.id);
+  makeTable(target, title, cut ? rows.slice(0, limit) : rows);
+  if (!cut) return;
+  const more = element('button', `Pokaż wszystkie (${number.format(rows.length)})`, 'show-all');
+  more.type = 'button';
+  more.addEventListener('click', () => {
+    expandedTables.add(target.id);
+    makeTable(target, title, rows);
+    // Fokus trafia na pierwszy odsłonięty wiersz, a strona nie przeskakuje.
+    const next = target.querySelectorAll('tbody th')[limit];
+    next.tabIndex = -1;
+    next.focus({ preventScroll: true });
+  });
+  target.append(more);
 }
 
 function signed(value) {
@@ -177,9 +213,13 @@ function skillGap(name, view) {
   return Math.max(...values) - Math.min(...values);
 }
 
+// Na telefonie pełne 200 000 000 XP nie mieści się w kolumnie, więc jest skrót (200,0m), a całość w dymku.
+const narrowScreen = matchMedia('(max-width: 600px)');
+narrowScreen.addEventListener('change', () => { if (slots.length) renderMetrics(); });
+
 function skillRow(name, view) {
   const levels = metricCells('level', name, 'poz.', view);
-  const xp = metricCells('xp', name, 'XP', view, { bars: true });
+  const xp = metricCells('xp', name, 'XP', view, { bars: true, compact: narrowScreen.matches });
   return [skillLabel(name), levels.map((level, i) => {
     const cell = element('div');
     cell.append(level, xp[i]);
@@ -277,7 +317,15 @@ function renderVerdict(view) {
   const reference = slots[view.reference];
   const cards = [];
   slots.forEach((slot, index) => {
-    if (index === view.reference || !slot.player || !reference?.player) return;
+    if (index === view.reference) return;
+    if (slot.loading || reference?.loading) {
+      // Miejsce na wynik jest zajęte od początku, więc reszta strony nie zjeżdża, gdy przyjdą dane.
+      const placeholder = element('div', undefined, 'skeleton duel-loading');
+      placeholder.setAttribute('aria-hidden', 'true');
+      cards.push(placeholder);
+      return;
+    }
+    if (!slot.player || !reference?.player) return;
     const score = duelScore(reference, slot, view);
     const card = element('article', undefined, 'verdict duel');
     card.setAttribute('aria-label', `${reference.name} ${score.leftWins} : ${score.rightWins} ${slot.name}`);
@@ -341,7 +389,7 @@ function renderComparedMinigames(view) {
       return cell;
     })];
   });
-  makeTable(get('compare-minigames'), 'Minigra', rows);
+  makeLongTable(get('compare-minigames'), 'Minigra', rows, 8);
 }
 
 // Obrazek pojedynku: wynik na środku, nicki po bokach, atuty każdej ze stron.
@@ -438,7 +486,7 @@ function renderComparisonQuests() {
   }
   const target = get('compare-quests');
   get('compare-quest-count').textContent = `Liczba wyników: ${number.format(rows.length)}`;
-  if (rows.length) makeTable(target, 'Quest', rows);
+  if (rows.length) makeLongTable(target, 'Quest', rows, 15);
   else target.replaceChildren(element('p', slots.some(slot => slot.loading)
     ? 'Oczekiwanie na statusy questów…' : 'Brak potwierdzonych pozycji w tym widoku.'));
 }
@@ -499,6 +547,7 @@ get('compare-form').addEventListener('submit', event => {
   get('compare-results').hidden = false;
   get('player-states').replaceChildren();
   slots = names.map(newSlot);
+  expandedTables.clear();
   playerChoices('reference', names.map((name, index) => [name, index]), 0);
   updateRival();
   renderMetrics();
@@ -517,7 +566,10 @@ get('compare-form').addEventListener('submit', event => {
   document.title = `${names.join(' vs ')} · RS Helper`;
 });
 for (const id of ['period', 'level-mode', 'skill-order']) get(id).addEventListener('change', renderMetrics);
-get('quest-view').addEventListener('change', renderComparisonQuests);
+get('quest-view').addEventListener('change', () => {
+  expandedTables.delete('compare-quests');
+  renderComparisonQuests();
+});
 get('compare-edit').addEventListener('click', () => {
   delete get('compare').dataset.compact;
   compareInputs[0].focus();
@@ -534,4 +586,6 @@ get('rival').addEventListener('change', () => {
 });
 get('compare-quest-search').addEventListener('input', renderComparisonQuests);
 
-if (openingDuel) get('compare-form').requestSubmit();
+if (openingDuel) openDuel(openingDuel);
+// Od teraz widokami steruje skrypt, a nie wstępny stan z <head>.
+if (document.documentElement.dataset.boot) document.documentElement.dataset.boot = 'done';

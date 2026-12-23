@@ -593,5 +593,89 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p).not_to_have_url(re.compile("vs="))
 
 
+    async def test_browser_back_restores_players_and_leaves_duel(self):
+        p = self.page
+        async def lookup(name):
+            if not await p.locator("#lookup").is_visible():
+                await p.locator("#change-player").click()
+            await p.locator("#player-name").fill(name)
+            await p.locator("#lookup-submit").click()
+        for name in NAMES[:2]:
+            await lookup(name)
+            await expect(p.locator("#player")).to_have_text(name)
+        # Nieznany nick nie zostawia w adresie i tytule poprzedniego gracza.
+        await lookup("Missing")
+        await expect(p.locator("#search-status")).to_contain_text("Nie znaleziono")
+        await expect(p).to_have_title(re.compile("^RS Helper"))
+        self.assertIn("nick=Missing", p.url)
+        # „Wstecz” wraca do poprzednich graczy bez ponownego pytania serwera.
+        calls = len(self.calls)
+        for name in reversed(NAMES[:2]):
+            await p.go_back()
+            await expect(p.locator("#player")).to_have_text(name)
+            await expect(p.locator("#profile")).to_be_visible()
+            await expect(p).to_have_title(f"{name} · RS Helper")
+        self.assertEqual(len(self.calls), calls)
+        # „Wstecz” z pojedynku pokazuje profil, z którego się przyszło, a „Dalej” znów pojedynek.
+        await p.locator("#profile-compare").click()
+        await p.locator("#nick-2").fill(NAMES[1])
+        await p.locator("#compare-form button").click()
+        await expect(p.locator(".duel")).to_have_count(1)
+        await p.go_back()
+        await expect(p.locator("#compare")).to_be_hidden()
+        await expect(p.locator("#player")).to_be_visible()
+        await p.go_forward()
+        await expect(p.locator(".duel")).to_be_visible()
+        await p.go_back()
+        await expect(p.locator("#player")).to_be_visible()
+        await p.go_back()
+        await expect(p.locator("#lookup")).to_be_visible()
+        await expect(p.locator("#profile")).to_be_hidden()
+
+    async def test_section_tabs_follow_reading_and_long_duel_lists(self):
+        p = self.page
+        await p.goto(self.url + "?demo=1#quests")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        # Link do sekcji działa po wczytaniu danych, a zakładki mieszczą się w jednym rzędzie.
+        await expect(p.locator("#quests h2")).to_be_in_viewport()
+        for style in ["Styl Old School", "Styl RuneScape 3"]:
+            await p.get_by_role("button", name=style).click()
+            for width in [900, 1100, 1220, 1280, 1600]:
+                await p.set_viewport_size({"width": width, "height": 900})
+                rows = await p.locator("#profile-nav a:visible").evaluate_all("a => new Set(a.map(e => e.offsetTop)).size")
+                self.assertEqual(rows, 1, (style, width))
+                self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"), (style, width))
+        await p.set_viewport_size({"width": 390, "height": 844})
+        await p.locator("#quests").scroll_into_view_if_needed()
+        await p.evaluate("document.getElementById('quests').scrollIntoView()")
+        tab = p.locator('#profile-nav a[href="#quests"]')
+        await expect(tab).to_have_attribute("aria-current", "location")
+        await expect(tab).to_be_in_viewport(ratio=1)
+        # Aktywna zakładka staje na środku, a ręcznie przesunięty pasek sam do niej wraca.
+        await p.evaluate("document.getElementById('history').scrollIntoView()")
+        off_centre = """() => {
+            const nav = document.getElementById('profile-nav').getBoundingClientRect();
+            const tab = document.querySelector('#profile-nav a[href="#history"]').getBoundingClientRect();
+            return Math.abs((tab.left + tab.right - nav.left - nav.right) / 2);
+        }"""
+        await expect(p.locator('#profile-nav a[href="#history"]')).to_have_attribute("aria-current", "location")
+        await p.wait_for_function(f"({off_centre})() < 2")
+        await p.wait_for_timeout(600)
+        await p.evaluate("document.getElementById('profile-nav').scrollLeft = 0")
+        await p.wait_for_timeout(500)
+        self.assertGreater(await p.evaluate(off_centre), 40)
+        await p.wait_for_function(f"({off_centre})() < 2")
+        # Długa lista questów w pojedynku zaczyna się od 15 pozycji.
+        for i, name in enumerate(NAMES[:2]):
+            self.snapshots[name]["playerData"]["quests"] = {
+                str(q): {"title": f"Quest {q}", "status": ["COMPLETED", "NOT_STARTED"][i], "qp": 1} for q in range(40)}
+        await p.goto(self.url + "?vs=North%20Knight,Second%20Miner#compare")
+        rows = p.locator("#compare-quests tbody tr")
+        await expect(rows).to_have_count(15)
+        await p.get_by_role("button", name="Pokaż wszystkie (40)").click()
+        await expect(rows).to_have_count(40)
+        await expect(rows.nth(15).locator("th")).to_be_focused()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
