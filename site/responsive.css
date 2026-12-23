@@ -8,10 +8,31 @@
 #more-events > summary { width: fit-content; padding-block: 6px; }
 .footer a { display: inline-flex; align-items: center; min-height: 32px; }
 @media (min-width: 900px) {
+  /* Zakładki mają swój rząd na całą szerokość; dopiero szerszy ekran mieści je obok logo. */
+  #profile-nav { flex-wrap: nowrap; }
+}
+
+@media (min-width: 1220px) {
   .top-inner { flex-wrap: nowrap; }
-  #profile-nav { flex: 0 1 auto; order: 1; margin-left: 12px; }
+  #profile-nav { flex: 0 1 auto; order: 1; margin-left: 8px; }
+  #profile-nav .tab svg, #profile-nav .tab canvas { display: none; }
+  #profile-nav .tab { padding-inline: 10px; }
   .compare-link { order: 2; }
   .style-picker, .theme-picker { order: 3; }
+}
+
+/* Pasek sekcji zostaje pod ręką podczas czytania. Gdy sekcje mają własny rząd, logo i przełączniki
+   odjeżdżają, a przyklejony zostaje tylko ten rząd. Obie zmienne liczy app.js z prawdziwej wysokości. */
+body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; top: calc(var(--nav-offset, 0px) * -1); z-index: 20; }
+#profile :is(section, .hero) { scroll-margin-top: var(--sticky-height, 0px); }
+
+/* Na ekranach dotykowych cele są wyższe, a pola mają 16 px, bo mniejsze iPhone powiększa razem z całą stroną. */
+@media (pointer: coarse) {
+  input:is([type=search], [type=date], [type=number]), select { font-size: 16px !important; }
+  :is(.insight, .quest-cape) .insight-link, :is(.insight, .quest-cape) .insight-link:hover:not(:disabled) { min-height: 36px; }
+  .quest-details > summary { padding-block: 9px !important; }
+  .back-link { padding-block: 9px; margin: -9px 0 7px; }
+  .demo-link { min-height: 44px; margin-top: 12px; }
 }
 
 @media (min-width: 701px) {
@@ -26,15 +47,14 @@
     flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none;
     margin-inline: -4px; padding: 2px 4px;
     mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    overscroll-behavior-x: contain;
   }
+  /* Po przesunięciu zakładki gasną też przy lewej krawędzi. */
+  #profile-nav[data-scrolled] { mask-image: linear-gradient(90deg, transparent, #000 28px calc(100% - 28px), transparent); }
   #profile-nav::-webkit-scrollbar { display: none; }
   #profile-nav { gap: 4px; margin-bottom: -8px; }
   #profile-nav a { flex: none; min-height: 38px; padding: 0 10px; font-size: .86rem; }
   #profile-nav a:last-child { margin-right: 24px; }
-  /* Pasek z logo i przełącznikami odjeżdża przy przewijaniu, a rząd sekcji zostaje przyklejony u góry.
-     --nav-offset liczy app.js z prawdziwej wysokości pierwszego rzędu. */
-  body:has(#profile-nav:not([hidden])) .top { position: sticky; top: calc(var(--nav-offset, 0px) * -1); z-index: 20; }
-  #profile :is(section, .hero) { scroll-margin-top: 60px; }
 }
 
 @media (max-width: 380px) {
@@ -138,4 +158,11 @@
   .lookup-features { gap: 6px; margin-top: 18px; }
   .lookup-features li { padding: 8px 10px; font-size: .84rem; }
   .demo-link { margin-top: 16px; }
+}
+
+@media (max-width: 360px) {
+  /* Najwęższe telefony: gdy nazwa nie mieści się obok liczb, liczby schodzą niżej zamiast ucinać nazwę. */
+  .insight-list li { flex-wrap: wrap; justify-content: end; row-gap: 0; }
+  .insight-list li > :first-child { flex: 1 0 auto; max-width: 100%; }
+  .compare-table .skill-name { font-size: .74rem; }
 }

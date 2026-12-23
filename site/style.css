@@ -87,7 +87,7 @@ button:disabled { opacity: .52; cursor: default; }
    4. Układ strony: ramka, nagłówek, panele, stopka
    ========================================================================== */
 .frame { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
-.skip { position: absolute; inset: 8px auto auto 16px; transform: translateY(-200%); background: var(--panel); padding: 8px 12px; z-index: 1; }
+.skip { position: absolute; inset: 8px auto auto 16px; transform: translateY(-200%); background: var(--panel); padding: 8px 12px; z-index: 30; }
 .skip:focus { transform: none; }
 
 .top { border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -189,6 +189,11 @@ td:first-child { overflow-wrap: anywhere; }
   background: linear-gradient(var(--control-line),var(--control-line)) 14px 18px / 32% 9px no-repeat,
     repeating-linear-gradient(0deg,transparent 0 14px,var(--line) 14px 16px) 14px 42px / 90% 44px no-repeat, var(--control);
   animation: breathe 1.65s ease-in-out infinite alternate; }
+/* Podczas pierwszego wczytywania stopka czeka pod ekranem, zamiast zjeżdżać, gdy przyjdą dane. */
+[data-boot] main { min-height: 100vh; min-height: 100svh; }
+[data-boot=demo] #lookup, [data-boot=duel] #lookup { display: none; }
+[data-boot=demo] #profile-nav[hidden] { display: flex !important; }
+#lookup-loading { height: 260px; }
 @keyframes breathe { to { opacity: .48; } }
 
 /* ==========================================================================
@@ -396,6 +401,9 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .compare-fields button { color: var(--on-accent); background: var(--accent); font-weight: 700; }
 #compare-status:empty { margin: 0; }
 #compare-results > .panel { margin-bottom: 16px; }
+.show-all { width: 100%; margin-top: 12px; }
+.duel-loading { height: 288px; margin: 0; }
+.player-state .skeleton { height: 1.25em; margin: 2px 0 0; border: 0; border-radius: 3px; background: var(--control-line); }
 #rival-control { display: none; }
 #player-states { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,140px),1fr)); gap: 12px; margin: 20px 0 24px; }
 .player-state { padding: 12px; border-left: 2px solid var(--accent); background: var(--surface); overflow-wrap: anywhere; }

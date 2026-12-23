@@ -16,6 +16,7 @@ const eventLabels = {
 };
 const eventTranslations = new Map([
   ['Completed a tetracompass.', 'Ukończono tetracompass.'],
+  ['I killed a boss monster in Daemonheim.', 'Pokonano bossa w Daemonheim.'],
 ]);
 // Jagex writes the adventurer's log in English; known phrasings get a Polish line.
 const eventPatterns = [
@@ -23,7 +24,7 @@ const eventPatterns = [
   [/^I killed (\d+) (.+?)\.?$/, (_, count, npc) => `Pokonano: ${npc} ×${count}.`],
   [/^I found (?:an? |some |the )?(.+?)\.?$/, (_, item) => `Zdobyto przedmiot: ${item}.`],
   [/^(\d+) Quest Points obtained\.?$/, (_, points) => `Zdobyto ${points} punktów questowych.`],
-  [/^Quest complete: (.+)$/, (_, quest) => `Ukończono quest: ${quest}.`],
+  [/^Quest complete: (.+?)\.*$/, (_, quest) => `Ukończono quest: ${quest}.`],
   [/^(\d+)XP in (.+?)\.?$/, (_, xp, skill) => `${formatXP(Number(xp))} XP w umiejętności ${skill}.`],
 ];
 
@@ -360,6 +361,11 @@ function renderHeroBadges(current) {
   get('hero-badges').hidden = !badges.length;
 }
 
+function showDemoProfile() {
+  get('lookup-loading').hidden = true;
+  showProfile();
+}
+
 async function refresh() {
   if (activeName || pendingSearch || demoSuspended) return;
   const notice = get('load-error');
@@ -374,13 +380,17 @@ async function refresh() {
       !Array.isArray(snapshot.playerEvents?.events) || !Number.isFinite(Date.parse(snapshot.updatedAtUtc))) {
       throw new Error('Nieprawidłowy format danych');
     }
+    const firstView = get('profile').hidden;
+    if (firstView) showDemoProfile();
     if (latestSnapshot !== snapshot.updatedAtUtc) {
       display({ ...snapshot, archiveHistory });
       latestSnapshot = snapshot.updatedAtUtc;
     }
+    if (firstView) scrollToLinkedSection();
     notice.hidden = true;
   } catch {
     if (activeName || pendingSearch || demoSuspended) return;
+    showDemoProfile();
     notice.textContent = latestSnapshot
       ? 'Nie udało się odczytać nowego pliku. Nadal wyświetlam ostatni udany odczyt.'
       : 'Nie udało się wczytać danych postaci. Spróbuj odświeżyć stronę za chwilę.';
@@ -392,14 +402,17 @@ async function refresh() {
 const api = document.querySelector('meta[name="rs-helper-api"]').content.trim();
 const params = new URLSearchParams(location.search);
 const demo = params.get('demo') === '1';
+const pageTitle = document.title;
 const isDemoName = name => /^vicky[ _-]y$/i.test(name);
 
-// Na telefonie przyklejony zostaje tylko rząd sekcji: nagłówek przesuwa się o wysokość pierwszego rzędu.
+// Gdy sekcje mają własny rząd, przyklejony zostaje tylko on: nagłówek przesuwa się o wysokość pierwszego rzędu.
 function measureNavOffset() {
   const nav = get('profile-nav');
   const header = document.querySelector('header.top');
   const offset = nav.hidden ? 0 : Math.max(0, nav.getBoundingClientRect().top - header.getBoundingClientRect().top - 6);
-  header.style.setProperty('--nav-offset', `${Math.round(offset)}px`);
+  const root = document.documentElement.style;
+  root.setProperty('--nav-offset', `${Math.round(offset)}px`);
+  root.setProperty('--sticky-height', nav.hidden ? '0px' : `${Math.round(header.offsetHeight - offset)}px`);
 }
 window.addEventListener('resize', measureNavOffset, { passive: true });
 
@@ -428,6 +441,96 @@ function openLookup(name) {
 }
 let activeName = '';
 let pendingSearch;
+// Co jest teraz na ekranie: 'demo', 'nick:…' albo '' (sama wyszukiwarka). Porównujemy to z adresem przy „Wstecz”.
+let shownKey = '';
+const playerKey = name => 'nick:' + nickKey(name);
+function urlKey() {
+  const query = new URLSearchParams(location.search);
+  if (query.get('demo') === '1') return 'demo';
+  const name = query.get('nick')?.trim();
+  return name ? playerKey(name) : '';
+}
+// Odczyty z tej wizyty: „Wstecz” do poprzedniego gracza pokazuje go od razu, bez czekania na serwer.
+const visited = new Map();
+function rememberSnapshot(name, snapshot) {
+  const key = playerKey(name);
+  visited.delete(key);
+  visited.set(key, snapshot);
+  if (visited.size > 10) visited.delete(visited.keys().next().value);
+}
+
+// Każdy wyszukany gracz dostaje własny wpis w historii przeglądarki; po błędzie następna próba go zastępuje.
+function setPlayerUrl(name) {
+  if (location.hash === '#compare') return;
+  const page = new URL(location.href);
+  const replace = urlKey() === playerKey(name) || get('search-status').dataset.failed !== undefined;
+  page.searchParams.delete('demo');
+  page.searchParams.set('nick', name);
+  if (urlKey() !== playerKey(name)) page.hash = '';
+  window.history[replace ? 'replaceState' : 'pushState'](null, '', page);
+}
+
+function showPlayer(name, snapshot, background = false) {
+  if (activeName.toLowerCase() !== name.toLowerCase()) {
+    questView.reset();
+    historyView.reset();
+  }
+  const firstView = !activeName;
+  activeName = name;
+  shownKey = playerKey(name);
+  latestSnapshot = snapshot.updatedAtUtc;
+  if (!background) get('lookup').hidden = true;
+  showProfile();
+  display(snapshot);
+  const message = profileStatus(snapshot);
+  const notice = get('load-error');
+  notice.textContent = message;
+  notice.hidden = !message.includes('Dane częściowe.');
+  get('search-status').textContent = message;
+  if (!background) {
+    get('player').focus({ preventScroll: true });
+    if (!(firstView && scrollToLinkedSection())) window.scrollTo(0, 0);
+  }
+}
+
+// Link z sekcją (np. ?nick=…#quests) działa dopiero po wczytaniu danych, bo wcześniej sekcji nie ma na ekranie.
+function scrollToLinkedSection() {
+  const link = navLinks.find(item => item.hash === location.hash && item.hash !== '#profile');
+  const section = link && navTarget(link);
+  if (!section?.offsetHeight) return false;
+  measureNavOffset();
+  section.scrollIntoView();
+  return true;
+}
+
+// „Wstecz” i „Dalej”: pokazujemy to, co mówi adres.
+function restoreFromUrl() {
+  const target = urlKey();
+  if (target === shownKey) return;
+  if (target === 'demo') {
+    location.reload();
+    return;
+  }
+  pendingSearch?.abort();
+  pendingSearch = undefined;
+  get('lookup-loading').hidden = true;
+  get('search-help').hidden = true;
+  const status = get('search-status');
+  delete status.dataset.state;
+  delete status.dataset.failed;
+  const name = new URLSearchParams(location.search).get('nick')?.trim() ?? '';
+  get('player-name').value = name;
+  if (target && visited.has(target)) {
+    showPlayer(name, visited.get(target));
+  } else if (target) {
+    searchPlayer(name);
+  } else {
+    activeName = shownKey = '';
+    status.textContent = '';
+    get('profile').hidden = get('profile-nav').hidden = true;
+    get('lookup').hidden = false;
+  }
+}
 let demoSuspended = false;
 
 function showSearchError(name, { message, hint, retry }) {
@@ -466,28 +569,18 @@ async function searchPlayer(name, background = false) {
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(45000)]);
     const snapshot = await fetchSnapshot(name, signal);
     if (request.signal.aborted) return;
-    if (activeName.toLowerCase() !== name.toLowerCase()) {
-      questView.reset();
-      historyView.reset();
-    }
-    activeName = name;
-    latestSnapshot = snapshot.updatedAtUtc;
-    if (!background) get('lookup').hidden = true;
-    showProfile();
-    display(snapshot);
-    const message = profileStatus(snapshot);
-    const notice = get('load-error');
-    notice.textContent = message;
-    notice.hidden = !message.includes('Dane częściowe.');
-    if (!background) get('player').focus();
-    status.textContent = message;
-    const page = new URL(location.href);
-    page.searchParams.delete('demo');
-    page.searchParams.set('nick', name);
-    window.history.replaceState(null, '', page);
+    rememberSnapshot(name, snapshot);
+    if (!background) setPlayerUrl(name);
+    delete status.dataset.failed;
+    showPlayer(name, snapshot, background);
   } catch (error) {
     if (!request.signal.aborted && !background) {
+      // Adres i tytuł nie mogą dalej wskazywać poprzedniego gracza; „Wstecz” do niego wraca.
+      setPlayerUrl(name);
       activeName = '';
+      shownKey = playerKey(name);
+      status.dataset.failed = '';
+      if (location.hash !== '#compare') document.title = pageTitle;
       showSearchError(name, requestError(error));
     }
   } finally {
@@ -638,6 +731,101 @@ window.addEventListener('resize', hideTouchTip);
 const navLinks = [...document.querySelectorAll('#profile-nav a')];
 const navTarget = link => get(link.hash === '#profile' ? 'player-card' : link.hash.slice(1));
 let navFrame = 0;
+let shownTab = null;
+
+// Na telefonie rząd zakładek się przewija: sam ustawia aktywną na środku, a po ręcznym przesunięciu
+// bez wybrania zakładki wraca do niej po chwili. Ruch liczy tłumiona sprężyna, więc lekko dobija do celu,
+// a zmiana sekcji w trakcie tylko przekierowuje rozpęd, bez szarpnięcia.
+function createTabStrip(nav) {
+  const returnDelay = 1400;
+  const stiffness = 130;
+  const damping = 17;
+  let tab = null;
+  let position = 0;
+  let speed = 0;
+  let frame = 0;
+  let before = 0;
+  let timer = 0;
+  let touching = false;
+  let written = -1;
+
+  const range = () => nav.scrollWidth - nav.clientWidth;
+  function target() {
+    const box = tab.getBoundingClientRect();
+    const strip = nav.getBoundingClientRect();
+    const centred = nav.scrollLeft + box.left - strip.left - (strip.width - box.width) / 2;
+    return Math.max(0, Math.min(range(), centred));
+  }
+  function write(value) {
+    nav.scrollLeft = value;
+    written = nav.scrollLeft;
+  }
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    speed = 0;
+  }
+  function step(now) {
+    // Krótkie, stałe kroki trzymają sprężynę stabilną także przy zgubionych klatkach.
+    const goal = target();
+    let left = Math.min(.064, (now - before) / 1000);
+    before = now;
+    while (left > 0) {
+      const dt = Math.min(.004, left);
+      speed += ((goal - position) * stiffness - speed * damping) * dt;
+      position += speed * dt;
+      left -= dt;
+    }
+    if (Math.abs(goal - position) < .5 && Math.abs(speed) < 8) {
+      write(goal);
+      stop();
+      return;
+    }
+    write(position);
+    frame = requestAnimationFrame(step);
+  }
+  function centre() {
+    clearTimeout(timer);
+    if (!tab || touching || range() <= 0) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      write(target());
+      return;
+    }
+    if (frame) return;
+    position = nav.scrollLeft;
+    before = performance.now();
+    frame = requestAnimationFrame(step);
+  }
+  function returnLater() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      // Kto chodzi po zakładkach klawiaturą, temu pasek nie ucieka spod fokusu.
+      if (nav.querySelector(':focus-visible')) returnLater();
+      else centre();
+    }, returnDelay);
+  }
+  nav.addEventListener('touchstart', () => {
+    touching = true;
+    clearTimeout(timer);
+    stop();
+  }, { passive: true });
+  for (const type of ['touchend', 'touchcancel']) {
+    nav.addEventListener(type, () => {
+      touching = false;
+      returnLater();
+    }, { passive: true });
+  }
+  nav.addEventListener('wheel', stop, { passive: true });
+  nav.addEventListener('scroll', () => {
+    nav.toggleAttribute('data-scrolled', nav.scrollLeft > 4);
+    // Własny ruch pomijamy; każde inne przewinięcie (także rozpęd po puszczeniu palca) odsuwa powrót.
+    if (frame || Math.abs(nav.scrollLeft - written) < 2) return;
+    if (!touching) returnLater();
+  }, { passive: true });
+  window.addEventListener('resize', centre, { passive: true });
+  return { follow(next) { tab = next; centre(); } };
+}
+const tabStrip = createTabStrip(get('profile-nav'));
 function markCurrentSection() {
   navFrame = 0;
   if (get('profile').hidden) return;
@@ -653,6 +841,8 @@ function markCurrentSection() {
     if (link === current) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
+  if (current !== shownTab) tabStrip.follow(current);
+  shownTab = current;
 }
 for (const type of ['scroll', 'resize']) {
   window.addEventListener(type, () => { navFrame ||= requestAnimationFrame(markCurrentSection); }, { passive: true });
@@ -674,8 +864,11 @@ if (initialName && !demo) {
   openLookup(initialName);
 }
 if (demo) {
+  shownKey = 'demo';
   get('lookup').hidden = location.hash !== '#lookup';
-  showProfile();
+  // Puste sekcje nie pokazują się przed danymi, żeby strona nie skakała; do tego czasu widać szkielet.
+  get('lookup-loading').hidden = false;
+  get('profile-nav').hidden = false;
   // Dane przykładowego profilu zmieniają się co 4 godziny, więc otwarta karta sprawdza je co 10 minut,
   // a karta w tle wcale. Po powrocie do karty sprawdzamy od razu, jeśli minęło 10 minut.
   const demoRefreshMs = 600_000;

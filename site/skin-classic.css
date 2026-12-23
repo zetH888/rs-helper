@@ -329,7 +329,7 @@ body { min-height: 100vh; }
   .profile-layout:not(:has(#skill-list[data-view=cards])) .profile-main { display: grid; gap: 24px; min-width: 0; }
 }
 @media (min-width: 1000px) and (min-height: 760px) {
-  .profile-layout:not(:has(#skill-list[data-view=cards])) .profile-side { position: sticky; top: 14px; }
+  .profile-layout:not(:has(#skill-list[data-view=cards])) .profile-side { position: sticky; top: calc(var(--sticky-height, 0px) + 14px); }
 }
 
 .profile-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px 22px; align-items: center; padding: 22px 26px; }
