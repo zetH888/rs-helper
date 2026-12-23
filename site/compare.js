@@ -156,7 +156,8 @@ function measurement(slot, metric, name, view) {
       const start = measure(row, metric, name, view.virtual);
       if (finite(start)) {
         slot.usedDates.add(row.at);
-        return { value: Math.round((end - start) * 10) / 10, at: row.at };
+        const value = metric === 'xp' ? xpGain(slot.player.current, row, name) : end - start;
+        return { value: Math.round(value * 10) / 10, at: row.at };
       }
     }
   }
@@ -241,7 +242,7 @@ function renderMetrics() {
   if (!view.days) summary.push(['Poziom bojowy', metricCells('combat', null, '', view, { bars: true })]);
   summary.push(['Poziom całkowity', metricCells('level', null, '', view, { bars: true })],
     ['Łączne XP', metricCells('xp', null, '', view, { bars: true, compact: true })],
-    ['Ukończone questy', metricCells('quest', null, '', view, { bars: true })]);
+    ['Questy i miniquesty', metricCells('quest', null, '', view, { bars: true })]);
   if (!view.days && slots.some(slot => slot.player?.current.hiscores?.overall)) {
     summary.push(['Ranga ogólna', metricCells('rank', null, '', view, { lower: true, prefix: '#' })]);
   }
@@ -328,6 +329,16 @@ function renderVerdict(view) {
     if (!slot.player || !reference?.player) return;
     const score = duelScore(reference, slot, view);
     const card = element('article', undefined, 'verdict duel');
+    if (!(score.leftWins + score.rightWins + score.tied)) {
+      // Bez wspólnych danych nie ma wyniku; „0 : 0” wyglądałoby jak remis.
+      const missing = [reference, slot].filter(side => !skillNames.some(name => Number.isFinite(xpOf(side, name, view))));
+      card.classList.add('duel-empty');
+      card.append(element('strong', `${reference.name} vs ${slot.name}`), element('p', view.days
+        ? `Nie ma jeszcze wyniku z ${view.days} dni. Brakuje historii: ${(missing.length ? missing : [reference, slot]).map(({ name }) => name).join(', ')}.`
+        : 'Brak danych XP, więc nie da się policzyć wyniku.'));
+      cards.push(card);
+      return;
+    }
     card.setAttribute('aria-label', `${reference.name} ${score.leftWins} : ${score.rightWins} ${slot.name}`);
     const board = element('div', undefined, 'duel-board');
     const result = element('div', undefined, 'duel-score');
@@ -350,7 +361,7 @@ function renderVerdict(view) {
     if (Number.isFinite(score.total)) facts.push([view.days ? 'Przyrost łącznego XP' : 'Łączne XP', lead(score.total, v => formatXP(v) + ' XP')]);
     if (score.leftBest) facts.push([`Atut: ${reference.name}`, `${score.leftBest.name} +${formatXP(score.leftBest.gap)} XP`]);
     if (score.rightBest) facts.push([`Atut: ${slot.name}`, `${score.rightBest.name} +${formatXP(score.rightBest.gap)} XP`]);
-    if (Number.isFinite(score.quests)) facts.push(['Ukończone questy', lead(score.quests, v => number.format(v))]);
+    if (Number.isFinite(score.quests)) facts.push(['Questy i miniquesty', lead(score.quests, v => number.format(v))]);
     const list = element('dl', undefined, 'verdict-facts');
     for (const [label, value] of facts) list.append(element('dt', label), element('dd', value));
     const share = element('button', undefined, 'share-button duel-share');

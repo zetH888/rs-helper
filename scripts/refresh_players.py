@@ -12,6 +12,8 @@ from urllib.request import Request, urlopen
 API = "https://secure.runescape.com/m=adventurers-log/api/v1"
 HISCORES = "https://secure.runescape.com/m=hiscore/index_lite.json?player="
 SKILL_KEYS = {"hitpoints": "constitution", "runecraft": "runecrafting"}
+# Jagex returns only the newest 20 log entries, so older ones are kept here, for these players only.
+EVENT_ARCHIVE = {"vicky_y"}
 NICK = re.compile(r"[a-z0-9 _-]{1,12}", re.I | re.ASCII)
 
 
@@ -110,6 +112,26 @@ def write_text(path, body):
             temporary.unlink(missing_ok=True)
 
 
+def merge_events(*sources):
+    """Union of adventurer's log entries, newest first; the log has no ids, so equal entries are one."""
+    unique = {}
+    for event in (event for source in sources for event in source):
+        if not isinstance(event, dict) or not isinstance(event.get("date"), str):
+            continue
+        entry = {field: event.get(field) for field in ("date", "type", "text", "details")}
+        unique.setdefault(tuple(entry.values()), entry)
+    return sorted(unique.values(), key=lambda event: timestamp(event["date"]), reverse=True)
+
+
+def save_events(root, key, events):
+    path = root / "data/events" / f"{key}.json"
+    old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    merged = merge_events(old, events)
+    if merged != old:
+        body = ",\n".join(json.dumps(event, ensure_ascii=False, separators=(",", ":")) for event in merged)
+        write_text(path, "[\n" + body + "\n]\n")
+
+
 def save_player(root, key, snapshot):
     history_path = root / "data/history" / f"{key}.json"
     profile_path = root / "data/profiles" / f"{key}.json"
@@ -124,6 +146,8 @@ def save_player(root, key, snapshot):
     profile = json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False)
     write_text(history_path, "[\n" + body + "\n]\n")
     write_text(profile_path, profile + "\n")
+    if key in EVENT_ARCHIVE:
+        save_events(root, key, snapshot["playerEvents"]["events"])
 
 
 def register(root, name):

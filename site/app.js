@@ -18,10 +18,35 @@ const eventTranslations = new Map([
   ['Completed a tetracompass.', 'Ukończono tetracompass.'],
   ['I killed a boss monster in Daemonheim.', 'Pokonano bossa w Daemonheim.'],
 ]);
+
+// Jagex podaje jedno zabójstwo bez liczby („I killed  Nex.”), a kilka w liczbie mnogiej („I killed 4 Nexes.”).
+// Zwracamy zawsze nazwę bossa z gry, żeby oba zapisy trafiły do jednej grupy.
+const pluralBosses = new Map([
+  ['nexes', 'Nex'], ["croesus's", 'Croesus'], ['lords & ladies ghrazi', 'Lord & Lady Ghrazi'],
+  ['zemouregals & vorkaths', 'Zemouregal & Vorkath'],
+  // Te nazwy kończą się na „s” także w grze.
+  ['dagannoth kings', 'Dagannoth Kings'], ['gate of elidinis', 'Gate of Elidinis'], ['croesus', 'Croesus'],
+  ['twin furies', 'Twin Furies'], ['barrows brothers', 'Barrows Brothers'],
+]);
+function parseKill(text) {
+  if (eventTranslations.has(text)) return null;
+  const match = text?.match(/^I killed\s+(?:(\d+|many)\s+)?(?:(?:an?|the)\s+)?(.+?)\.?$/i);
+  if (!match) return null;
+  const [, amount, raw] = match;
+  const count = amount === 'many' ? null : Number(amount ?? 1);
+  if (/^boss monsters in Daemonheim$/i.test(raw)) return { count, npc: 'bossy w Daemonheim' };
+  const hard = /^\(Hard mode\)\s+/i.test(raw);
+  let npc = raw.replace(/^\(Hard mode\)\s+/i, '');
+  npc = pluralBosses.get(npc.toLowerCase()) ?? (amount ? npc.replace(/s$/, '') : npc);
+  // Tytuł po przecinku pojawia się tylko przy jednym zabójstwie: „Kerapac, the bound”, ale „4 Kerapacs”.
+  npc = npc.replace(/, .+$/, '');
+  return { count, npc: hard ? `${npc} (hard mode)` : npc };
+}
+const killText = ({ count, npc }) => count === null ? `Pokonano wiele razy: ${npc}.`
+  : `Pokonano: ${npc}${count > 1 ? ` ×${number.format(count)}` : ''}.`;
 // Jagex writes the adventurer's log in English; known phrasings get a Polish line.
 const eventPatterns = [
   [/^I levelled my (.+?) skill, I am now level (\d+)\.$/, (_, skill, level) => `${skill} osiąga poziom ${level}.`, 'details'],
-  [/^I killed (\d+) (.+?)\.?$/, (_, count, npc) => `Pokonano: ${npc} ×${count}.`],
   [/^I found (?:an? |some |the )?(.+?)\.?$/, (_, item) => `Zdobyto przedmiot: ${item}.`],
   [/^(\d+) Quest Points obtained\.?$/, (_, points) => `Zdobyto ${points} punktów questowych.`],
   [/^Quest complete: (.+?)\.*$/, (_, quest) => `Ukończono quest: ${quest}.`],
@@ -29,6 +54,8 @@ const eventPatterns = [
 ];
 
 function describeEvent(event) {
+  const kill = parseKill(event.text);
+  if (kill) return killText(kill);
   for (const [pattern, format, field = 'text'] of eventPatterns) {
     const match = event[field]?.match(pattern);
     if (match) return format(...match);
@@ -115,7 +142,9 @@ const gameSkillOrder = [
   'Invention', 'Archaeology', 'Necromancy',
 ];
 const skillView = () => get('skill-list').dataset.view;
-const isMaxed = skill => finite(skill.level) && skill.level >= (skill.name === 'Invention' ? 120 : 99);
+// hasCape: 99, czyli skillcape. isMaxed: prawdziwy limit umiejętności, powyżej są już tylko poziomy wirtualne.
+const hasCape = skill => finite(skill.level) && skill.level >= capeLevel;
+const isMaxed = skill => finite(skill.level) && skill.level >= skillCap(skill.name);
 
 function renderSkills(skills) {
   profileSkills = skills;
@@ -129,9 +158,8 @@ function renderSkills(skills) {
     if (left === -1 || right === -1) return right - left || alphabet.compare(a.name, b.name);
     return direction * (left - right) || alphabet.compare(a.name, b.name);
   });
-  const maxed = skills.filter(isMaxed).length;
-  get('skill-count').textContent = `${maxed} z ${skills.length} na maksie`;
-  get('skill-count').title = 'Maksymalny poziom to 99, a w Invention 120.';
+  get('skill-count').textContent = `99+: ${skills.filter(hasCape).length} z ${skills.length}`;
+  get('skill-count').title = 'Max Cape wymaga 99 w każdej umiejętności. Prawdziwy limit to 99, 110 albo 120, zależnie od umiejętności.';
   get('skill-list').replaceChildren(...ordered.map(skillCard));
 }
 
@@ -141,18 +169,24 @@ function skillCard(skill) {
   const level = element('span', finite(skill.level) ? number.format(skill.level) : '—', 'skill-level');
   // Styl Old School pokazuje poziom jak dawna zakładka: aktualny / bazowy (API podaje tylko bazowy).
   if (finite(skill.level)) level.append(element('small', `/${number.format(skill.level)}`, 'skill-base'));
+  if (hasCape(skill)) card.dataset.cape = '';
   if (isMaxed(skill)) card.dataset.maxed = '';
   head.append(skillLabel(skill.name), level);
   const xp = element('div', finite(skill.xp) ? formatXP(skill.xp) + ' XP' : 'Brak danych XP', 'skill-xp');
   card.append(head, xp);
   const progress = finite(skill.xp) ? levelProgress(skill.name, skill.xp) : null;
+  const cap = skillCap(skill.name);
+  const virtual = isMaxed(skill);
+  const top = progress && !progress.next ? `Najwyższy poziom wirtualny (${progress.level})` : '';
   // Jeden opis dla najechania, fokusu i dotknięcia, więc zakładka statystyk niczego nie traci.
   card.dataset.tip = [
     skill.name,
     finite(skill.xp) ? `XP: ${number.format(Math.floor(skill.xp))}` : 'Brak danych XP',
+    virtual ? `Prawdziwy limit: ${cap}` : hasCape(skill) ? `Poziom ${skill.level} z ${cap}` : '',
+    virtual && progress?.next && progress.level > cap ? `Poziom wirtualny: ${progress.level}` : '',
     progress?.next
-      ? `Następny poziom (${progress.next}): ${number.format(Math.ceil(skill.xp + progress.remaining))}`
-      : progress ? 'Maks. poziom wirtualny' : '',
+      ? `Następny poziom${virtual ? ' wirtualny' : ''} (${progress.next}): ${number.format(Math.ceil(skill.xp + progress.remaining))}`
+      : top,
     progress?.next ? `Brakuje: ${number.format(Math.ceil(progress.remaining))}` : '',
     skill.rank ? `Ranga: #${number.format(skill.rank)}` : '',
   ].filter(Boolean).join('\n');
@@ -161,8 +195,8 @@ function skillCard(skill) {
     const bar = meter(progress.fraction, 'meter skill-meter');
     if (!progress.next) bar.dataset.full = '';
     const text = progress.next
-      ? `${formatXP(progress.remaining)} do ${progress.next} · ${Math.floor(progress.fraction * 100)}%`
-      : 'Maks. poziom wirtualny';
+      ? `${formatXP(progress.remaining)} do ${virtual ? 'wirt. ' : ''}${progress.next} · ${Math.floor(progress.fraction * 100)}%`
+      : top;
     card.append(bar, element('div', text, 'progress-text'));
   }
   if (skill.rank) {
@@ -193,7 +227,7 @@ function renderTrend(player) {
   const base = player.readings.find(row => finite(row.total) && Date.parse(row.at) >= now - 7 * dayMs);
   trend.hidden = !base || !finite(player.current.total) || Date.parse(base.at) >= now;
   if (trend.hidden) return;
-  const gain = Math.floor(player.current.total) - Math.floor(base.total);
+  const gain = xpGain(player.current, base);
   const full = Date.parse(base.at) <= now - 6 * dayMs;
   trend.textContent = `${gain > 0 ? '+' : ''}${formatXP(gain)} XP ${full ? 'w 7 dni' : 'od ' + shortDate.format(Date.parse(base.at))}`;
   trend.title = `${number.format(gain)} XP od ${date.format(Date.parse(base.at))}`;
@@ -205,18 +239,18 @@ function groupEvents(events) {
   const groups = [];
   const kills = new Map();
   for (const event of events) {
-    const kill = event.type === 'rs_plog_npc_kill_count' && event.text?.match(/^I killed (\d+) (.+?)\.?$/);
-    if (!kill) {
+    const kill = event.type === 'rs_plog_npc_kill_count' && parseKill(event.text);
+    if (!kill || kill.count === null) {
       groups.push({ event, entries: [event] });
       continue;
     }
-    const key = kill[2].toLowerCase();
+    const key = kill.npc.toLowerCase();
     const group = kills.get(key);
     if (group) {
       group.entries.push(event);
-      group.count += Number(kill[1]);
+      group.count += kill.count;
     } else {
-      const created = { event, entries: [event], count: Number(kill[1]), npc: kill[2] };
+      const created = { event, entries: [event], count: kill.count, npc: kill.npc };
       kills.set(key, created);
       groups.push(created);
     }
@@ -272,7 +306,7 @@ function renderEvents(events = profileEvents) {
     const type = element('span', eventLabels[event.type] ?? 'Zdarzenie', 'event-type visually-hidden');
     item.dataset.type = type.dataset.type = event.type in eventLabels ? event.type.replace('rs_plog_', '') : 'other';
     const grouped = entries.length > 1;
-    item.append(time, type, grouped ? element('p', `Pokonano: ${npc} ×${number.format(count)}.`) : chatText(event));
+    item.append(time, type, grouped ? element('p', killText({ count, npc })) : chatText(event));
     if (grouped) {
       const oldest = new Date(entries.at(-1).date);
       const note = element('small', `${entries.length} wpisów od ${shortDate.format(oldest)}`, 'event-group');
@@ -716,9 +750,16 @@ document.addEventListener('click', event => {
   }
   showTip(source, text);
 });
+// Dotknięcie najpierw daje fokus, a potem kliknięcie. Dymek otwiera wtedy samo kliknięcie, inaczej od razu by go zamknęło.
+let touching = false;
+document.addEventListener('pointerdown', event => {
+  touching = event.pointerType !== 'mouse' && matchMedia('(hover: none)').matches;
+}, true);
+document.addEventListener('keydown', () => { touching = false; }, true);
 for (const [type, show] of [['pointerover', true], ['focusin', true], ['pointerout', false], ['focusout', false]]) {
   document.addEventListener(type, event => {
     if (type.startsWith('pointer') && event.pointerType !== 'mouse') return;
+    if (type === 'focusin' && touching) return;
     const source = event.target.closest?.('[data-tip]');
     if (!source) return;
     if (show) showTip(source, source.dataset.tip);
@@ -869,7 +910,7 @@ if (demo) {
   // Puste sekcje nie pokazują się przed danymi, żeby strona nie skakała; do tego czasu widać szkielet.
   get('lookup-loading').hidden = false;
   get('profile-nav').hidden = false;
-  // Dane przykładowego profilu zmieniają się co 4 godziny, więc otwarta karta sprawdza je co 10 minut,
+  // Dane przykładowego profilu zmieniają się kilka razy na dobę, więc otwarta karta sprawdza je co 10 minut,
   // a karta w tle wcale. Po powrocie do karty sprawdzamy od razu, jeśli minęło 10 minut.
   const demoRefreshMs = 600_000;
   let lastDemoRefresh = Date.now();

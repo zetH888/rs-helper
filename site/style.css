@@ -622,3 +622,20 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 }
 /* Różnica w tej samej linii co wartość: wiersz umiejętności ma trzy linijki zamiast pięciu. */
 .compare-table .delta { display: inline-block; margin-left: .5em; }
+
+/* Nagłówek dostaje fokus dla czytników po wczytaniu profilu; ramka wyglądała jak pole do edycji. */
+h1[tabindex="-1"]:focus-visible { outline: none; }
+/* „Pokaż quest” i zmiana strony listy zatrzymują się pod przyklejonym paskiem sekcji. */
+#quest-list tr, #quests .table-scroll { scroll-margin-top: calc(var(--sticky-height, 0px) + 10px); }
+/* Nazwy umiejętności i statusy nie łamią się w środku słowa. */
+.history-skill-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.history-skill-grid button, .compare-table .status { overflow-wrap: normal; }
+@media (max-width: 420px) { #history-skills .history-skill-grid button { font-size: .72rem; letter-spacing: 0; } }
+.quest-meta .status, .skill-xp { white-space: nowrap; }
+.minigame-list li > b { text-align: right; }
+.quest-requirement[data-requirement=seasonal] { color: var(--muted); }
+.duel-empty { text-align: center; }
+.duel-empty p { margin: 6px 0 0; color: var(--muted); }
+/* 99 ma cienką złotą ramkę, a pełne wyróżnienie dostaje dopiero prawdziwy limit umiejętności. */
+#skill-list .skill-card[data-cape]:not([data-maxed]) { border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
+#skill-list .skill-card[data-cape] .skill-level { color: var(--gold); }

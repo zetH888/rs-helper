@@ -1,7 +1,7 @@
 'use strict';
 
 // Short, concrete conclusions drawn from the profile, shown above the detailed sections.
-const maxTarget = name => name === 'Invention' ? inventionXP[119] : standardXP[98];
+const capeTarget = name => (name === 'Invention' ? inventionXP : standardXP)[capeLevel - 1];
 
 function insightCard(icon, title, ...content) {
   const card = element('article', undefined, 'insight');
@@ -26,7 +26,7 @@ const insightNote = text => element('p', text, 'insight-note');
 
 // Kolejność wybrana przez Vicky: skille z co najmniej 75% drogi do następnego poziomu,
 // od najwyższego poziomu (przy remisie wyższy procent); resztę miejsc dopełnia najwyższy procent.
-// Skille na maksie (99, Invention 120) nie mają już prawdziwych awansów, więc ich tu nie ma.
+// Skille na prawdziwym limicie (99, 110 albo 120) nie mają już awansów, więc ich tu nie ma.
 const nearLevelShare = .75;
 
 function nearestLevels(skills, count = 3) {
@@ -76,22 +76,19 @@ function weekInsight(player, skills) {
 }
 
 function maxInsight(skills, player) {
-  const maxed = skills.filter(isMaxed).length;
+  const maxed = skills.filter(hasCape).length;
   if (skills.length && maxed === skills.length) return capeOf200mInsight(skills, player);
-  const missing = skills.filter(skill => !isMaxed(skill) && finite(skill.xp))
-    .map(skill => ({ name: skill.name, remaining: Math.max(0, maxTarget(skill.name) - skill.xp) }))
+  const missing = skills.filter(skill => !hasCape(skill) && finite(skill.xp))
+    .map(skill => ({ name: skill.name, remaining: Math.max(0, capeTarget(skill.name) - skill.xp) }))
     .sort((a, b) => a.remaining - b.remaining);
   const total = missing.reduce((sum, { remaining }) => sum + remaining, 0);
   const bar = meter(skills.length ? maxed / skills.length : 0, 'meter insight-meter');
-  // Invention kończy się na 120, więc karta mówi o maksie, a nie o samym 99.
-  return insightCard('trophy', 'Droga do maksa',
+  return insightCard('trophy', 'Droga do Max Cape',
     insightValue(`${maxed} / ${skills.length}`, 'insight-headline'), bar,
     insightList(missing.slice(0, 3).map(({ name, remaining }) => [
       skillLabel(name), insightValue(`${formatXP(remaining)} XP`),
     ])),
-    insightNote(missing.length
-      ? `Maks to 99, a w Invention 120. Do maksa we wszystkich umiejętnościach brakuje ${formatXP(total)} XP.`
-      : 'Wszystkie umiejętności są na maksie: 99, a Invention 120.'));
+    insightNote(`Max Cape wymaga 99 w każdej umiejętności. Brakuje łącznie ${formatXP(total)} XP.`));
 }
 
 // Dla zmaksowanych: kolejny cel to 200m XP w każdej umiejętności.
@@ -105,7 +102,7 @@ function nearest200mInsight(skills, player) {
   return insightCard('target', 'Najbliżej 200m XP', insightList(open.map(skill => {
     const share = insightValue(`${Math.floor(skill.xp / fullXP * 100)}%`, 'insight-target');
     return [skillLabel(skill.name), share, insightValue(`${formatXP(fullXP - skill.xp)} XP`)];
-  })), insightNote('Wszystkie poziomy są na maksie, więc liczymy drogę do limitu 200m XP.'));
+  })), insightNote('Wszystkie umiejętności mają już najwyższy poziom, więc liczymy drogę do limitu 200m XP.'));
 }
 
 function capeOf200mInsight(skills, player) {
@@ -122,8 +119,8 @@ function capeOf200mInsight(skills, player) {
   }
   return insightCard('trophy', 'Droga do 200m', insightValue(`${done} / ${skills.length}`, 'insight-headline'),
     meter(skills.length ? done / skills.length : 0, 'meter insight-meter'),
-    insightNote(left ? `Maks zdobyty we wszystkim. Do 200m XP w każdej umiejętności brakuje ${formatXP(left)} XP.`
-      : 'Maks i 200m XP we wszystkich umiejętnościach.'));
+    insightNote(left ? `Masz 99 wszędzie, więc Max Cape jest Twoja. Do 200m XP w każdej umiejętności brakuje ${formatXP(left)} XP.`
+      : 'Max Cape i 200m XP we wszystkich umiejętnościach.'));
 }
 
 // Najlepsze miejsca w HiScores; null, gdy Worker nie podał rang (starsza wersja).
@@ -137,7 +134,7 @@ function rankInsight(player, skills) {
     insightNote(overall ? 'Miejsce w ogólnym rankingu HiScores i trzy najwyższe rangi w umiejętnościach.' : 'Trzy najwyższe rangi w umiejętnościach.'));
 }
 
-// Gdy XP się skończyło, chwalimy się minigrami: RuneScore i skrzynki wskazówek.
+// Gdy XP się skończyło, chwalimy się minigrami: RuneScore i clue scrolls.
 function minigameInsight(player) {
   const activities = player?.current.hiscores?.activities ?? [];
   const score = activities.find(item => item.id === runeScoreId);
@@ -146,7 +143,7 @@ function minigameInsight(player) {
   if (!score?.score && !clueTotal) return null;
   const rows = [];
   if (score?.score) rows.push([element('span', 'RuneScore'), insightValue(number.format(score.score)), insightValue(rankText(score.rank), 'insight-target')]);
-  if (clueTotal) rows.push([element('span', 'Skrzynki wskazówek'), insightValue(number.format(clueTotal))]);
+  if (clueTotal) rows.push([element('span', 'Clue scrolls'), insightValue(number.format(clueTotal))]);
   const card = insightCard('trophy', 'Minigry', insightList(rows), insightNote('Szczegóły w sekcji Minigry i osiągnięcia.'));
   return card;
 }

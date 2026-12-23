@@ -55,7 +55,7 @@ function activityName(item) {
   return detail && !['punkty', 'sztuk'].includes(detail) ? `${title}: ${detail}` : title;
 }
 
-// Panel na profilu: RuneScore, skrzynki wskazówek i lista minigier, w których gracz coś osiągnął.
+// Panel na profilu: RuneScore, clue scrolls i lista minigier, w których gracz coś osiągnął.
 function renderMinigames(current) {
   const panel = get('minigames');
   const link = document.querySelector('#profile-nav a[href="#minigames"]');
@@ -65,7 +65,7 @@ function renderMinigames(current) {
   if (panel.hidden) return;
   const body = get('minigame-body');
   if (!played.length) {
-    body.replaceChildren(element('p', 'Ta postać nie ma jeszcze wyników w minigrach ani skrzynek wskazówek w HiScores.', 'insight-note'));
+    body.replaceChildren(element('p', 'Ta postać nie ma jeszcze wyników w minigrach ani clue scrolls w HiScores.', 'insight-note'));
     return;
   }
   const parts = [];
@@ -80,13 +80,14 @@ function renderMinigames(current) {
   }
   if (clues.some(item => item.score > 0)) {
     const box = element('div', undefined, 'minigame-clues');
-    box.append(element('span', `Skrzynki wskazówek · ${number.format(clues.reduce((sum, item) => sum + item.score, 0))}`, 'minigame-label'));
+    box.append(element('span', `Clue scrolls · ${number.format(clues.reduce((sum, item) => sum + item.score, 0))}`, 'minigame-label'));
     const row = element('ul', undefined, 'clue-row');
     for (const item of clues) {
       const cell = element('li');
       cell.dataset.tier = item.id;
-      cell.title = `${activityName(item)} · ${rankText(item.rank)}`;
-      cell.append(element('b', number.format(item.score)), element('small', item.id === 31 ? 'mistrz.' : activityLabel(item).detail));
+      cell.title = `${activityName(item)}: ${number.format(item.score)} · ${rankText(item.rank)}`;
+      // Pięć kratek obok siebie mieści na telefonie cztery cyfry; większe liczby są skrócone, a całość jest w dymku.
+      cell.append(element('b', item.score >= 10_000 ? formatXP(item.score) : number.format(item.score)), element('small', item.id === 31 ? 'mistrz.' : activityLabel(item).detail));
       row.append(cell);
     }
     box.append(row);

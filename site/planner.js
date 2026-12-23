@@ -14,11 +14,12 @@ const maxXP = 200_000_000;
 
 const levelXP = (name, level) => (name === 'Invention' ? inventionXP : standardXP)[level - 1];
 const levelCap = name => name === 'Invention' ? 150 : 120;
-const plainLevel = name => name === 'Invention' ? 120 : 99;
+// Następny ważny próg umiejętności: 99, a dalej jej prawdziwy limit.
+const milestoneLevel = (name, xp) => virtualLevel(name, xp) >= capeLevel ? skillCap(name) : capeLevel;
 
 // Etap postaci decyduje o tonie rad: świeża, w drodze albo zmaksowana.
 function playerTier(player, skills) {
-  if (skills.length && skills.every(isMaxed)) return 'maxed';
+  if (skills.length && skills.every(hasCape)) return 'maxed';
   const total = completeTotal(player.current.levels);
   const qp = player.snapshot.playerData.qp;
   if ((finite(total) && total < 500) || (finite(qp) && qp < 15 && !(total >= 900))) return 'fresh';
@@ -79,17 +80,17 @@ function saveGoal(name, goal) {
   } catch { /* Cel działa do końca wizyty. */ }
 }
 
-// Domyślny cel: najbliższe 99 (Invention 120), a przy niskich poziomach najbliższa okrągła dziesiątka.
+// Domyślny cel: najbliższe 99 albo prawdziwy limit powyżej 99, a przy niskich poziomach najbliższa okrągła dziesiątka.
 function defaultGoal(skills) {
   const open = skills.filter(skill => !isMaxed(skill) && finite(skill.xp));
   if (!open.length) {
     const below = skills.filter(skill => finite(skill.xp) && skill.xp < maxXP).sort((a, b) => b.xp - a.xp)[0];
     return below ? { skill: below.name, level: 0 } : null;
   }
-  const best = open.map(skill => ({ skill, remaining: levelXP(skill.name, plainLevel(skill.name)) - skill.xp }))
+  const best = open.map(skill => ({ skill, remaining: levelXP(skill.name, milestoneLevel(skill.name, skill.xp)) - skill.xp }))
     .sort((a, b) => a.remaining - b.remaining)[0].skill;
   const level = virtualLevel(best.name, best.xp);
-  return { skill: best.name, level: level >= 70 ? plainLevel(best.name) : Math.min(plainLevel(best.name), Math.floor(level / 10) * 10 + 10) };
+  return { skill: best.name, level: level >= 70 ? milestoneLevel(best.name, best.xp) : Math.floor(level / 10) * 10 + 10 };
 }
 
 // level 0 oznacza 200m XP, czyli koniec umiejętności.
@@ -124,16 +125,17 @@ function goalForecast(player, goal) {
 function questCape(player) {
   const quests = [...player.quests].map(([id, quest]) => ({ ...quest, id }));
   const { qp, qp_max: max } = player.snapshot.playerData;
-  // Quest Cape wymaga ukończenia wszystkich questów; miniquesty nie dają QP i nie są wymagane.
-  const left = quests.filter(quest => quest.status !== 'COMPLETED' && finite(quest.qp) && quest.qp > 0);
-  return { quests, qp, max, missingQP: finite(qp) && finite(max) ? Math.max(0, max - qp) : null, left };
+  // Quest Cape wymaga wszystkich questów, także tych za 0 QP. Podquesty liczy się razem z ich questem głównym.
+  const left = quests.filter(quest => quest.status !== 'COMPLETED' && questKind(quest.title) === 'quest');
+  const missingQP = finite(qp) && finite(max) ? Math.max(0, max - qp) : null;
+  return { quests, qp, max, missingQP, left, done: quests.length > 0 && !left.length && !missingQP };
 }
 
 // Następne kroki: gotowe do startu, najpierw te, które otwierają najwięcej dalszych questów.
 // Świeża postać dostaje najłatwiejsze, a darmowe przed płatnymi.
 function questSteps(player, unlocks, tier, count = 3) {
   const ready = [...player.quests].map(([id, quest]) => ({ ...quest, id, unlocks: unlocks?.get(id) ?? null }))
-    .filter(quest => quest.status === 'NOT_STARTED' && quest.eligible === true);
+    .filter(quest => readyToStart(quest) && countsForQuestCape(quest));
   const byEase = (a, b) => difficultyRank(a.difficulty) - difficultyRank(b.difficulty) ||
     Number(Boolean(a.members)) - Number(Boolean(b.members)) || (b.qp ?? 0) - (a.qp ?? 0);
   const byUnlocks = (a, b) => (b.unlocks ?? 0) - (a.unlocks ?? 0) || byEase(a, b);
@@ -142,20 +144,8 @@ function questSteps(player, unlocks, tier, count = 3) {
 
 /* ---------- Wspólne elementy ---------- */
 
-function questJump(title) {
-  return () => {
-    const search = get('quest-search');
-    search.value = title;
-    const all = get('quest-status').querySelector('input[value=all]');
-    if (all) all.checked = true;
-    search.dispatchEvent(new Event('input'));
-    // Quest otwiera się od razu ze szczegółami, a fokus przechodzi na niego, więc klawiatura i czytnik nie gubią miejsca.
-    const details = get('quest-list').querySelector('tr:first-child details');
-    if (details) details.open = true;
-    get('quests').scrollIntoView({ behavior: smoothScroll(), block: 'start' });
-    details?.querySelector('summary')?.focus({ preventScroll: true });
-  };
-}
+// Quest otwiera się od razu ze szczegółami, a fokus przechodzi na niego, więc klawiatura i czytnik nie gubią miejsca.
+const questJump = quest => () => questView.show(quest.id);
 
 const smoothScroll = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
@@ -194,20 +184,21 @@ function guideTips({ player, skills, tier, unlocks, goal, forecast }) {
   const tips = [];
   const name = player.snapshot.playerData.name;
   const steps = questSteps(player, unlocks, tier, 1);
-  const started = [...player.quests.values()].filter(quest => quest.status === 'STARTED' && finite(quest.qp) && quest.qp > 0)
+  const started = [...player.quests].map(([id, quest]) => ({ ...quest, id }))
+    .filter(quest => quest.status === 'STARTED' && countsForQuestCape(quest))
     .sort((a, b) => difficultyRank(a.difficulty) - difficultyRank(b.difficulty));
   const week = skillGains(player, skills, 7);
   const weekTotal = [...week.gains.values()].reduce((sum, gain) => sum + gain.xp, 0);
   const quest = steps[0];
   const questTip = () => {
     if (!quest) return null;
-    const parts = [difficultyNames.get(quest.difficulty)?.toLowerCase(), quest.members === false ? 'darmowy' : null, finite(quest.qp) ? `${quest.qp} QP` : null].filter(Boolean);
+    const parts = [difficultyNames.get(quest.difficulty)?.toLowerCase(), quest.members === false ? 'darmowy' : null, quest.qp ? `${quest.qp} QP` : null].filter(Boolean);
     const text = tier === 'fresh'
       ? `Masz wszystko, czego trzeba do questa ${quest.title} (${parts.join(', ')}). To dobry pierwszy krok.`
       : quest.unlocks
-      ? `${quest.title} czeka gotowy do startu i otwiera drogę do ${plural(quest.unlocks, ['kolejnego questa', 'kolejnych questów', 'kolejnych questów'])}.`
+      ? `${quest.title} czeka gotowy do startu i otwiera drogę do ${quest.unlocks === 1 ? 'jeszcze jednego questa' : plural(quest.unlocks, ['kolejnego questa', 'kolejnych questów', 'kolejnych questów'])}.`
       : `Możesz od razu zacząć ${quest.title} (${parts.join(', ')}).`;
-    return { text, action: ['Pokaż quest', questJump(quest.title)] };
+    return { text, action: ['Pokaż quest', questJump(quest)] };
   };
 
   if (tier === 'fresh') {
@@ -219,13 +210,14 @@ function guideTips({ player, skills, tier, unlocks, goal, forecast }) {
         return { skill, next, remaining: levelXP(skill.name, next) - skill.xp };
       }).sort((a, b) => a.remaining - b.remaining)[0];
     if (near) tips.push({ text: `Do ${near.next} poziomu ${near.skill.name} brakuje tylko ${formatXP(near.remaining)} XP. Pierwsze progi wpadają szybko.` });
-    if (started[0]) tips.push({ text: `Quest ${started[0].title} jest już rozpoczęty. Warto go dokończyć.`, action: ['Pokaż quest', questJump(started[0].title)] });
+    if (started[0]) tips.push({ text: `Quest ${started[0].title} jest już rozpoczęty. Warto go dokończyć.`, action: ['Pokaż quest', questJump(started[0])] });
     else tips.push({ text: 'Ustaw sobie cel w karcie „Cel”. Gdy uzbiera się historia, podam przewidywaną datę.', action: ['Pokaż cel', showGoal] });
   } else if (tier === 'maxed') {
     const cape = questCape(player);
-    tips.push({ text: cape.missingQP
-      ? `Wszystkie umiejętności na maksie. Do Quest Cape brakuje jeszcze ${number.format(cape.missingQP)} QP.`
-      : 'Wszystkie umiejętności na maksie i komplet punktów questowych. Gielinor nie ma już przed Tobą tajemnic.' });
+    tips.push({ text: cape.done
+      ? 'Masz 99 we wszystkich umiejętnościach i wszystkie questy. Max Cape i Quest Cape są Twoje.'
+      : 'Masz 99 we wszystkich umiejętnościach, więc Max Cape jest Twoja.' +
+        (cape.left.length ? ` Do Quest Cape brakuje jeszcze ${plural(cape.left.length, ['questa', 'questów', 'questów'])}.` : '') });
     const near200 = skills.filter(skill => finite(skill.xp) && skill.xp < maxXP).sort((a, b) => b.xp - a.xp)[0];
     if (near200) tips.push({ text: `Najbliżej 200m XP jest ${near200.name}: brakuje ${formatXP(maxXP - near200.xp)} XP.` });
     tips.push(questTip());
@@ -239,7 +231,7 @@ function guideTips({ player, skills, tier, unlocks, goal, forecast }) {
         tips.push({ text: `Do ${goalName(goal)} brakuje ${formatXP(forecast.remaining)} XP.` });
       }
     }
-    tips.push(questTip() ?? (started[0] ? { text: `Dokończ ${started[0].title}, bo jest już rozpoczęty.`, action: ['Pokaż quest', questJump(started[0].title)] } : null));
+    tips.push(questTip() ?? (started[0] ? { text: `Dokończ ${started[0].title}, bo jest już rozpoczęty.`, action: ['Pokaż quest', questJump(started[0])] } : null));
     if (week.base && !week.base.partial && weekTotal === 0) {
       tips.push({ text: `Od ${shortDate.format(Date.parse(week.base.row.at))} postać ${name} nie zdobyła XP. Krótka sesja wystarczy, żeby wykres znów ruszył.` });
     } else {
@@ -322,9 +314,10 @@ function goalCard(context, onChange) {
   level.id = 'goal-level';
   level.inputMode = 'numeric';
   level.min = 2;
+  const suggested = () => milestoneLevel(select.value, player.current.skills[select.value]);
   const syncLimits = () => {
     level.max = levelCap(select.value);
-    level.placeholder = String(plainLevel(select.value));
+    level.placeholder = String(suggested());
   };
   syncLimits();
   level.value = goal.level || '';
@@ -348,7 +341,7 @@ function goalCard(context, onChange) {
   editor.append(fields, buttons);
   editor.addEventListener('submit', event => {
     event.preventDefault();
-    const value = Number(level.value || plainLevel(select.value));
+    const value = Number(level.value || suggested());
     const target = Math.max(2, Math.min(levelCap(select.value), Math.round(value)));
     saveGoal(player.snapshot.playerData.name, { skill: select.value, level: target });
     goalEditing = false;
@@ -377,12 +370,16 @@ function goalCard(context, onChange) {
 function questCapeCard({ player, unlocks, tier }) {
   const cape = questCape(player);
   const card = insightCard('scroll', 'Szlak do Quest Cape');
-  if (cape.missingQP === 0) {
-    card.append(insightValue('Komplet QP!', 'insight-headline positive'),
-      insightNote(cape.left.length ? `Zostało ${plural(cape.left.length, ['nieukończony quest', 'nieukończone questy', 'nieukończonych questów'])}.` : 'Wszystkie questy ukończone. Peleryna jest Twoja.'));
+  if (!cape.quests.length) {
+    card.append(insightNote('Brak danych o questach tej postaci.'));
     return card;
   }
-  card.append(insightValue(cape.missingQP == null ? `${number.format(cape.left.length)} questów` : `${number.format(cape.missingQP)} QP do celu`, 'insight-headline'));
+  if (cape.done) {
+    card.append(insightValue('Komplet questów!', 'insight-headline positive'), insightNote('Wszystkie questy ukończone. Peleryna jest Twoja.'));
+    return card;
+  }
+  card.append(insightValue(cape.missingQP ? `${number.format(cape.missingQP)} QP do celu`
+    : plural(cape.left.length, ['quest do celu', 'questy do celu', 'questów do celu']), 'insight-headline'));
   if (finite(cape.qp) && cape.max) card.append(meter(cape.qp / cape.max, 'meter insight-meter'));
   const steps = questSteps(player, unlocks, tier);
   if (steps.length) {
@@ -392,10 +389,10 @@ function questCapeCard({ player, unlocks, tier }) {
       // Świeża postać wybiera po trudności, reszta po tym, ile quest otwiera.
       const badge = tier === 'fresh' || !quest.unlocks ? difficultyBadge(quest.difficulty) : unlockBadge(quest.unlocks);
       if (badge) tags.append(badge);
-      return [actionButton(quest.title, questJump(quest.title)), tags];
+      return [actionButton(quest.title, questJump(quest)), tags];
     })));
   }
-  card.append(insightNote(`Do ukończenia: ${plural(cape.left.length, ['quest', 'questy', 'questów'])} za punkty. ` +
+  card.append(insightNote(`Do ukończenia: ${plural(cape.left.length, ['quest', 'questy', 'questów'])}, także te za 0 QP. ` +
     (unlocks ? (tier === 'fresh' ? 'Kolejność: od najłatwiejszych.' : 'Kolejność: najpierw te, które otwierają najwięcej dalszych questów.') : 'Wczytuję mapę powiązań questów…')));
   return card;
 }
@@ -421,7 +418,10 @@ let gainSort = 7;
 
 function renderGainTable(player, skills) {
   const container = get('skill-gains');
-  const periods = gainPeriods.map(([days, label]) => ({ days, label, ...skillGains(player, skills, days) }));
+  // „Dziś” pasuje tylko do dzisiejszego odczytu; starszy pokazuje swoją datę.
+  const readAt = Date.parse(player.current.at);
+  const dayLabel = warsawDay.format(readAt) === warsawDay.format(Date.now()) ? 'Dziś' : shortDate.format(readAt);
+  const periods = gainPeriods.map(([days, label]) => ({ days, label: days === 0 ? dayLabel : label, ...skillGains(player, skills, days) }));
   const table = element('table', undefined, 'gain-table');
   const caption = element('caption', 'Zdobyte XP w umiejętnościach', 'visually-hidden');
   const head = element('tr');
@@ -509,12 +509,12 @@ function renderQuestCapeStrip({ player, unlocks, tier }) {
   if (strip.hidden) return;
   const parts = [];
   const title = element('strong', 'Szlak do Quest Cape');
-  if (cape.missingQP === 0) parts.push(document.createTextNode(' · komplet punktów questowych!'));
-  else parts.push(document.createTextNode(` · brakuje ${cape.missingQP == null ? '' : number.format(cape.missingQP) + ' QP i '}${plural(cape.left.length, ['questu', 'questów', 'questów'])} za punkty.`));
+  if (cape.done) parts.push(document.createTextNode(' · komplet questów!'));
+  else parts.push(document.createTextNode(` · brakuje ${plural(cape.left.length, ['questa', 'questów', 'questów'])}${cape.missingQP ? ` i ${number.format(cape.missingQP)} QP` : ''}.`));
   const step = questSteps(player, unlocks, tier, 1)[0];
   strip.replaceChildren(title, ...parts);
   if (step) {
-    strip.append(document.createTextNode(' Następny krok: '), actionButton(step.title, questJump(step.title)));
+    strip.append(document.createTextNode(' Następny krok: '), actionButton(step.title, questJump(step)));
     if (step.unlocks) strip.append(document.createTextNode(` (odblokowuje ${number.format(step.unlocks)})`));
   }
 }

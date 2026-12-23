@@ -36,6 +36,20 @@ class RefreshPlayersTest(unittest.TestCase):
             self.assertFalse((root / "data/history/bad_player.json").exists())
             self.assertTrue((root / "data/profiles/second_miner.json").exists())
 
+    def test_keeps_older_log_entries_only_for_the_archived_player(self):
+        snapshot = json.loads((ROOT / "vicky_y.json").read_text(encoding="utf-8"))
+        def event(day):
+            return {"date": f"2026-12-{day:02}T10:00:00Z", "type": "t", "text": f"Dzień {day}", "details": ""}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for days in (range(1, 21), range(5, 25)):
+                snapshot["playerEvents"]["events"] = [event(day) for day in reversed(days)]
+                refresh_players.save_player(root, "vicky_y", snapshot)
+                refresh_players.save_player(root, "second_miner", snapshot)
+            events = json.loads((root / "data/events/vicky_y.json").read_text(encoding="utf-8"))
+            self.assertEqual(events, [event(day) for day in range(24, 0, -1)])
+            self.assertEqual([path.name for path in (root / "data/events").iterdir()], ["vicky_y.json"])
+
     def test_registration_requires_success_and_ignores_duplicate_alias(self):
         snapshot = json.loads((ROOT / "vicky_y.json").read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as folder:

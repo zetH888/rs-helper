@@ -41,6 +41,18 @@ for (let level = 1; level < 120; level++) {
   standardXP.push(Math.floor(points / 4));
 }
 
+// Prawdziwe limity poziomów w RS3 (runescape.wiki/w/Skill_mastery, grudzień 2026). Reszta umiejętności kończy się na 99.
+// Test porównuje sumę limitów z najwyższym poziomem całkowitym w grze (3232).
+const raisedCaps = {
+  110: ['Mining', 'Smithing', 'Crafting', 'Fletching', 'Firemaking', 'Woodcutting', 'Runecrafting', 'Hunter'],
+  120: ['Attack', 'Strength', 'Ranged', 'Magic', 'Necromancy', 'Slayer', 'Dungeoneering', 'Farming', 'Herblore',
+    'Archaeology', 'Construction', 'Thieving', 'Invention'],
+};
+const skillCaps = new Map(Object.entries(raisedCaps).flatMap(([cap, names]) => names.map(name => [name, Number(cap)])));
+const skillCap = name => skillCaps.get(name) ?? 99;
+// Max Cape i skillcape wymagają 99, także w Invention.
+const capeLevel = 99;
+
 function virtualLevel(name, xp) {
   if (!Number.isFinite(xp)) return null;
   const curve = name === 'Invention' ? inventionXP : standardXP;
@@ -97,6 +109,26 @@ function normalizeSkills(raw, field) {
   }
   return values;
 }
+
+// Rodzaj pozycji z listy Jagexa. Quest Cape wymaga questów i podquestów, a sezonowych i miniquestów nie
+// (runescape.wiki/w/Quest_Cape_(achievement)). Nowy quest sezonowy trzeba tu dopisać.
+const seasonalQuests = new Set(["It's Snow Bother", 'Great Egg-spectations', 'Field of Screams', 'A Christmas Reunion',
+  'Guys and Dolls', 'Cold Front', 'Corporate Egg-spionage', "All Souls' Eve", 'Holiday Chicanery']);
+const untaggedMiniquests = new Set(['Helping Laniakea', 'Father and Son']);
+const untaggedSubquests = new Set(['Foreshadowing', 'Flashback', 'Fortunes', 'Finale',
+  'My One and Only Lute', 'Skelly By Everlight', 'Flesh and Bone', 'Hermy and Bass']);
+function questKind(title) {
+  const name = String(title).replace(/[’‘]/g, "'");
+  if (seasonalQuests.has(name)) return 'seasonal';
+  if (/\((miniquest|saga)\)$/i.test(name) || untaggedMiniquests.has(name)) return 'miniquest';
+  if (/^(Recipe for|Dimension of) Disaster: /.test(name) || untaggedSubquests.has(name)) return 'subquest';
+  // Samouczek usunięty z gry w 2011 roku; Jagex nadal go zwraca.
+  if (name === 'Unstable Foundations') return 'removed';
+  return 'quest';
+}
+const countsForQuestCape = quest => ['quest', 'subquest'].includes(questKind(quest.title));
+// Jagex oznacza questy sezonowe jako dostępne przez cały rok, choć zaczyna się je tylko w czasie wydarzenia.
+const readyToStart = quest => quest.status === 'NOT_STARTED' && quest.eligible === true && questKind(quest.title) !== 'seasonal';
 
 function completeTotal(values) {
   if (!skillNames.every(name => finite(values?.[name]))) return null;
@@ -194,11 +226,24 @@ function preparePlayer(snapshot) {
   };
 }
 
+// Archiwum miewa przerwy, więc bierzemy najbliższy odczyt: przy 7 dniach do 1 dnia różnicy, przy 30 do 3 dni.
 function periodReadings(player, days) {
   const target = Date.parse(player.current.at) - days * dayMs;
-  // Same UTC calendar day, nearest to the end reading's time of day.
-  return player.readings.filter(row => Math.floor(Date.parse(row.at) / dayMs) === Math.floor(target / dayMs))
+  const slack = days >= 30 ? 3 : 1;
+  const day = time => Math.floor(time / dayMs);
+  return player.readings.filter(row => Math.abs(day(Date.parse(row.at)) - day(target)) <= slack)
     .sort((a, b) => Math.abs(Date.parse(a.at) - target) - Math.abs(Date.parse(b.at) - target));
+}
+
+// Archiwum ma XP z ułamkami, a HiScores tylko całe punkty, więc różnicę liczymy z całych punktów każdej umiejętności.
+// Inaczej skill bez postępu miałby „−0 XP” i przegrywał pojedynek o ułamek punktu.
+function xpGain(now, then, name) {
+  const points = row => {
+    if (name) return Math.floor(row.skills?.[name]);
+    return skillNames.every(skill => finite(row.skills?.[skill]))
+      ? skillNames.reduce((sum, skill) => sum + Math.floor(row.skills[skill]), 0) : Math.floor(row.total);
+  };
+  return points(now) - points(then);
 }
 
 function measure(row, metric, name, virtual) {
@@ -258,7 +303,7 @@ async function fetchLiveSnapshot(name, signal) {
       : lookupError(`Nie znaleziono postaci ${name} w HiScores.`, 'Sprawdź pisownię nicku: spacja i podkreślenie znaczą to samo. Bardzo nowe postacie mogą jeszcze nie być widoczne w rankingu.');
   }
   if (response.status === 403) {
-    throw lookupError('Profil RuneMetrics tej postaci jest prywatny.', 'Właściciel może go upublicznić w ustawieniach prywatności RuneMetrics. Zmiana działa od razu, wtedy wystarczy spróbować ponownie.');
+    throw lookupError('Profil RuneMetrics tej postaci jest prywatny.', 'Jagex nie udostępnia jego danych. Jeśli to Twoja postać, zmień widoczność profilu RuneMetrics w ustawieniach konta RuneScape i spróbuj ponownie.');
   }
   if (response.status === 400) throw lookupError('Nieprawidłowy nick postaci.', 'Nick ma do 12 znaków: litery, cyfry, spacje, myślniki lub podkreślenia.');
   if (!response.ok) {

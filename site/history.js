@@ -44,7 +44,7 @@ function createHistoryView() {
       } catch { /* The chart still works without persistent storage. */ }
     }
     get('history-source').textContent = archived
-      ? 'Historia postaci jest zapisywana w repozytorium GitHub.'
+      ? 'Historia tej postaci zapisuje się automatycznie, także między Twoimi wizytami.'
       : shared
       ? 'Wspólne odczyty Jagex zapisywane od rozpoczęcia śledzenia.'
       : 'Odczyty z tego profilu są zapisywane w przeglądarce podczas wizyt.';

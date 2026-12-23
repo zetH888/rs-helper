@@ -16,6 +16,23 @@ from playwright.async_api import async_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = json.loads((ROOT / "vicky_y.json").read_text())
 END = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)
+# Prawdziwe limity poziomów w RS3; ich suma to najwyższy poziom całkowity w HiScores (3232).
+CAPS = {**dict.fromkeys("mining smithing crafting fletching firemaking woodcutting runecrafting hunter".split(), 110),
+        **dict.fromkeys(("attack strength ranged magic necromancy slayer dungeoneering farming herblore archaeology "
+                         "construction thieving invention").split(), 120)}
+SEASONAL = {"It's Snow Bother", "Great Egg-spectations", "Field of Screams", "A Christmas Reunion", "Guys and Dolls",
+            "Cold Front", "Corporate Egg-spionage", "All Souls' Eve", "Holiday Chicanery"}
+MINIQUESTS = {"Helping Laniakea", "Father and Son"}
+
+
+def ready_now(quest):
+    return quest["status"] == "NOT_STARTED" and quest.get("eligible") is True and quest["title"] not in SEASONAL
+
+
+def for_cape(quest):
+    return quest["title"] not in SEASONAL | MINIQUESTS and not re.search(r"\((miniquest|saga)\)$", quest["title"])
+
+
 NAMES = ["North Knight", "Second Miner", "Third Knight"]
 
 
@@ -131,13 +148,13 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.locator("#compare-quest-search").fill("quest 1")
         await expect(p.locator("#compare-quest-count")).to_have_text("Liczba wyników: 1")
         await p.locator("#compare-quest-search").clear()
-        await expect(self.row("summary", "Ukończone questy").locator("td").first).to_contain_text("3")
+        await expect(self.row("summary", "Questy i miniquesty").locator("td").first).to_contain_text("3")
         for days in [7, 30]:
             await p.locator(f'#period label:has(input[value="{str(days)}"])').click()
             await expect(mining.locator("td").first).to_contain_text(f"+{days} XP")
             await expect(self.row("skills", "Defence").locator("td").first).to_contain_text("0 XP")
             await expect(mining.locator("td").nth(2)).to_contain_text("Brak danych historycznych")
-            await expect(self.row("summary", "Ukończone questy")).to_contain_text("Brak danych historycznych")
+            await expect(self.row("summary", "Questy i miniquesty")).to_contain_text("Brak danych historycznych")
             await expect(p.locator(".player-state").first).to_contain_text("Od ")
         await p.locator('#level-mode label:has(input[value="actual"])').click()
         await expect(mining.locator("td").first).to_contain_text("poz. · Brak danych historycznych")
@@ -185,7 +202,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         quests = json.loads((ROOT / "vicky_y.json").read_text())["playerData"]["quests"]
         quests = quests.values() if isinstance(quests, dict) else quests
         todo = sum(q["status"] != "COMPLETED" for q in quests)
-        ready = sum(q["status"] == "NOT_STARTED" and q.get("eligible") is True for q in quests)
+        ready = sum(map(ready_now, quests))
         started = sum(q["status"] == "STARTED" for q in quests)
         rows = p.locator("#quest-list tr")
         await expect(rows.first.locator("td:nth-child(2) .status")).to_have_text("Rozpoczęty")
@@ -235,14 +252,16 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
                         queue.append(nxt)
                         count += nxt in by_title and by_title[nxt]["status"] != "COMPLETED"
             return count
-        ready = [(unlocks(t), q) for t, q in by_title.items() if q["status"] == "NOT_STARTED" and q.get("eligible") is True]
+        ready = [(unlocks(t), q) for t, q in by_title.items() if ready_now(q) and for_cape(q)]
         if ready:
             best = max(n for n, _ in ready)
             if best:
                 first = cape.locator(".insight-list li").first
                 await expect(first.locator(".quest-unlocks")).to_have_text(f"odblokowuje {best}")
                 await first.locator("button").click()
-                await expect(p.locator("#quest-list tr").first.locator(".quest-unlocks")).to_have_text(f"odblokowuje {best}")
+                shown = p.locator("#quest-list tr").filter(has=p.locator("details.quest-details[open]"))
+                await expect(shown.locator(".quest-unlocks")).to_have_text(f"odblokowuje {best}")
+                await expect(shown).to_be_in_viewport()
         # Najbliższe awanse: od 75% drogi do poziomu, wyższy poziom pierwszy, resztę dopełnia procent.
         def curve():
             points, table = 0, [0]
@@ -253,7 +272,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         table = curve()
         progress = []
         for key, record in data["skills"].items():
-            if key == "invention" or record["level"] >= 99:
+            if key == "invention" or record["level"] >= CAPS.get(key, 99):
                 continue
             xp = record["fine_xp"] / 10
             level = next(i for i, t in enumerate(table) if t > xp)
@@ -365,7 +384,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.get_by_role("button", name="Karty").click()
         await p.get_by_role("button", name="Nazwa", exact=True).click()
         await expect(p.locator("#skill-list li").first).to_contain_text("Agility")
-        await p.get_by_role("button", name="Statystyki").click()
+        await p.get_by_role("button", name="Jak w grze").click()
         await expect(p.locator("#skill-list li").first).to_contain_text("Attack")
         await p.set_viewport_size({"width": 320, "height": 844})
         self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
@@ -444,7 +463,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             {"at": archived.isoformat(), "skills": skills},
         ]))
         await page.goto(self.url + "?demo=1#profile")
-        await expect(page.locator("#history-source")).to_contain_text("repozytorium GitHub")
+        await expect(page.locator("#history-source")).to_contain_text("zapisuje się automatycznie")
         await expect(page.locator("#history-from")).to_have_value(archived.date().isoformat())
         await expect(page.locator("#history-summary")).to_contain_text("+100 XP")
         self.assertEqual(await page.evaluate("localStorage.length"), 0)
@@ -488,7 +507,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         for days in (7, 30):
             await p.locator(f'#period label:has(input[value="{str(days)}"])').click()
             await expect(self.row("skills", "Mining").locator("td").first).to_contain_text("+1 poz.")
-            await expect(self.row("summary", "Ukończone questy").locator("td").first).to_contain_text("+1")
+            await expect(self.row("summary", "Questy i miniquesty").locator("td").first).to_contain_text("+1")
 
     def with_hiscores(self, snap):
         """Odpowiedź nowego Workera: rangi przy skillach, ranga ogólna i minigry."""
@@ -541,7 +560,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         p = self.page
         snap = self.with_hiscores(fixture(0))
         for key, skill in snap["playerData"]["skills"].items():
-            skill.update(level=120 if key == "invention" else 99, fine_xp=2_000_000_000)
+            skill.update(level=CAPS.get({"runecraft": "runecrafting"}.get(key, key), 99), fine_xp=2_000_000_000)
         snap["playerData"]["name"] = "Max Player"
         self.snapshots["Max Player"] = snap
         await p.goto(self.url + "?nick=Max Player")
@@ -675,6 +694,146 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.get_by_role("button", name="Pokaż wszystkie (40)").click()
         await expect(rows).to_have_count(40)
         await expect(rows.nth(15).locator("th")).to_be_focused()
+
+    async def test_real_caps_and_max_cape(self):
+        p = self.page
+        self.assertEqual(await p.evaluate("skillNames.reduce((sum, name) => sum + skillCap(name), 0)"), 3232)
+        self.assertEqual(await p.evaluate("skillNames.reduce((sum, name) => sum + capeTarget(name), 0)"), 401_037_579)
+        snap = fixture(0)
+        for key, skill in snap["playerData"]["skills"].items():
+            skill.update(level=99, fine_xp=361_000_000)
+        # Thieving 116 idzie dalej do 120, a Agility kończy się na 99 i ma już tylko poziom wirtualny.
+        thieving, agility = await p.evaluate("[(standardXP[115] * .2 + standardXP[116] * .8) * 10, standardXP[105] * 10]")
+        snap["playerData"]["skills"]["thieving"] = {"level": 116, "fine_xp": thieving}
+        snap["playerData"]["skills"]["agility"] = {"level": 99, "fine_xp": agility}
+        snap["playerData"]["skills"]["cooking"] = {"level": 98, "fine_xp": 120_000_000}
+        snap["playerData"]["name"] = "Capped"
+        self.snapshots["Capped"] = snap
+        await p.goto(self.url + "?nick=Capped")
+        await expect(p.locator("#player")).to_have_text("Capped")
+        card = lambda name: p.locator("#skill-list .skill-card").filter(has=p.get_by_text(name, exact=True))
+        self.assertIsNone(await card("Thieving").get_attribute("data-maxed"))
+        self.assertIsNotNone(await card("Thieving").get_attribute("data-cape"))
+        self.assertIn("Poziom 116 z 120", await card("Thieving").get_attribute("data-tip"))
+        self.assertIsNotNone(await card("Agility").get_attribute("data-maxed"))
+        self.assertIn("Następny poziom wirtualny (107)", await card("Agility").get_attribute("data-tip"))
+        await expect(p.locator("#skill-count")).to_have_text("99+: 28 z 29")
+        near = p.locator("#insight-grid .insight").filter(has_text="Najbliższe awanse")
+        await expect(near.locator("li").first).to_contain_text("116 → 117")
+        await expect(near).not_to_contain_text("Agility")
+        cape = p.locator("#insight-grid .insight").filter(has_text="Droga do Max Cape")
+        await expect(cape.locator("li")).to_have_count(1)
+        await expect(cape).to_contain_text("Cooking")
+
+    async def test_quest_cape_ignores_seasonal_quests_and_counts_zero_qp(self):
+        p = self.page
+        snap = fixture(0)
+        quest = lambda title, status, qp, eligible=True: {"title": title, "status": status, "qp": qp, "eligible": eligible, "difficulty": 0, "members": True}
+        snap["playerData"].update(qp=10, qp_max=10, quests={
+            "534": quest("All Souls' Eve", "NOT_STARTED", 0), "173": quest("Sheep Shearer (miniquest)", "NOT_STARTED", 0),
+            "470": quest("The Vault of Shadows", "NOT_STARTED", 0), "81": quest("Tears of Guthix", "COMPLETED", 1),
+            "160": quest("While Guthix Sleeps", "NOT_STARTED", 5, False)})
+        self.snapshots["Caped"] = snap
+        await p.goto(self.url + "?nick=Caped")
+        cape = p.locator("#insight-grid .insight").filter(has_text="Szlak do Quest Cape")
+        await expect(cape.locator(".insight-headline")).to_have_text("2 questy do celu")
+        await expect(cape.locator("li")).to_have_count(1)
+        await expect(cape).to_contain_text("The Vault of Shadows")
+        await expect(p.locator("#completed")).to_have_text("1")
+        await expect(p.locator("#completed-max")).to_have_text(" / 3")
+        await expect(p.locator("#guide-tips")).not_to_contain_text("All Souls")
+        eve = p.locator("#quest-list tr").filter(has_text="All Souls' Eve")
+        await expect(eve.locator("td").nth(2)).to_contain_text("Sezonowy")
+        # Ukończony Tears of Guthix nie może wrócić jako brak w While Guthix Sleeps.
+        sleeps = p.locator("#quest-list tr").filter(has_text="While Guthix Sleeps")
+        await sleeps.locator("summary").first.click()
+        await expect(sleeps.locator(".quest-blockers")).to_contain_text("RuneScape Wiki")
+        await expect(sleeps.locator(".quest-blockers")).not_to_contain_text("Tears of Guthix")
+        snap["playerData"]["quests"] = {"81": quest("Tears of Guthix", "COMPLETED", 1), "534": quest("All Souls' Eve", "NOT_STARTED", 0)}
+        await p.reload()
+        await expect(cape).to_contain_text("Peleryna jest Twoja")
+
+    async def test_quest_catalog_is_clean(self):
+        catalog = json.loads((ROOT / "data/quest-requirements.json").read_text())
+        known = set(catalog["quests"])
+        self.assertEqual({t for t in [*catalog["ids"].values(), *catalog["titles"].values()] if t not in known}, set())
+        for title, entry in catalog["quests"].items():
+            for text in entry.get("manual", []):
+                self.assertNotRegex(text, r"[{}|]|\[\[|\b(or|for|of)$", title)
+            for required in entry.get("requires", []):
+                # Druga nazwa tego samego questa ukryłaby jego status w profilu.
+                self.assertFalse(required.endswith(" (quest)") and required[:-8] in known, required)
+        for quest_id, quest in SAMPLE["playerData"]["quests"].items():
+            self.assertIn(quest_id, catalog["ids"], quest["title"])
+
+    async def test_boss_kills_share_one_polish_entry(self):
+        p = self.page
+        snap = fixture(0)
+        texts = ["I killed  Nex.", "I killed 4 Nexes.", "I killed  Kerapac, the bound.", "I killed 3 Kerapacs.",
+                 "I killed 2 (Hard mode) Commander Zilyanas.", "I killed 15 Dagannoth Kings.", "I killed many Rakshas.",
+                 "I killed  the Ambassador."]
+        snap["playerEvents"] = {"name": "North Knight", "events": [
+            {"date": f"2026-12-06T{20 - i}:00:00Z", "type": "rs_plog_npc_kill_count", "text": t, "details": t} for i, t in enumerate(texts)]}
+        self.snapshots[NAMES[0]] = snap
+        await p.goto(self.url + "?nick=North Knight")
+        lines = p.locator("#recent-events li > p")
+        await expect(lines).to_have_text(["Pokonano: Nex ×5.", "Pokonano: Kerapac ×4.", "Pokonano: Commander Zilyana (hard mode) ×2.",
+                                          "Pokonano: Dagannoth Kings ×15.", "Pokonano wiele razy: Raksha.", "Pokonano: Ambassador."])
+
+    async def test_duel_without_history_and_with_archive_gap(self):
+        p = self.page
+        await p.goto(self.url + "?vs=North%20Knight,Third%20Knight#compare")
+        duel = p.locator(".duel")
+        await expect(duel.locator(".duel-score")).to_be_visible()
+        await p.locator('#period label:has(input[value="7"])').click()
+        await expect(duel).to_contain_text("Brakuje historii: Third Knight.")
+        await expect(duel.locator(".duel-score, .duel-share")).to_have_count(0)
+        # Dwa dni przerwy w archiwum nie kasują porównania z 30 dni.
+        self.snapshots[NAMES[1]]["history"][1]["at"] = (END - timedelta(days=32)).isoformat()
+        await p.goto(self.url + "?vs=North%20Knight,Second%20Miner#compare")
+        await expect(duel.locator(".duel-score")).to_be_visible()
+        await p.locator('#period label:has(input[value="30"])').click()
+        await expect(duel.locator(".duel-score")).to_be_visible()
+        # Ułamki XP z archiwum nie robią z braku postępu straty „−0 XP”.
+        for row in self.snapshots[NAMES[0]]["history"]:
+            row["skills"]["Magic"] = self.snapshots[NAMES[0]]["playerData"]["skills"]["magic"]["fine_xp"] // 10 + .7
+        await p.reload()
+        await expect(duel.locator(".duel-score")).to_be_visible()
+        await p.locator('#period label:has(input[value="7"])').click()
+        await expect(self.row("skills", "Magic").locator("td").first).to_contain_text("0 XP")
+        await expect(self.row("skills", "Magic").locator("td").first).not_to_contain_text("−")
+
+    async def test_touch_tip_quest_jump_and_pagination(self):
+        context = await self.browser.new_context(viewport={"width": 393, "height": 760}, has_touch=True, is_mobile=True,
+                                                 reduced_motion="reduce")
+        p = await context.new_page()
+        p.on("pageerror", lambda error: self.errors.append(str(error)))
+        for style in ["rs3", "classic"]:
+            await p.goto(self.url)
+            await p.evaluate("style => localStorage.setItem('rs-helper:style', style)", style)
+            await p.goto(self.url + "?demo=1#profile")
+            await expect(p.locator("#player")).to_have_text("Vicky_y")
+            tip = p.locator(".touch-tip")
+            tiles = p.locator("#skill-list li")
+            await tiles.nth(1).tap()
+            await expect(tip).to_contain_text("Constitution")
+            await tiles.nth(2).tap()
+            await expect(tip).to_contain_text("Mining")
+            await tiles.nth(2).tap()
+            await expect(tip).to_be_hidden()
+            # „Pokaż quest” zatrzymuje się na queście, pod paskiem sekcji, i nie zmienia filtrów.
+            await expect(p.locator("#quest-cape")).to_contain_text("odblokowuje")
+            await p.locator("#quest-cape button").tap()
+            row = p.locator("#quest-list tr").filter(has=p.locator("details.quest-details[open]"))
+            await expect(row).to_have_count(1)
+            top = await row.evaluate("e => e.getBoundingClientRect().top")
+            bar = await p.locator("#profile-nav").evaluate("e => e.getBoundingClientRect().bottom")
+            self.assertTrue(bar <= top < 200, (style, bar, top))
+            await expect(p.locator("#quest-search")).to_have_value("")
+            await p.locator("#next").tap()
+            await expect(p.locator("#previous")).to_be_enabled()
+            self.assertLess(await p.locator("#quest-list tr").first.evaluate("e => e.getBoundingClientRect().top"), 200)
+        await context.close()
 
 
 if __name__ == "__main__":

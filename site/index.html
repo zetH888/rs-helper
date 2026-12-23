@@ -57,7 +57,7 @@
     </div>
     <nav id="profile-nav" aria-label="Sekcje profilu" hidden>
       <a class="tab" href="#profile" data-icon="hat">Profil</a>
-      <a class="tab" href="#skills" data-icon="stats">Statystyki</a>
+      <a class="tab" href="#skills" data-icon="stats">Umiejętności</a>
       <a class="tab" href="#history" data-icon="chart">Historia XP</a>
       <a class="tab" href="#activity" data-icon="book">Dziennik</a>
       <a class="tab" href="#minigames" data-icon="trophy" hidden>Minigry</a>
@@ -109,10 +109,10 @@
           <div class="compare-options">
             <fieldset class="choices" id="period"><legend>Okres</legend><div class="choice-items"><label><input type="radio" name="period" value="0" checked><span>Teraz</span></label><label><input type="radio" name="period" value="7"><span>7 dni</span></label><label><input type="radio" name="period" value="30"><span>30 dni</span></label></div></fieldset>
             <fieldset class="choices" id="level-mode"><legend>Poziomy</legend><div class="choice-items"><label><input type="radio" name="level-mode" value="actual" checked><span>Rzeczywiste</span></label><label><input type="radio" name="level-mode" value="virtual"><span>Wirtualne</span></label></div></fieldset>
-            <fieldset class="choices" id="reference"><legend>Gracz odniesienia</legend><div class="choice-items"></div></fieldset>
+            <fieldset class="choices" id="reference"><legend>Porównaj względem</legend><div class="choice-items"></div></fieldset>
             <fieldset class="choices" id="rival-control" hidden><legend>Drugi widoczny gracz</legend><div class="choice-items" id="rival"></div></fieldset>
           </div>
-          <p id="period-note" class="footnote" hidden>Odczyt bazowy pochodzi z dnia UTC sprzed 7 lub 30 dni. Daty poniżej są podane w czasie polskim. API zapisuje XP. Poziomy rzeczywiste i liczbę ukończeń przeglądarka zapamiętuje podczas wizyt.</p>
+          <p id="period-note" class="footnote" hidden>Przyrost liczymy od odczytu najbliższego 7 lub 30 dniom wstecz (różnica do 1 lub 3 dni). Dokładne daty, w czasie polskim, są pod nickami.</p>
           <h2>Podsumowanie</h2>
           <div id="compare-summary"></div>
         </div>
@@ -254,10 +254,10 @@
       </div>
       <div class="pagination">
         <span id="result-count" role="status"></span>
-        <div><button type="button" id="previous" disabled>Wstecz</button>
-        <button type="button" id="next" disabled>Dalej</button></div>
+        <div><button type="button" id="previous" disabled>Poprzednie</button>
+        <button type="button" id="next" disabled>Następne</button></div>
       </div>
-      <p class="footnote">* Dane obejmują także miniquesty i podquesty. Punkty questowe pochodzą z łącznego wyniku podanego przez Jagex.</p>
+      <p class="footnote">* Kafelek „Questy ukończone” liczy questy tak jak gra. Lista obejmuje też miniquesty, podquesty i questy sezonowe. Punkty questowe pochodzą z łącznego wyniku podanego przez Jagex.</p>
     </section>
     </div>
     <aside class="profile-side" aria-label="Statystyki umiejętności">
@@ -267,7 +267,7 @@
           <span class="aside" id="skill-count"></span>
         </div>
         <div class="view-group" role="group" aria-label="Widok umiejętności">
-          <button type="button" data-skill-view="classic" aria-pressed="true" title="Zakładka statystyk" data-icon="stats" data-icon-size="22"><span>Statystyki</span></button>
+          <button type="button" data-skill-view="classic" aria-pressed="true" title="Zakładka umiejętności jak w grze" data-icon="stats" data-icon-size="22"><span>Jak w grze</span></button>
           <button type="button" data-skill-view="cards" aria-pressed="false" title="Karty z paskami postępu" data-icon="cards" data-icon-size="22"><span>Karty</span></button>
           <button type="button" data-skill-view="gains" aria-pressed="false" title="Zdobyte XP: dziś, 7 i 30 dni" data-icon="chart" data-icon-size="22"><span>Przyrosty</span></button>
         </div>
