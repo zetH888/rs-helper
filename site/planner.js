@@ -1,6 +1,6 @@
 'use strict';
 
-// Etap 2: Przewodnik, szlak do Quest Cape, cel z przewidywaną datą i przyrosty umiejętności.
+// Obliczenia dla Wyprawy i karty umiejętności: etap postaci, tempo, Quest Cape i przyrosty.
 // Wszystko jest liczone w przeglądarce z odczytu gracza i z historii, którą już mamy.
 
 const difficultyNames = new Map([
@@ -14,11 +14,12 @@ const maxXP = 200_000_000;
 
 const levelXP = (name, level) => (name === 'Invention' ? inventionXP : standardXP)[level - 1];
 const levelCap = name => name === 'Invention' ? 150 : 120;
-const plainLevel = name => name === 'Invention' ? 120 : 99;
+// Następny ważny próg umiejętności: 99, a dalej jej prawdziwy limit.
+const milestoneLevel = (name, xp) => virtualLevel(name, xp) >= capeLevel ? skillCap(name) : capeLevel;
 
 // Etap postaci decyduje o tonie rad: świeża, w drodze albo zmaksowana.
 function playerTier(player, skills) {
-  if (skills.length && skills.every(isMaxed)) return 'maxed';
+  if (skills.length && skills.every(hasCape)) return 'maxed';
   const total = completeTotal(player.current.levels);
   const qp = player.snapshot.playerData.qp;
   if ((finite(total) && total < 500) || (finite(qp) && qp < 15 && !(total >= 900))) return 'fresh';
@@ -60,36 +61,30 @@ function skillGains(player, skills, days) {
   return { base, gains };
 }
 
-/* ---------- Cel z datą ---------- */
+/* ---------- Poziom docelowy i tempo ---------- */
 
 const goalKey = name => 'rs-helper:goal:' + nickKey(name);
 
+// Cel zapisany przed Wyprawami; expeditions.js zamienia go na wyprawę po poziom.
 function loadGoal(name) {
   try {
     const saved = JSON.parse(localStorage.getItem(goalKey(name)));
     if (skillNames.includes(saved?.skill) && Number.isInteger(saved.level)) return saved;
-  } catch { /* Bez zapisu zostaje cel domyślny. */ }
+  } catch { /* Bez zapisu nie ma czego przenosić. */ }
   return null;
 }
 
-function saveGoal(name, goal) {
-  try {
-    if (goal) localStorage.setItem(goalKey(name), JSON.stringify(goal));
-    else localStorage.removeItem(goalKey(name));
-  } catch { /* Cel działa do końca wizyty. */ }
-}
-
-// Domyślny cel: najbliższe 99 (Invention 120), a przy niskich poziomach najbliższa okrągła dziesiątka.
+// Domyślny cel: najbliższe 99 albo prawdziwy limit powyżej 99, a przy niskich poziomach najbliższa okrągła dziesiątka.
 function defaultGoal(skills) {
   const open = skills.filter(skill => !isMaxed(skill) && finite(skill.xp));
   if (!open.length) {
     const below = skills.filter(skill => finite(skill.xp) && skill.xp < maxXP).sort((a, b) => b.xp - a.xp)[0];
     return below ? { skill: below.name, level: 0 } : null;
   }
-  const best = open.map(skill => ({ skill, remaining: levelXP(skill.name, plainLevel(skill.name)) - skill.xp }))
+  const best = open.map(skill => ({ skill, remaining: levelXP(skill.name, milestoneLevel(skill.name, skill.xp)) - skill.xp }))
     .sort((a, b) => a.remaining - b.remaining)[0].skill;
   const level = virtualLevel(best.name, best.xp);
-  return { skill: best.name, level: level >= 70 ? plainLevel(best.name) : Math.min(plainLevel(best.name), Math.floor(level / 10) * 10 + 10) };
+  return { skill: best.name, level: level >= 70 ? milestoneLevel(best.name, best.xp) : Math.floor(level / 10) * 10 + 10 };
 }
 
 // level 0 oznacza 200m XP, czyli koniec umiejętności.
@@ -124,16 +119,17 @@ function goalForecast(player, goal) {
 function questCape(player) {
   const quests = [...player.quests].map(([id, quest]) => ({ ...quest, id }));
   const { qp, qp_max: max } = player.snapshot.playerData;
-  // Quest Cape wymaga ukończenia wszystkich questów; miniquesty nie dają QP i nie są wymagane.
-  const left = quests.filter(quest => quest.status !== 'COMPLETED' && finite(quest.qp) && quest.qp > 0);
-  return { quests, qp, max, missingQP: finite(qp) && finite(max) ? Math.max(0, max - qp) : null, left };
+  // Quest Cape wymaga wszystkich questów, także tych za 0 QP. Podquesty liczy się razem z ich questem głównym.
+  const left = quests.filter(quest => quest.status !== 'COMPLETED' && questKind(quest.title) === 'quest');
+  const missingQP = finite(qp) && finite(max) ? Math.max(0, max - qp) : null;
+  return { quests, qp, max, missingQP, left, done: quests.length > 0 && !left.length && !missingQP };
 }
 
 // Następne kroki: gotowe do startu, najpierw te, które otwierają najwięcej dalszych questów.
 // Świeża postać dostaje najłatwiejsze, a darmowe przed płatnymi.
 function questSteps(player, unlocks, tier, count = 3) {
   const ready = [...player.quests].map(([id, quest]) => ({ ...quest, id, unlocks: unlocks?.get(id) ?? null }))
-    .filter(quest => quest.status === 'NOT_STARTED' && quest.eligible === true);
+    .filter(quest => readyToStart(quest) && countsForQuestCape(quest));
   const byEase = (a, b) => difficultyRank(a.difficulty) - difficultyRank(b.difficulty) ||
     Number(Boolean(a.members)) - Number(Boolean(b.members)) || (b.qp ?? 0) - (a.qp ?? 0);
   const byUnlocks = (a, b) => (b.unlocks ?? 0) - (a.unlocks ?? 0) || byEase(a, b);
@@ -142,29 +138,10 @@ function questSteps(player, unlocks, tier, count = 3) {
 
 /* ---------- Wspólne elementy ---------- */
 
-function questJump(title) {
-  return () => {
-    const search = get('quest-search');
-    search.value = title;
-    const all = get('quest-status').querySelector('input[value=all]');
-    if (all) all.checked = true;
-    search.dispatchEvent(new Event('input'));
-    // Quest otwiera się od razu ze szczegółami, a fokus przechodzi na niego, więc klawiatura i czytnik nie gubią miejsca.
-    const details = get('quest-list').querySelector('tr:first-child details');
-    if (details) details.open = true;
-    get('quests').scrollIntoView({ behavior: smoothScroll(), block: 'start' });
-    details?.querySelector('summary')?.focus({ preventScroll: true });
-  };
-}
+// Quest otwiera się od razu ze szczegółami, a fokus przechodzi na niego, więc klawiatura i czytnik nie gubią miejsca.
+const questJump = quest => () => questView.show(quest.id);
 
 const smoothScroll = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-
-function showGoal() {
-  const card = get('goal-card');
-  if (!card) return;
-  card.scrollIntoView({ behavior: smoothScroll(), block: 'center' });
-  card.querySelector('.goal-toggle')?.focus({ preventScroll: true });
-}
 
 function actionButton(text, onClick, className = 'insight-link') {
   const button = element('button', text, className);
@@ -188,232 +165,6 @@ function unlockBadge(count) {
   return badge;
 }
 
-/* ---------- Przewodnik ---------- */
-
-function guideTips({ player, skills, tier, unlocks, goal, forecast }) {
-  const tips = [];
-  const name = player.snapshot.playerData.name;
-  const steps = questSteps(player, unlocks, tier, 1);
-  const started = [...player.quests.values()].filter(quest => quest.status === 'STARTED' && finite(quest.qp) && quest.qp > 0)
-    .sort((a, b) => difficultyRank(a.difficulty) - difficultyRank(b.difficulty));
-  const week = skillGains(player, skills, 7);
-  const weekTotal = [...week.gains.values()].reduce((sum, gain) => sum + gain.xp, 0);
-  const quest = steps[0];
-  const questTip = () => {
-    if (!quest) return null;
-    const parts = [difficultyNames.get(quest.difficulty)?.toLowerCase(), quest.members === false ? 'darmowy' : null, finite(quest.qp) ? `${quest.qp} QP` : null].filter(Boolean);
-    const text = tier === 'fresh'
-      ? `Masz wszystko, czego trzeba do questa ${quest.title} (${parts.join(', ')}). To dobry pierwszy krok.`
-      : quest.unlocks
-      ? `${quest.title} czeka gotowy do startu i otwiera drogę do ${plural(quest.unlocks, ['kolejnego questa', 'kolejnych questów', 'kolejnych questów'])}.`
-      : `Możesz od razu zacząć ${quest.title} (${parts.join(', ')}).`;
-    return { text, action: ['Pokaż quest', questJump(quest.title)] };
-  };
-
-  if (tier === 'fresh') {
-    tips.push(questTip());
-    const milestones = [10, 20, 30, 40, 50];
-    const near = skills.filter(skill => finite(skill.xp) && virtualLevel(skill.name, skill.xp) < 50)
-      .map(skill => {
-        const next = milestones.find(level => level > virtualLevel(skill.name, skill.xp));
-        return { skill, next, remaining: levelXP(skill.name, next) - skill.xp };
-      }).sort((a, b) => a.remaining - b.remaining)[0];
-    if (near) tips.push({ text: `Do ${near.next} poziomu ${near.skill.name} brakuje tylko ${formatXP(near.remaining)} XP. Pierwsze progi wpadają szybko.` });
-    if (started[0]) tips.push({ text: `Quest ${started[0].title} jest już rozpoczęty. Warto go dokończyć.`, action: ['Pokaż quest', questJump(started[0].title)] });
-    else tips.push({ text: 'Ustaw sobie cel w karcie „Cel”. Gdy uzbiera się historia, podam przewidywaną datę.', action: ['Pokaż cel', showGoal] });
-  } else if (tier === 'maxed') {
-    const cape = questCape(player);
-    tips.push({ text: cape.missingQP
-      ? `Wszystkie umiejętności na maksie. Do Quest Cape brakuje jeszcze ${number.format(cape.missingQP)} QP.`
-      : 'Wszystkie umiejętności na maksie i komplet punktów questowych. Gielinor nie ma już przed Tobą tajemnic.' });
-    const near200 = skills.filter(skill => finite(skill.xp) && skill.xp < maxXP).sort((a, b) => b.xp - a.xp)[0];
-    if (near200) tips.push({ text: `Najbliżej 200m XP jest ${near200.name}: brakuje ${formatXP(maxXP - near200.xp)} XP.` });
-    tips.push(questTip());
-  } else {
-    if (goal && forecast) {
-      if (forecast.remaining <= 0) {
-        tips.push({ text: `Cel ${goalName(goal)} osiągnięty. Czas wybrać następny.`, action: ['Zmień cel', () => openGoalEditor()] });
-      } else if (forecast.eta) {
-        tips.push({ text: `${goalName(goal)}: przy obecnym tempie około ${longDate.format(forecast.eta)}. Brakuje ${formatXP(forecast.remaining)} XP.`, action: ['Pokaż cel', showGoal] });
-      } else {
-        tips.push({ text: `Do ${goalName(goal)} brakuje ${formatXP(forecast.remaining)} XP.` });
-      }
-    }
-    tips.push(questTip() ?? (started[0] ? { text: `Dokończ ${started[0].title}, bo jest już rozpoczęty.`, action: ['Pokaż quest', questJump(started[0].title)] } : null));
-    if (week.base && !week.base.partial && weekTotal === 0) {
-      tips.push({ text: `Od ${shortDate.format(Date.parse(week.base.row.at))} postać ${name} nie zdobyła XP. Krótka sesja wystarczy, żeby wykres znów ruszył.` });
-    } else {
-      // Ta sama kolejność co w karcie „Najbliższe awanse”, ale tylko skill naprawdę blisko awansu.
-      const close = nearestLevels(skills, 1).find(({ progress }) => progress.fraction >= nearLevelShare);
-      if (close) tips.push({ text: `${close.skill.name} ${close.progress.level} ma już ${Math.floor(close.progress.fraction * 100)}% drogi do poziomu ${close.progress.next}. Brakuje ${formatXP(close.progress.remaining)} XP.` });
-    }
-  }
-  return tips.filter(Boolean).slice(0, 3);
-}
-
-const guideGreeting = { fresh: 'Witaj w Gielinorze! Oto od czego zacząć.', mid: 'Dobrze znów Cię widzieć. Oto co warto zrobić teraz.', maxed: 'Niewiele zostało do zdobycia, ale coś jeszcze jest.' };
-
-function renderGuide(context) {
-  const tips = guideTips(context);
-  const panel = get('guide');
-  panel.hidden = !tips.length;
-  get('guide-greeting').textContent = guideGreeting[context.tier];
-  get('guide-tips').replaceChildren(...tips.map(tip => {
-    const item = element('li');
-    item.append(element('p', tip.text));
-    if (tip.action) item.append(actionButton(tip.action[0], tip.action[1], 'guide-action'));
-    return item;
-  }));
-}
-
-/* ---------- Karta celu ---------- */
-
-let goalEditorOpener = () => {};
-// Edytor celu zostaje otwarty, gdy karta rysuje się od nowa (np. po odświeżeniu danych w tle).
-let goalEditing = false;
-const focusGoalToggle = () => get('goal-card')?.querySelector('.goal-toggle')?.focus();
-function openGoalEditor() { goalEditorOpener(); }
-
-function goalCard(context, onChange) {
-  const { player, skills, goal, forecast } = context;
-  const card = insightCard('target', 'Cel');
-  card.id = 'goal-card';
-  if (!goal) {
-    const complete = skills.length && skills.every(skill => finite(skill.xp) && skill.xp >= maxXP);
-    if (complete) {
-      card.append(insightValue('Komplet 200m XP', 'insight-headline positive'),
-        insightNote('Każda umiejętność ma 200m XP, więcej się nie da. Zostają rangi, minigry i questy.'));
-    } else {
-      card.append(insightNote('Brak danych XP, z których dałoby się wybrać cel.'));
-    }
-    return card;
-  }
-  const { remaining, pace, eta } = forecast;
-  const headline = element('div', undefined, 'goal-head');
-  headline.append(skillLabel(goal.skill), insightValue(goal.level ? `→ ${goal.level}` : '→ 200m XP', 'insight-target'));
-  card.append(headline, meter(remaining > 0 ? forecast.fraction : 1, 'meter insight-meter'));
-  if (remaining <= 0) {
-    card.append(insightValue('Cel osiągnięty!', 'insight-headline positive'));
-  } else {
-    card.append(insightValue(eta ? `ok. ${longDate.format(eta)}` : `${formatXP(remaining)} XP`, 'insight-headline'));
-    const facts = [];
-    if (eta) facts.push(`Brakuje ${formatXP(remaining)} XP.`);
-    if (pace.state === 'ok') facts.push(`Tempo: ${formatXP(pace.perDay)} XP dziennie z ostatnich ${Math.round(pace.days)} dni. Data zakłada, że tak zostanie.`);
-    else if (pace.state === 'idle') facts.push(`Od ${shortDate.format(pace.since)} brak przyrostu w ${goal.skill}, więc nie da się przewidzieć daty.`);
-    else if (pace.state === 'short') facts.push(`Historia zaczyna się ${shortDate.format(pace.since)}. Datę podam, gdy zbiorą się co najmniej 2 dni odczytów.`);
-    else facts.push('Brak historii XP tej postaci, więc nie da się jeszcze przewidzieć daty.');
-    if (pace.state !== 'ok' && !player.snapshot.archiveHistory?.length) facts.push('Ta postać nie jest śledzona automatycznie. Odczyty zbierają się podczas Twoich wizyt.');
-    card.append(insightNote(facts.join(' ')));
-  }
-
-  const editor = element('form', undefined, 'goal-editor');
-  editor.setAttribute('aria-label', 'Zmień cel');
-  editor.hidden = !goalEditing;
-  const select = element('select');
-  select.id = 'goal-skill';
-  select.append(...[...skills].sort((a, b) => alphabet.compare(a.name, b.name)).map(skill => {
-    const option = element('option', skill.name);
-    option.value = skill.name;
-    option.selected = skill.name === goal.skill;
-    return option;
-  }));
-  const level = element('input');
-  level.type = 'number';
-  level.id = 'goal-level';
-  level.inputMode = 'numeric';
-  level.min = 2;
-  const syncLimits = () => {
-    level.max = levelCap(select.value);
-    level.placeholder = String(plainLevel(select.value));
-  };
-  syncLimits();
-  level.value = goal.level || '';
-  select.addEventListener('change', syncLimits);
-  const skillField = element('label', 'Umiejętność');
-  skillField.append(select);
-  const levelField = element('label', 'Poziom');
-  levelField.append(level);
-  const save = element('button', 'Zapisz cel');
-  save.type = 'submit';
-  const reset = actionButton('Cel domyślny', () => {
-    saveGoal(player.snapshot.playerData.name, null);
-    goalEditing = false;
-    onChange();
-    focusGoalToggle();
-  });
-  const fields = element('div', undefined, 'goal-fields');
-  fields.append(skillField, levelField);
-  const buttons = element('div', undefined, 'goal-buttons');
-  buttons.append(save, reset);
-  editor.append(fields, buttons);
-  editor.addEventListener('submit', event => {
-    event.preventDefault();
-    const value = Number(level.value || plainLevel(select.value));
-    const target = Math.max(2, Math.min(levelCap(select.value), Math.round(value)));
-    saveGoal(player.snapshot.playerData.name, { skill: select.value, level: target });
-    goalEditing = false;
-    onChange();
-    focusGoalToggle();
-  });
-  const toggle = actionButton('Zmień cel', () => {
-    editor.hidden = !editor.hidden;
-    goalEditing = !editor.hidden;
-    toggle.setAttribute('aria-expanded', String(!editor.hidden));
-    if (!editor.hidden) select.focus();
-  }, 'insight-link goal-toggle');
-  toggle.setAttribute('aria-expanded', String(goalEditing));
-  toggle.setAttribute('aria-controls', 'goal-editor');
-  editor.id = 'goal-editor';
-  goalEditorOpener = () => {
-    card.scrollIntoView({ block: 'center' });
-    if (editor.hidden) toggle.click();
-  };
-  card.append(toggle, editor);
-  return card;
-}
-
-/* ---------- Karta szlaku do Quest Cape ---------- */
-
-function questCapeCard({ player, unlocks, tier }) {
-  const cape = questCape(player);
-  const card = insightCard('scroll', 'Szlak do Quest Cape');
-  if (cape.missingQP === 0) {
-    card.append(insightValue('Komplet QP!', 'insight-headline positive'),
-      insightNote(cape.left.length ? `Zostało ${plural(cape.left.length, ['nieukończony quest', 'nieukończone questy', 'nieukończonych questów'])}.` : 'Wszystkie questy ukończone. Peleryna jest Twoja.'));
-    return card;
-  }
-  card.append(insightValue(cape.missingQP == null ? `${number.format(cape.left.length)} questów` : `${number.format(cape.missingQP)} QP do celu`, 'insight-headline'));
-  if (finite(cape.qp) && cape.max) card.append(meter(cape.qp / cape.max, 'meter insight-meter'));
-  const steps = questSteps(player, unlocks, tier);
-  if (steps.length) {
-    card.append(element('p', 'Następny krok', 'insight-sub'));
-    card.append(insightList(steps.map(quest => {
-      const tags = element('span', undefined, 'insight-tags');
-      // Świeża postać wybiera po trudności, reszta po tym, ile quest otwiera.
-      const badge = tier === 'fresh' || !quest.unlocks ? difficultyBadge(quest.difficulty) : unlockBadge(quest.unlocks);
-      if (badge) tags.append(badge);
-      return [actionButton(quest.title, questJump(quest.title)), tags];
-    })));
-  }
-  card.append(insightNote(`Do ukończenia: ${plural(cape.left.length, ['quest', 'questy', 'questów'])} za punkty. ` +
-    (unlocks ? (tier === 'fresh' ? 'Kolejność: od najłatwiejszych.' : 'Kolejność: najpierw te, które otwierają najwięcej dalszych questów.') : 'Wczytuję mapę powiązań questów…')));
-  return card;
-}
-
-/* ---------- Pierwsze progi (świeża postać) ---------- */
-
-function firstMilestonesCard(skills) {
-  const steps = [10, 20, 30, 40, 50, 60, 70, 80, 90, 99];
-  const near = skills.filter(skill => finite(skill.xp) && virtualLevel(skill.name, skill.xp) < 99)
-    .map(skill => {
-      const next = steps.find(level => level > virtualLevel(skill.name, skill.xp));
-      return { skill, next, remaining: levelXP(skill.name, next) - skill.xp };
-    }).sort((a, b) => a.remaining - b.remaining).slice(0, 3);
-  return insightCard('trophy', 'Pierwsze progi',
-    insightList(near.map(({ skill, next, remaining }) => [skillLabel(skill.name), insightValue(`→ ${next}`, 'insight-target'), insightValue(`${formatXP(remaining)} XP`)])),
-    insightNote('Najbliższe okrągłe poziomy. Każda dziesiątka otwiera nowe questy, przedmioty i miejsca.'));
-}
-
 /* ---------- Tabela przyrostów ---------- */
 
 const gainPeriods = [[0, 'Dziś'], [7, '7 dni'], [30, '30 dni']];
@@ -421,7 +172,10 @@ let gainSort = 7;
 
 function renderGainTable(player, skills) {
   const container = get('skill-gains');
-  const periods = gainPeriods.map(([days, label]) => ({ days, label, ...skillGains(player, skills, days) }));
+  // „Dziś” pasuje tylko do dzisiejszego odczytu; starszy pokazuje swoją datę.
+  const readAt = Date.parse(player.current.at);
+  const dayLabel = warsawDay.format(readAt) === warsawDay.format(Date.now()) ? 'Dziś' : shortDate.format(readAt);
+  const periods = gainPeriods.map(([days, label]) => ({ days, label: days === 0 ? dayLabel : label, ...skillGains(player, skills, days) }));
   const table = element('table', undefined, 'gain-table');
   const caption = element('caption', 'Zdobyte XP w umiejętnościach', 'visually-hidden');
   const head = element('tr');
@@ -484,20 +238,14 @@ function renderGainTable(player, skills) {
 /* ---------- Spięcie wszystkiego ---------- */
 
 let plannerState = null;
-let plannerUnlocks = null;
 
 function renderPlanner() {
   if (!plannerState) return;
   const { player, skills } = plannerState;
-  const tier = playerTier(player, skills);
-  const name = player.snapshot.playerData.name;
-  const goal = loadGoal(name) ?? defaultGoal(skills);
-  const forecast = goal ? goalForecast(player, goal) : null;
-  const context = { player, skills, tier, unlocks: plannerUnlocks, goal, forecast };
-  renderGuide(context);
-  get('insights').hidden = !skills.length;
-  get('insight-grid').replaceChildren(
-    goalCard(context, renderPlanner), nextLevelsInsight(skills, player), weekInsight(player, skills), questCapeCard(context), tier === 'fresh' ? firstMilestonesCard(skills) : maxInsight(skills, player));
+  const context = { ...plannerState, tier: playerTier(player, skills) };
+  renderExpedition(context);
+  renderNearLevels(skills);
+  renderCapes(context);
   renderGainTable(player, skills);
   renderQuestCapeStrip(context);
 }
@@ -509,28 +257,31 @@ function renderQuestCapeStrip({ player, unlocks, tier }) {
   if (strip.hidden) return;
   const parts = [];
   const title = element('strong', 'Szlak do Quest Cape');
-  if (cape.missingQP === 0) parts.push(document.createTextNode(' · komplet punktów questowych!'));
-  else parts.push(document.createTextNode(` · brakuje ${cape.missingQP == null ? '' : number.format(cape.missingQP) + ' QP i '}${plural(cape.left.length, ['questu', 'questów', 'questów'])} za punkty.`));
+  if (cape.done) parts.push(document.createTextNode(' · komplet questów!'));
+  else parts.push(document.createTextNode(` · brakuje ${plural(cape.left.length, ['questa', 'questów', 'questów'])}${cape.missingQP ? ` i ${number.format(cape.missingQP)} QP` : ''}.`));
   const step = questSteps(player, unlocks, tier, 1)[0];
   strip.replaceChildren(title, ...parts);
   if (step) {
-    strip.append(document.createTextNode(' Następny krok: '), actionButton(step.title, questJump(step.title)));
+    strip.append(document.createTextNode(' Następny krok: '), actionButton(step.title, questJump(step)));
     if (step.unlocks) strip.append(document.createTextNode(` (odblokowuje ${number.format(step.unlocks)})`));
   }
 }
 
 function updatePlanner(player, skills) {
   const samePlayer = plannerState && nickKey(plannerState.player.snapshot.playerData.name) === nickKey(player.snapshot.playerData.name);
-  plannerState = { player, skills };
-  if (!samePlayer) {
-    plannerUnlocks = null;
-    goalEditing = false;
-  }
+  plannerState = { player, skills, catalog: samePlayer ? plannerState.catalog : null, unlocks: samePlayer ? plannerState.unlocks : null, catalogFailed: false };
+  if (!samePlayer) resetExpedition();
   renderPlanner();
   loadQuestCatalog().then(catalog => {
     if (plannerState?.player !== player) return;
-    plannerUnlocks = questUnlocks(player, catalog);
-    questView.setUnlocks(plannerUnlocks);
+    plannerState.catalog = catalog;
+    plannerState.unlocks = questUnlocks(player, catalog);
+    questView.setUnlocks(plannerState.unlocks);
     renderPlanner();
-  }).catch(() => { /* Bez katalogu kolejność opiera się na trudności. */ });
+  }).catch(() => {
+    // Bez katalogu zostają wyprawy po poziomy i peleryny.
+    if (plannerState?.player !== player) return;
+    plannerState.catalogFailed = true;
+    renderPlanner();
+  });
 }

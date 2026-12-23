@@ -6,8 +6,9 @@ function createHistoryView() {
   let historySkill = '';
   let historyNames = [];
   let historyStart = '';
-  function chooseHistorySkill(name) {
+  function chooseHistorySkill(name, leaveGhost = true) {
     historySkill = name;
+    if (leaveGhost) ghostOn = false;
     get('history-total').setAttribute('aria-pressed', String(!name));
     const pick = get('history-pick');
     pick.textContent = name || 'Umiejętności';
@@ -32,28 +33,68 @@ function createHistoryView() {
     }));
   }
 
+  // Duch jest tylko na życzenie i tylko wtedy, gdy historia obejmuje dwa równe okresy, a w ostatnim przybyło XP.
+  let ghostOn = false;
+  let ghostDays = 7;
+  let currentPlayer = null;
+  function renderGhost() {
+    const races = currentPlayer ? [7, 30].map(days => ghostRace(currentPlayer, days)).filter(Boolean) : [];
+    const toggle = get('history-ghost');
+    toggle.hidden = !races.length;
+    if (!races.length) ghostOn = false;
+    toggle.setAttribute('aria-pressed', String(ghostOn));
+    get('history-total').setAttribute('aria-pressed', String(!ghostOn && !historySkill));
+    const race = races.find(({ days }) => days === ghostDays) ?? races[0];
+    get('ghost').hidden = !ghostOn;
+    for (const node of document.querySelectorAll('#history .history-range, #history-summary, #history-source')) node.hidden = ghostOn;
+    if (!ghostOn) return;
+    const body = get('ghost-body');
+    const periods = get('ghost-days');
+    // Przy jednym możliwym okresie wystarczy podpis, wybór pojawia się przy dwóch.
+    if (races.length < 2) periods.replaceChildren(element('span', `${race.days} dni`));
+    else periods.replaceChildren(...races.map(({ days }) => {
+      const button = element('button', `${days} dni`);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(days === race.days));
+      button.addEventListener('click', () => {
+        ghostDays = days;
+        renderGhost();
+        periods.querySelector('[aria-pressed=true]')?.focus();
+      });
+      return button;
+    }));
+    const width = body.clientWidth;
+    if (width > 24) body.replaceChildren(...ghostNodes(race, width));
+  }
+
   let history = [];
   function recordHistory(player, skills) {
     const { snapshot, current } = player;
     const archived = snapshot.archiveHistory?.length > 0;
     const shared = Array.isArray(snapshot.history);
     history = player.readings;
+    currentPlayer = player;
     if (!archived && !shared && nickKey(snapshot.playerData.name) === 'vicky y') {
       try {
         localStorage.setItem('rs-helper:vicky-y:xp-history', JSON.stringify(history.slice(-180)));
       } catch { /* The chart still works without persistent storage. */ }
     }
     get('history-source').textContent = archived
-      ? 'Historia postaci jest zapisywana w repozytorium GitHub.'
+      ? 'Historia tej postaci zapisuje się automatycznie, także między Twoimi wizytami.'
       : shared
       ? 'Wspólne odczyty Jagex zapisywane od rozpoczęcia śledzenia.'
       : 'Odczyty z tego profilu są zapisywane w przeglądarce podczas wizyt.';
     historyNames = skills.map(skill => skill.name).sort(alphabet.compare);
     get('history-pick').disabled = historyNames.length === 0;
-    chooseHistorySkill(historyNames.includes(historySkill) ? historySkill : '');
+    chooseHistorySkill(historyNames.includes(historySkill) ? historySkill : '', false);
   }
 
   function renderHistory() {
+    renderGhost();
+    if (ghostOn) {
+      get('history-plot').hidden = true;
+      return;
+    }
     const skill = historySkill;
     const available = history.map(point => ({
       at: Date.parse(point.at), xp: skill ? point.skills[skill] : point.total,
@@ -207,6 +248,10 @@ function createHistoryView() {
     renderHistory();
   });
   get('history-total').addEventListener('click', () => chooseHistorySkill(''));
+  get('history-ghost').addEventListener('click', () => {
+    ghostOn = !ghostOn;
+    renderHistory();
+  });
   get('history-pick').addEventListener('click', () => {
     get('history-skill-search').value = '';
     renderHistorySkills();
@@ -215,5 +260,5 @@ function createHistoryView() {
   get('history-skill-search').addEventListener('input', renderHistorySkills);
   window.addEventListener('resize', renderHistory);
 
-  return { update: recordHistory, render: renderHistory, reset() { historyStart = ''; historySkill = ''; } };
+  return { update: recordHistory, render: renderHistory, reset() { historyStart = ''; historySkill = ''; ghostOn = false; } };
 }

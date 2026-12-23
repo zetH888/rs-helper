@@ -65,6 +65,55 @@ function questUnlocks(player, catalog) {
   return counts;
 }
 
+// Droga do questa: on sam i wszystko, czego wymaga, bez zaglądania za ukończone questy (te mają już wszystko za sobą).
+// left: pozycje do zrobienia, unknown: takie, których statusu Jagex nie podaje, done: ile pozycji drogi jest już ukończonych,
+// levels: brakujące poziomy (najwyższy potrzebny próg każdej umiejętności).
+function questRoute(root, player, catalog) {
+  const byTitle = profileTitles(player, catalog);
+  const all = new Set([root]);
+  for (const title of all) for (const required of catalog.quests[title]?.requires ?? []) all.add(required);
+  const left = [];
+  const unknown = [];
+  const open = new Set([root]);
+  for (const title of open) {
+    const found = byTitle.get(title);
+    if (found?.record.status === 'COMPLETED') continue;
+    if (found && knownStatus(found.record.status)) left.push({ title, id: found.id, record: found.record, entry: catalog.quests[title] ?? {} });
+    else unknown.push(title);
+    for (const required of catalog.quests[title]?.requires ?? []) open.add(required);
+  }
+  const levels = new Map();
+  for (const { entry } of left) {
+    for (const need of missingLevels(entry, player)) levels.set(need.name, Math.max(need.target, levels.get(need.name) ?? 0));
+  }
+  const done = [...all].filter(title => byTitle.get(title)?.record.status === 'COMPLETED').length;
+  return { root, left, unknown, levels, done };
+}
+
+const titleCache = new WeakMap();
+function profileTitles(player, catalog) {
+  if (!titleCache.has(player)) {
+    const map = new Map();
+    for (const [id, record] of player.quests) {
+      const title = catalogTitle(catalog, id, record.title);
+      if (title) map.set(title, { id, record });
+    }
+    titleCache.set(player, map);
+  }
+  return titleCache.get(player);
+}
+
+// Brakujące poziomy jednego questa. Przy wymaganiu „albo” bierzemy opcję, do której jest najbliżej.
+function missingLevels(entry, player) {
+  const missing = [];
+  for (const options of entry?.levels ?? []) {
+    const levels = options.map(([name, target]) => ({ name, target, actual: name === 'QP' ? player.snapshot.playerData.qp : player.current.levels[name] }));
+    if (levels.some(({ actual, target }) => !finite(actual) || actual >= target)) continue;
+    missing.push(levels.sort((a, b) => (a.target - a.actual) - (b.target - b.actual))[0]);
+  }
+  return missing;
+}
+
 function questBlockers(quest, id, player, catalog) {
   const titleFor = (id, title) => catalogTitle(catalog, id, title);
   const root = titleFor(id, quest.title);

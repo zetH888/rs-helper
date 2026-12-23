@@ -1,7 +1,7 @@
 /* ==========================================================================
    Styl RuneScape 3: okna z gry, RuneMetrics, malowane ikony
    ========================================================================== */
-[data-style="rs3"] .icon-classic, .avatar, .level-firework, .skill-base { display: none; }
+[data-style="rs3"] .icon-classic, .avatar, .skill-base, .voice-classic, .route-goal-cross { display: none; }
 
 /* ==========================================================================
    1. Motywy i zmienne
@@ -142,19 +142,6 @@ details .timeline { margin-top: 6px; }
   font: 600 .84rem var(--body); text-transform: none; letter-spacing: 0;
 }
 .chat-filters button[aria-pressed=true] { color: var(--positive); background: linear-gradient(var(--head-1), var(--head-2)); border-color: var(--inset-line); box-shadow: inset 0 2px 0 var(--orange); }
-.levelup {
-  display: flex; align-items: center; gap: 16px; margin-top: 14px; padding: 12px 16px;
-  background: radial-gradient(260px 120px at 54px 50%, rgba(255, 200, 90, .30), transparent 70%), var(--inset);
-  border: 1px solid var(--inset-line);
-}
-.level-badge {
-  flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, #3a2a16, #0c0a08 70%);
-  box-shadow: 0 0 0 3px #1a1a1a, 0 0 0 5px #c9ced3, 0 0 0 6px #555, 0 0 0 7px #000, 0 0 22px 6px rgba(255, 190, 80, .35);
-}
-.level-badge span { font: 800 1.5rem var(--heading); color: var(--gold); text-shadow: 0 0 8px rgba(255, 150, 30, .8), 1px 1px 0 #000; }
-.levelup strong { display: block; color: var(--title); font: 700 1.1rem var(--heading); text-shadow: 1px 1px 0 #000; }
-.levelup p { margin: 2px 0 0; }
 
 /* ==========================================================================
    12a. Oprawa w stylu RuneScape 3: pasek, okna z ramką, przyciski
@@ -238,7 +225,7 @@ body.comparing .compare-link { display: inline-flex; }
   background: linear-gradient(var(--head-1), var(--head-2)); border-bottom: 1px solid var(--frame);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 0 #000;
 }
-.inset, .stats div, .insight, .verdict, .player-state, .table-scroll, #history-chart, .skill-total {
+.inset, .stats div, .verdict, .player-state, .table-scroll, #history-chart, .skill-total {
   background: var(--inset); border: 1px solid var(--inset-line); border-radius: var(--radius);
   box-shadow: inset 0 0 0 1px #000;
 }
@@ -254,16 +241,16 @@ button, .choice-items span {
 button:hover:not(:disabled), .choice-items label:hover span { border-color: #cfe3ee; filter: brightness(1.12); }
 button:active:not(:disabled) { filter: brightness(.92); }
 .choice-items input:checked + span, .history-controls button[aria-pressed=true], .history-skill-grid button[aria-pressed=true],
-.style-picker button[aria-pressed=true], .sort-group button[aria-pressed=true], .lookup .player-search button, .compare-fields button, #profile-compare {
+.style-picker button[aria-pressed=true], .lookup .player-search button, .compare-fields button, #profile-compare {
   color: var(--on-ink); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-line); text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
 }
-.sort-group button, .history-controls button { border-radius: 3px; }
+.history-controls button { border-radius: 3px; }
 input[type=search], input[type=date] {
   border: 1px solid var(--inset-line); border-radius: 3px; background: var(--inset); color: var(--ink);
   box-shadow: inset 0 0 0 1px #000, inset 0 2px 6px rgba(0, 0, 0, .5);
 }
 .lookup .player-search input, .lookup .player-search button { border-radius: 3px; }
-:is(.insight, .quest-cape, .search-actions) .insight-link, :is(.insight, .quest-cape) .insight-link:hover:not(:disabled), .gain-sort, .gain-sort:hover:not(:disabled) {
+:is(.quest-cape, .search-actions) .insight-link, .quest-cape .insight-link:hover:not(:disabled), .gain-sort, .gain-sort:hover:not(:disabled) {
   min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; filter: none;
   color: var(--link); font: 400 .88rem var(--body); letter-spacing: 0; text-transform: none; text-shadow: none;
 }
@@ -271,7 +258,7 @@ input[type=search], input[type=date] {
 .notice { border: 1px solid var(--frame); background: var(--inset); color: var(--yellow); }
 
 /* Liczby jak w RuneMetrics: duże, szeryfowe, jasne. */
-.stats dd, .insight-headline, .verdict-score b, .skill-total b, .history-summary strong {
+.stats dd, .verdict-score b, .skill-total b, .history-summary strong {
   color: var(--value); font-family: var(--heading); font-weight: 700; text-shadow: 1px 1px 0 #000;
 }
 /* Paski postępu: zielone, błyszczące, w ciemnym rowku. */
@@ -299,15 +286,15 @@ input[type=search], input[type=date] {
 .profile-layout { display: grid; gap: 22px; margin: 24px 0 8px; }
 .profile-main { display: contents; }
 #profile .hero, #profile .panel { margin: 0; }
-.profile-hero { order: 1; } #load-error { order: 2; margin: 0; } #guide { order: 2; margin: 0; }
+.profile-hero { order: 1; } #load-error { order: 2; margin: 0; } :is(#away, #expedition) { order: 2; margin: 0; }
 .profile-side { order: 3; min-width: 0; }
-#insights { order: 4; } #history { order: 5; } #activity { order: 6; } #minigames { order: 7; margin: 0; } #quests { order: 8; }
+#capes { order: 4; } #history { order: 5; } #activity { order: 6; } #minigames { order: 7; margin: 0; } #quests { order: 8; }
 @media (min-width: 1000px) {
-  .profile-layout:not(:has(#skill-list[data-view=cards])) { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
-  .profile-layout:not(:has(#skill-list[data-view=cards])) .profile-main { display: grid; gap: 22px; min-width: 0; }
+  .profile-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .profile-layout .profile-main { display: grid; gap: 22px; min-width: 0; }
 }
 @media (min-width: 1000px) and (min-height: 760px) {
-  .profile-layout:not(:has(#skill-list[data-view=cards])) .profile-side { position: sticky; top: calc(var(--sticky-height, 0px) + 14px); }
+  .profile-layout .profile-side { position: sticky; top: calc(var(--sticky-height, 0px) + 14px); }
 }
 
 .profile-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px 24px; align-items: center; padding: 22px 26px; }
@@ -329,19 +316,13 @@ input[type=search], input[type=date] {
 .stats small { color: var(--muted); text-shadow: none; font: 400 .85rem var(--body); }
 .stats .trend[data-direction=up] { color: var(--positive); }
 
-.insight-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; }
-.insight { padding: 14px; }
-.insight h3 { color: var(--title); font-weight: 700; text-shadow: 1px 1px 0 #000; }
-
 /* Zakładka statystyk: gęsta siatka 3 kolumn, kolejność jak w grze. */
-.view-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: -4px 0 14px; }
+.view-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: -4px 0 14px; }
 .view-group button, .view-group button:first-child, .view-group button:last-child {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin: 0; border-radius: 3px;
 }
 .view-group button[aria-pressed=true] { color: var(--on-ink); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-line); text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
 #skills h2 { font-size: 1.2rem; }
-.skill-tools { margin: -2px 0 14px; }
-#skills:has(#skill-list[data-view=classic]) .skill-tools { display: none; }
 .skill-grid[data-view=classic] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .skill-grid[data-view=classic] .skill-card {
   display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 44px; padding: 4px 6px 5px; cursor: default;
@@ -355,17 +336,11 @@ input[type=search], input[type=date] {
 .skill-grid[data-view=classic] .skill-level { color: var(--yellow); font: 700 1.05rem var(--body); text-shadow: 1px 1px 0 #000; }
 .skill-grid[data-view=classic] .skill-card[data-maxed] .skill-level { color: var(--gold); }
 .skill-grid[data-view=classic] .skill-meter { display: block; height: 4px; margin: 0; border-width: 0; box-shadow: none; }
-.skill-grid[data-view=classic] :is(.skill-xp, .progress-text) { display: none; }
-.skill-grid[data-view=cards] .skill-card { background: var(--inset); border: 1px solid var(--inset-line); border-radius: 2px; box-shadow: inset 0 0 0 1px #000; }
-.skill-grid[data-view=cards] .skill-card[data-maxed] { border-color: var(--gold); }
-.skill-grid[data-view=cards] .skill-level { color: var(--value); }
-.skill-grid[data-view=cards] .skill-card[data-maxed] .skill-level { color: var(--gold); }
 .skill-total { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding: 8px 12px; color: var(--muted); }
 .skill-total b { font-size: 1.3rem; }
 .skill-hint { margin: 10px 0 0; color: var(--orange); font-size: .82rem; text-align: center; }
 .hint-touch { display: none; }
 @media (hover: none) { .hint-touch { display: inline; } .hint-hover { display: none; } }
-#skills:has(#skill-list[data-view=cards]) :is(.skill-total, .skill-hint) { display: none; }
 
 #history-chart { border-radius: 2px; background: var(--inset); }
 
@@ -399,17 +374,32 @@ input[type=search], input[type=date] {
 .verdict-split { border-radius: 2px; }
 .verdict-split [data-state=tied] { background: var(--tied); }
 .verdict h3 { color: var(--title); }
-
-
-/* Przewodnik jak okno dialogu z NPC: imię złotem, tekst jasny, przycisk dalej. */
-.guide { background: linear-gradient(var(--win-1), var(--win-2)); }
-.guide-portrait { border: 1px solid var(--frame-hi); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #2c3a52, #0d1118 70%); box-shadow: 0 0 0 1px #000, inset 0 0 12px rgba(0, 0, 0, .8); }
-.guide h2 { color: var(--title); font-family: var(--heading); font-variant: small-caps; letter-spacing: .04em; text-shadow: 1px 1px 0 #000; }
-.guide-greeting { color: var(--chat-welcome); }
-.guide-tips li { padding: 8px 10px; background: var(--inset); border: 1px solid var(--inset-line); box-shadow: inset 0 0 0 1px #000; }
 .lookup-features li, .search-help, .quest-cape { background: var(--inset); border: 1px solid var(--inset-line); border-radius: var(--radius); box-shadow: inset 0 0 0 1px #000; }
 .gain-sort { color: var(--title); font: 600 .74rem var(--heading); letter-spacing: .04em; text-transform: uppercase; padding: 2px 4px; }
 .gain-table th[aria-sort=descending] .gain-sort { color: var(--orange); }
 /* Trzy widoki umiejętności mieszczą się w wąskim panelu bez ucinania napisów. */
 .view-group button, .view-group button:first-child, .view-group button:last-child { gap: 5px; padding-inline: 4px; font-size: .74rem; letter-spacing: .04em; }
 .view-group button svg { display: none; }
+
+/* ==========================================================================
+   15. Nowe okna w stylu RuneScape 3
+   ========================================================================== */
+.primary, .button-link {
+  border: 1px solid var(--on-line); border-radius: 3px; color: var(--on-ink); background: linear-gradient(var(--on-1), var(--on-2));
+  box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, .35); font: 700 .95rem var(--heading); letter-spacing: .04em; text-transform: none; text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
+}
+.skill-step[aria-pressed=true], .pack-awake[aria-pressed=true] { color: var(--on-ink); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-line); text-shadow: none; }
+.sheet { border-color: var(--frame-hi); background: linear-gradient(var(--win-1), var(--win-2)); box-shadow: 0 0 0 1px #000, 0 10px 40px #000; }
+.sheet-head { background: linear-gradient(var(--head-1), var(--head-2)); }
+/* Droga jako gwiazdozbiór. */
+.route-map { background: radial-gradient(circle at 80% 40%, #1a2450, #070a1c 75%); }
+.route-done { stroke: #e8c25a; }
+.route-ahead { stroke: #7f8cc4; stroke-dasharray: 4 4; }
+.route-star { fill: #ffd75e; }
+.route-next { fill: #10240f; stroke: #8fe05a; stroke-width: 2.4; }
+.route-goal-star { fill: #ffb43a; stroke: #fff0c0; stroke-width: .8; }
+.route-label { fill: #eef1ff; } .route-count { fill: #ffd75e; }
+/* Metal zamiast brązu w ramie karty postaci. */
+#player-card[data-metal] { --frame: var(--metal-lo); --frame-hi: var(--metal-hi); border-color: var(--metal-hi); box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--metal-lo), 0 0 0 4px #000, 0 0 22px -4px var(--metal-hi), inset 0 0 0 1px var(--frame-lo); }
+#player-card[data-metal]::before { inset: -4px; }
+#player-card[data-metal] .crest { box-shadow: 0 0 0 4px #1a1a1a, 0 0 0 7px var(--metal-hi), 0 0 0 8px var(--metal-lo), 0 0 0 9px #000, 0 0 26px 6px var(--glow); }

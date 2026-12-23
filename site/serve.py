@@ -26,6 +26,13 @@ ROUTES = {
     "/quests.js": (SITE / "quests.js", "text/javascript; charset=utf-8"),
     "/hiscores.js": (SITE / "hiscores.js", "text/javascript; charset=utf-8"),
     "/share.js": (SITE / "share.js", "text/javascript; charset=utf-8"),
+    "/sheet.js": (SITE / "sheet.js", "text/javascript; charset=utf-8"),
+    "/skill-card.js": (SITE / "skill-card.js", "text/javascript; charset=utf-8"),
+    "/expeditions.js": (SITE / "expeditions.js", "text/javascript; charset=utf-8"),
+    "/backpack.js": (SITE / "backpack.js", "text/javascript; charset=utf-8"),
+    "/capes.js": (SITE / "capes.js", "text/javascript; charset=utf-8"),
+    "/chronicle.js": (SITE / "chronicle.js", "text/javascript; charset=utf-8"),
+    "/rope.js": (SITE / "rope.js", "text/javascript; charset=utf-8"),
     "/insights.js": (SITE / "insights.js", "text/javascript; charset=utf-8"),
     "/planner.js": (SITE / "planner.js", "text/javascript; charset=utf-8"),
     "/manifest.webmanifest": (SITE / "manifest.webmanifest", "application/manifest+json; charset=utf-8"),
@@ -47,7 +54,7 @@ class SiteHandler(BaseHTTPRequestHandler):
     def send_asset(self, include_body=True):
         path = urlsplit(self.path).path
         route = ROUTES.get(path)
-        if re.fullmatch(r"/data/(?:history|profiles)/[a-z0-9_-]+\.json", path):
+        if re.fullmatch(r"/data/(?:history|profiles|events)/[a-z0-9_-]+\.json", path):
             route = (SITE.parent / path.lstrip("/"), "application/json; charset=utf-8")
             if not route[0].is_file():
                 route = None

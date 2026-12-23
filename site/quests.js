@@ -7,15 +7,11 @@ function createQuestView() {
   let currentPlayer;
   let unlocks = null;
 
-  function readyToStart(quest) {
-    return quest.status === 'NOT_STARTED' && quest.eligible === true;
-  }
-
   // Najpierw to, co można robić od razu: rozpoczęte, potem gotowe do startu,
   // nierozpoczęte bez danych o wymaganiach, zablokowane, a na końcu ukończone.
   function readiness(quest) {
     if (quest.status === 'STARTED') return 0;
-    if (quest.status === 'NOT_STARTED') return quest.eligible === true ? 1 : quest.eligible === false ? 3 : 2;
+    if (quest.status === 'NOT_STARTED') return readyToStart(quest) ? 1 : quest.eligible === false ? 3 : 2;
     if (quest.status === 'COMPLETED') return 4;
     return 5;
   }
@@ -32,10 +28,13 @@ function createQuestView() {
     const completed = quests.filter(quest => quest.status === 'COMPLETED').length;
     const started = quests.filter(quest => quest.status === 'STARTED').length;
     const ready = quests.filter(readyToStart).length;
-    get('completed').textContent = number.format(completed);
+    // Kafelek liczy tak jak dziennik w grze: bez miniquestów, podquestów i questów sezonowych.
+    const main = quests.filter(quest => questKind(quest.title) === 'quest');
+    const mainDone = main.filter(quest => quest.status === 'COMPLETED').length;
+    get('completed').textContent = number.format(mainDone);
     get('quest-count').textContent = plural(quests.length, ['quest i miniquest', 'questy i miniquesty', 'questów i miniquestów']);
-    get('completed-max').textContent = quests.length ? ` / ${number.format(quests.length)}` : '';
-    setMeter('completed-meter', completed, quests.length);
+    get('completed-max').textContent = main.length ? ` / ${number.format(main.length)}` : '';
+    setMeter('completed-meter', mainDone, main.length);
     const bar = element('div', undefined, 'quest-progress');
     bar.setAttribute('aria-hidden', 'true');
     for (const [count, state] of [[completed, 'COMPLETED'], [started, 'STARTED'], [quests.length - completed - started, 'NOT_STARTED']]) {
@@ -56,32 +55,42 @@ function createQuestView() {
     get('quest-strip').replaceChildren(...(quests.length ? [bar] : []), ...legend);
   }
 
-  function questRequirementBadge(eligible) {
-    const state = eligible === true ? 'met' : eligible === false ? 'unmet' : 'unknown';
+  function questRequirementBadge({ eligible, title, status }) {
+    const state = questKind(title) === 'seasonal' && status === 'NOT_STARTED' ? 'seasonal'
+      : eligible === true ? 'met' : eligible === false ? 'unmet' : 'unknown';
     const [icon, label] = {
       met: ['✓', 'Spełnione'],
       unmet: ['!', 'Niespełnione'],
       unknown: ['?', 'Brak danych'],
+      seasonal: ['*', 'Sezonowy'],
     }[state];
     const badge = element('span', undefined, 'quest-requirement');
     badge.dataset.requirement = state;
     const marker = element('span', icon, 'quest-requirement-icon');
     marker.setAttribute('aria-hidden', 'true');
     badge.append(marker, document.createTextNode(label));
+    if (state === 'seasonal') badge.title = 'Można go zacząć tylko w czasie jego wydarzenia (Wielkanoc, Halloween albo Boże Narodzenie). Quest Cape go nie wymaga.';
     return badge;
   }
 
-  function renderQuestList() {
-    const open = new Set([...get('quest-list').querySelectorAll('details.quest-details[open]')]
-      .map(details => details.dataset.questId));
+  function matchingQuests() {
     const query = searchKey(get('quest-search').value);
     const filter = filters[choice('quest-status')] ?? filters.TODO;
     const sort = choice('quest-sort');
     const matches = quests.filter(quest => searchKey(quest.title).includes(query) && filter(quest));
     const opens = quest => unlocks?.get(quest.id) ?? 0;
-    if (sort === 'readiness') matches.sort((a, b) => readiness(a) - readiness(b));
+    // W tej samej gotowości najpierw to, czego wymaga Quest Cape, a potem to, co otwiera najwięcej questów.
+    if (sort === 'readiness') matches.sort((a, b) => readiness(a) - readiness(b) ||
+      countsForQuestCape(b) - countsForQuestCape(a) || opens(b) - opens(a));
     // „Odblokowuje”: najwięcej dalszych questów na górze, a przy remisie gotowe przed zablokowanymi.
     if (sort === 'unlocks') matches.sort((a, b) => opens(b) - opens(a) || readiness(a) - readiness(b));
+    return matches;
+  }
+
+  function renderQuestList() {
+    const open = new Set([...get('quest-list').querySelectorAll('details.quest-details[open]')]
+      .map(details => details.dataset.questId));
+    const matches = matchingQuests();
     const lastPage = Math.max(0, Math.ceil(matches.length / pageSize) - 1);
     currentPage = Math.min(currentPage, lastPage);
     const start = pageSize * currentPage;
@@ -104,7 +113,7 @@ function createQuestView() {
       details.append(element('summary', 'Szczegóły'));
       const facts = element('dl');
       const requirementDetail = element('dd');
-      requirementDetail.append(questRequirementBadge(quest.eligible));
+      requirementDetail.append(questRequirementBadge(quest));
       facts.append(element('dt', 'Wymagania'), requirementDetail);
       if (quest.status !== 'COMPLETED') {
         const { panel, load } = questBlockerPanel(quest, quest.id, currentPlayer);
@@ -132,7 +141,7 @@ function createQuestView() {
       if (quest.status !== 'COMPLETED') {
         const opened = unlockBadge(unlocks?.get(quest.id));
         if (opened) meta.append(opened);
-        meta.append(questRequirementBadge(quest.eligible));
+        meta.append(questRequirementBadge(quest));
       }
       // Pozycja bez QP to miniquest albo podquest; nie powtarzamy tego, gdy tytuł już to mówi.
       if (finite(quest.qp) && (quest.qp || !/miniquest|podquest|subquest/i.test(quest.title))) {
@@ -140,7 +149,7 @@ function createQuestView() {
       }
       nameCell.append(meta, details);
       const requirementCell = element('td');
-      requirementCell.append(questRequirementBadge(quest.eligible));
+      requirementCell.append(questRequirementBadge(quest));
       row.append(nameCell, statusCell, requirementCell, ...fields.map(([, value]) => element('td', value)));
       return row;
     });
@@ -170,8 +179,10 @@ function createQuestView() {
     get(id).addEventListener('click', () => {
       currentPage += direction;
       renderQuestList();
-      const button = get(id);
-      if (button.disabled) get(direction < 0 ? 'next' : 'previous').focus();
+      // Nowa strona czyta się od góry, więc wracamy do początku listy razem z fokusem.
+      const list = document.querySelector('#quests .table-scroll');
+      list.scrollIntoView({ behavior: smoothScroll(), block: 'start' });
+      list.focus({ preventScroll: true });
     });
   }
 
@@ -188,6 +199,21 @@ function createQuestView() {
     setUnlocks(map) {
       unlocks = map;
       renderQuestList();
+    },
+    // Pokazuje questa na jego stronie listy. Filtry zostają, chyba że właśnie go ukrywają.
+    show(id) {
+      let index = matchingQuests().findIndex(quest => quest.id === id);
+      if (index < 0) {
+        get('quest-filters').reset();
+        index = matchingQuests().findIndex(quest => quest.id === id);
+      }
+      if (index < 0) return;
+      currentPage = Math.floor(index / pageSize);
+      renderQuestList();
+      const details = [...get('quest-list').querySelectorAll('details.quest-details')].find(item => item.dataset.questId === id);
+      details.open = true;
+      details.closest('tr').scrollIntoView({ behavior: smoothScroll(), block: 'start' });
+      details.querySelector('summary').focus({ preventScroll: true });
     },
     reset() {
       unlocks = null;

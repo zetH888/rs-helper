@@ -44,6 +44,8 @@ const iconArt = {
   hat: `<defs><linearGradient id="h#" x2="1"><stop offset="0" stop-color="#6f8cff"/><stop offset="1" stop-color="#1c2d8a"/></linearGradient></defs>
     <path d="M12 1.5l6.5 16h-13z" fill="url(#h#)" stroke="#000" stroke-width=".9" stroke-linejoin="round"/><path d="M2 18.5c3-1.5 17-1.5 20 0v1.5c-3 1.5-17 1.5-20 0z" fill="#26328f" stroke="#000" stroke-width=".9"/>
     <path d="M11 8l.6 1.3 1.4.2-1 1 .3 1.4-1.3-.7-1.3.7.3-1.4-1-1 1.4-.2zM14 13.5l.4.8.9.1-.7.6.2.9-.8-.4-.8.4.2-.9-.7-.6.9-.1z" fill="#ffd75e"/>`,
+  firework: `<g stroke-linecap="round" stroke-width="2"><path d="M12 9V2M12 15v7M9 12H2M15 12h7" stroke="#ffd75e"/><path d="M9.900 9.900L5 5M14.100 14.100L19 19" stroke="#ff7f4a"/><path d="M14.100 9.900L19 5M9.900 14.100L5 19" stroke="#6fd8f5"/></g>
+    <circle cx="12" cy="12" r="2.200" fill="#fff"/>`,
   search: `<circle cx="10" cy="10" r="6.5" fill="#1e3a4c" stroke="#d9dde0" stroke-width="2.4"/><circle cx="10" cy="10" r="6.5" fill="none" stroke="#000" stroke-width=".6"/>
     <path d="M7.5 8a3 3 0 0 1 3-2" stroke="#9fe6ff" stroke-width="1.2" fill="none"/><path d="M15 15l6 6" stroke="#000" stroke-width="4" stroke-linecap="round"/><path d="M15 15l6 6" stroke="#8a5a2b" stroke-width="2.4" stroke-linecap="round"/>`,
 };

@@ -151,7 +151,9 @@ function profileShare(player, skills) {
     filename: `rs-helper-${nickKey(name).replace(/ /g, '_')}.png`,
     async paint(ctx, p) {
       const { sprite } = await shareAssets(p);
-      draw.frame(ctx, p);
+      // Rama obrazka jest z tego samego metalu co karta postaci.
+      const metal = metalOn() ? metalFor(current.levels) : null;
+      draw.frame(ctx, metal ? { ...p, frameHi: metal.hi, frameLo: metal.lo } : p);
       draw.text(ctx, 'KARTA POSTACI · RUNESCAPE 3', 48, 72, { font: `600 17px ${p.body}`, color: p.muted, shadow: false });
       ctx.save();
       ctx.font = `800 64px ${p.heading}`;
@@ -165,13 +167,13 @@ function profileShare(player, skills) {
       draw.text(ctx, badges.join('   ·   '), 48, 182, { font: `700 22px ${p.body}`, color: p.ink, max: 500 });
 
       const total = completeTotal(current.levels);
-      const maxed = skills.filter(isMaxed).length;
+      const maxed = skills.filter(hasCape).length;
       const qp = snapshot.playerData.qp;
       const stats = [
         ['Poziom całkowity', finite(total) ? number.format(total) : '—'],
         ['Łączne XP', finite(current.total) ? formatXP(current.total) : '—'],
         ['Punkty questowe', Number.isFinite(qp) ? number.format(qp) : '—'],
-        ['Na maksie', `${maxed} / ${skills.length || 29}`],
+        ['Skille 99+', `${maxed} / ${skills.length || 29}`],
       ];
       stats.forEach(([label, value], i) => {
         const x = 46 + (i % 2) * 254;
@@ -189,15 +191,16 @@ function profileShare(player, skills) {
         const x = left + (i % columns) * (tileW + gap);
         const y = 52 + Math.floor(i / columns) * (tileH + gap);
         const level = skillLevelOf(skill, current.levels);
-        const max = level != null && level >= (skill === 'Invention' ? 120 : 99);
+        const cape = level != null && level >= capeLevel;
+        const max = level != null && level >= skillCap(skill);
         draw.tile(ctx, p, x, y, tileW, tileH, max);
         draw.icon(ctx, sprite, skill, x + 8, y + 7, 32, p.classic);
         draw.text(ctx, level == null ? '—' : number.format(level), x + tileW - 12, y + 33,
-          { font: `800 25px ${p.heading}`, color: max ? p.gold : p.title, align: 'right' });
+          { font: `800 25px ${p.heading}`, color: cape ? p.gold : p.title, align: 'right' });
         const rankValue = current.ranks?.[skill];
         if (rankValue) draw.text(ctx, '#' + number.format(rankValue), x + 48, y + 30, { font: `400 15px ${p.body}`, color: p.muted, shadow: false, max: 80 });
       });
-      draw.footer(ctx, p, link, `Odczyt ${shortDate.format(Date.parse(current.at))}`);
+      draw.footer(ctx, p, link, `Odczyt ${shortDate.format(Date.parse(current.at))}${metal ? ` · Metal: ${metal.name}` : ''}`);
     },
   };
 }

@@ -18,7 +18,7 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
-[data-style="classic"] .icon-rs3, .crest, .level-badge { display: none; }
+[data-style="classic"] .icon-rs3, .crest, .voice-rs3, .route-goal-star { display: none; }
 
 /* ==========================================================================
    1. Motywy i zmienne
@@ -182,14 +182,6 @@ details .timeline { margin-top: 6px; }
 .chat-filters { display: flex; gap: 4px; margin-top: 8px; }
 .chat-filters button { flex: 1; min-height: 40px; padding: 4px; color: var(--ink); font-size: .88rem; }
 .chat-filters button[aria-pressed=true] { color: var(--done); background: linear-gradient(var(--btn-2), var(--well)); }
-.levelup {
-  position: relative; display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 12px 16px;
-  color: var(--parch-ink); background: linear-gradient(var(--parch-1), var(--parch-2));
-  border: 2px solid #000; outline: 2px solid color-mix(in srgb, var(--parch-ink) 45%, var(--parch-3)); outline-offset: -6px;
-}
-.levelup > span { flex: none; display: grid; }
-.levelup strong { display: block; color: var(--parch-blue); font: 800 1.08rem var(--heading); }
-.levelup p { margin: 2px 0 0; }
 
 /* ==========================================================================
    12a. Klimat Gielinor 2000s: drewniany pasek, kamienne ramki, przyciski
@@ -261,7 +253,7 @@ body.comparing .compare-link { display: inline-flex; }
   background: radial-gradient(circle at 35% 35%, #fff3b8, var(--rivet) 40%, var(--rivet-lo) 75%);
 }
 .hero::after, .panel::after { left: auto; right: -9px; }
-.well, .stats div, .insight, .verdict, .player-state, .table-scroll, #history-chart, .skill-total {
+.well, .stats div, .verdict, .player-state, .table-scroll, #history-chart, .skill-total {
   background: var(--well); border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); border-radius: 0;
 }
 .section-head { align-items: center; }
@@ -277,11 +269,11 @@ button, .choice-items span {
 button:hover:not(:disabled), .choice-items label:hover span { border-color: var(--btn-hi) var(--btn-lo) var(--btn-lo) var(--btn-hi); filter: brightness(1.15); }
 button:active:not(:disabled) { border-color: var(--btn-lo) var(--btn-hi) var(--btn-hi) var(--btn-lo); }
 .choice-items input:checked + span, .history-controls button[aria-pressed=true], .history-skill-grid button[aria-pressed=true],
-.style-picker button[aria-pressed=true], .sort-group button[aria-pressed=true], .view-group button[aria-pressed=true] {
+.style-picker button[aria-pressed=true], .view-group button[aria-pressed=true] {
   color: var(--yellow); background: linear-gradient(var(--on-1), var(--on-2));
   border-color: var(--on-hi) var(--on-lo) var(--on-lo) var(--on-hi);
 }
-.sort-group button, .history-controls button, .view-group button { border-radius: 0; }
+.history-controls button, .view-group button { border-radius: 0; }
 input[type=search], input[type=date] {
   border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); border-radius: 0;
   background: var(--well); color: var(--ink);
@@ -289,7 +281,7 @@ input[type=search], input[type=date] {
 .lookup .player-search input { border-radius: 0; }
 .lookup .player-search button, .compare-fields button { border-radius: 0; color: var(--yellow); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-hi) var(--on-lo) var(--on-lo) var(--on-hi); }
 body { min-height: 100vh; }
-:is(.insight, .quest-cape) .insight-link, :is(.insight, .quest-cape) .insight-link:hover:not(:disabled), .gain-sort, .gain-sort:hover:not(:disabled) {
+.quest-cape .insight-link, .quest-cape .insight-link:hover:not(:disabled), .gain-sort, .gain-sort:hover:not(:disabled) {
   min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; filter: none;
   color: var(--accent); font-weight: 400; text-shadow: none;
 }
@@ -297,7 +289,7 @@ body { min-height: 100vh; }
 .notice { border: 2px solid #000; background: var(--parch-2); color: var(--parch-ink); }
 
 /* Liczby w stylu interfejsu: żółte z czarnym cieniem 1 px. */
-.stats dd, .insight-headline, .verdict-score b, .skill-level, .skill-total b, .history-summary strong {
+.stats dd, .verdict-score b, .skill-level, .skill-total b, .history-summary strong {
   color: var(--yellow); font-weight: 800; text-shadow: 1px 1px 0 #000, 0 0 1px #000;
 }
 .meter { height: 9px; border-radius: 0; background: #3a0c08; border: 1px solid #000; box-shadow: none; }
@@ -321,15 +313,15 @@ body { min-height: 100vh; }
 .profile-layout { display: grid; gap: 24px; margin: 26px 0 8px; }
 .profile-main { display: contents; }
 #profile .hero, #profile .panel { margin: 0; }
-.profile-hero { order: 1; } #load-error { order: 2; margin: 0; } #guide { order: 2; margin: 0; }
+.profile-hero { order: 1; } #load-error { order: 2; margin: 0; } :is(#away, #expedition) { order: 2; margin: 0; }
 .profile-side { order: 3; min-width: 0; }
-#insights { order: 4; } #history { order: 5; } #activity { order: 6; } #minigames { order: 7; margin: 0; } #quests { order: 8; }
+#capes { order: 4; } #history { order: 5; } #activity { order: 6; } #minigames { order: 7; margin: 0; } #quests { order: 8; }
 @media (min-width: 1000px) {
-  .profile-layout:not(:has(#skill-list[data-view=cards])) { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
-  .profile-layout:not(:has(#skill-list[data-view=cards])) .profile-main { display: grid; gap: 24px; min-width: 0; }
+  .profile-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .profile-layout .profile-main { display: grid; gap: 24px; min-width: 0; }
 }
 @media (min-width: 1000px) and (min-height: 760px) {
-  .profile-layout:not(:has(#skill-list[data-view=cards])) .profile-side { position: sticky; top: calc(var(--sticky-height, 0px) + 14px); }
+  .profile-layout .profile-side { position: sticky; top: calc(var(--sticky-height, 0px) + 14px); }
 }
 
 .profile-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px 22px; align-items: center; padding: 22px 26px; }
@@ -347,22 +339,16 @@ body { min-height: 100vh; }
 .stats small { color: var(--muted); text-shadow: none; font-weight: 400; }
 .stats .trend[data-direction=up] { color: var(--done); }
 
-.insight-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; }
-.insight { padding: 14px; }
-.insight h3 { color: var(--gold); text-shadow: 1px 1px 0 #000; }
-
 /* Zakładka statystyk: gęsta siatka 3 kolumn, kolejność jak w grze. */
-.view-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-bottom: 14px; }
+.view-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin-bottom: 14px; }
 .view-group button, .view-group button:first-child, .view-group button:last-child {
   display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin: 0;
   border-radius: 5px 5px 0 0; color: var(--ink); background: linear-gradient(var(--tab-1), var(--tab-2));
   border-color: var(--tab-hi) var(--tab-lo) var(--tab-lo) var(--tab-hi);
 }
-.view-group button[aria-pressed=true] { color: var(--yellow); }
+.view-group button[aria-pressed=true] { color: var(--yellow); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-hi) var(--on-lo) var(--on-lo) var(--on-hi); }
 #skills .section-head { margin-bottom: 12px; }
 #skills h2 { font-size: 1.35rem; }
-.skill-tools { margin: -2px 0 14px; }
-#skills:has(#skill-list[data-view=classic]) .skill-tools { display: none; }
 .skill-grid[data-view=classic] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
 .skill-grid[data-view=classic] .skill-card {
   display: flex; align-items: center; height: 40px; padding: 0 6px; cursor: default;
@@ -377,17 +363,13 @@ body { min-height: 100vh; }
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .skill-grid[data-view=classic] .skill-level { font: 800 1rem "Alegreya Variable", Georgia, serif; letter-spacing: -.02em; white-space: nowrap; }
-.skill-grid[data-view=classic] :is(.skill-xp, .skill-meter, .progress-text) { display: none; }
+.skill-grid[data-view=classic] .skill-meter { display: none; }
 .skill-base { font-size: .72em; opacity: .85; }
-.skill-grid[data-view=cards] .skill-base { display: none; }
-.skill-grid[data-view=cards] .skill-card { background: var(--well); border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); border-radius: 0; }
-.skill-grid[data-view=cards] .skill-card[data-maxed] { border-color: var(--rivet-lo) var(--gold) var(--gold) var(--rivet-lo); }
 .skill-total { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding: 6px 10px; color: var(--muted); }
 .skill-total b { font-size: 1.25rem; }
 .skill-hint { margin: 10px 0 0; color: var(--orange); font-size: .82rem; font-weight: 650; text-align: center; text-shadow: 1px 1px 0 #000; }
 .hint-touch { display: none; }
 @media (hover: none) { .hint-touch { display: inline; } .hint-hover { display: none; } }
-#skills:has(#skill-list[data-view=cards]) :is(.skill-total, .skill-hint) { display: none; }
 
 /* Historia XP. */
 #history-chart { border-radius: 0; background: var(--well); }
@@ -424,21 +406,32 @@ body { min-height: 100vh; }
 .verdict-split { border-radius: 0; }
 .verdict-split [data-state=tied] { background: var(--tied); }
 .verdict h3 { color: var(--gold); }
-
-
-/* Przewodnik jak dialog w starym czacie: pergamin, imię NPC na granatowo, tekst ciemny. */
-.guide-body { padding: 10px 14px; background: linear-gradient(var(--parch-1), var(--parch-2)); border: 2px solid #000; color: var(--parch-ink); box-shadow: inset 0 0 18px var(--parch-shade); }
-.guide h2 { color: var(--parch-red); text-shadow: none; }
-.guide-greeting { color: var(--parch-blue); }
-.guide-tips li + li { border-top: 1px solid var(--parch-shade); padding-top: 8px; }
-.guide-portrait { background: var(--well); border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); }
 .lookup-features li, .search-help, .quest-cape { background: var(--well); border: 2px solid; border-color: var(--well-lo) var(--well-hi) var(--well-hi) var(--well-lo); }
 .quest-difficulty, .quest-unlocks { border-radius: 0; }
-.goal-fields select, .goal-fields input { border-radius: 0; }
 .gain-sort { color: var(--yellow); font-weight: 700; padding: 2px 4px; }
 .gain-table th[aria-sort=descending] .gain-sort { color: var(--orange); }
-@media (max-width: 600px) {
-  .guide-tips { padding: 10px 12px; background: linear-gradient(var(--parch-1), var(--parch-2)); border: 2px solid #000; color: var(--parch-ink); box-shadow: inset 0 0 18px var(--parch-shade); }
-  .guide h2 { color: var(--gold); text-shadow: 1px 1px 0 #000; text-align: left; }
-  .guide-greeting { color: var(--yellow); text-shadow: 1px 1px 0 #000; text-align: left; }
+
+/* ==========================================================================
+   15. Nowe okna w stylu Old School
+   ========================================================================== */
+.primary, .button-link {
+  border: 2px solid; border-color: var(--on-hi) var(--on-lo) var(--on-lo) var(--on-hi); color: var(--yellow); background: linear-gradient(var(--on-1), var(--on-2));
+  box-shadow: 0 0 0 1px #000; font-weight: 700; font-size: 1.05rem; text-shadow: 1px 1px 0 #000;
 }
+.skill-step[aria-pressed=true], .pack-awake[aria-pressed=true] { background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-hi) var(--on-lo) var(--on-lo) var(--on-hi); }
+.sheet { border: 3px solid; border-color: var(--stone-hi) var(--stone-lo) var(--stone-lo) var(--stone-hi); background: linear-gradient(var(--leather), var(--leather-2)); }
+/* Zleceniodawca mówi jak NPC w starym czacie. */
+.patron { border: 2px solid #000; background: linear-gradient(var(--parch-1), var(--parch-2)); color: var(--parch-ink); box-shadow: inset 0 0 18px var(--parch-shade); }
+.patron-name b { color: var(--parch-red); } .patron-name small { color: var(--parch-muted); }
+.patron-face { border-radius: 0; background: var(--well); }
+/* Droga jako szlak na mapie skarbów. */
+.route-map { border: 2px solid #000; background: radial-gradient(circle at 30% 20%, var(--parch-1), var(--parch-2) 70%, var(--parch-3)); }
+.route-done { stroke: var(--parch-muted); stroke-dasharray: 5 3; }
+.route-ahead { stroke: var(--parch-red); stroke-dasharray: 5 4; }
+.route-star { fill: var(--parch-muted); }
+.route-next { fill: none; stroke: #1b6b1a; stroke-width: 2.6; }
+.route-goal-cross { fill: none; stroke: var(--parch-red); stroke-width: 4.5; }
+.route-label { fill: var(--parch-ink); } .route-count { fill: var(--parch-muted); }
+.now-mark { border-radius: 0; }
+.cape-art svg { shape-rendering: crispEdges; }
+#player-card[data-metal] { border-color: var(--metal-hi) var(--metal-lo) var(--metal-lo) var(--metal-hi); }
