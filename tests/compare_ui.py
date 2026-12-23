@@ -1111,7 +1111,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator(".skill-open")).to_have_count(29)
         # Panel skilli wyższy niż okno pokazuje swój dół w trakcie czytania.
         await p.evaluate("scrollTo(0, 1500)")
-        await expect(p.locator(".skill-total")).to_be_in_viewport(ratio=1)
+        await expect(p.locator(".skill-open").last).to_be_in_viewport(ratio=1)
         # Okno wyboru skilla otwiera się tam, gdzie czytasz, a nie na początku strony.
         pick = p.locator("#history-pick")
         await pick.scroll_into_view_if_needed()
