@@ -86,7 +86,7 @@
       <form class="player-search" id="player-search" role="search">
         <label for="player-name">Nick postaci</label>
         <div>
-          <input type="search" name="nick" id="player-name" placeholder="np. Zezima" maxlength="12" required autocomplete="off" spellcheck="false" aria-describedby="lookup-source">
+          <input type="search" name="nick" id="player-name" placeholder="np. Zezima" required autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="search" spellcheck="false" aria-describedby="lookup-source">
           <button type="submit" id="lookup-submit">Sprawdź w HiScores</button>
         </div>
         <p id="lookup-source">Wynik otworzy się w oficjalnym rankingu RuneScape.</p>
@@ -107,9 +107,9 @@
         <h1 id="compare-title" tabindex="-1">Porównaj</h1>
         <form id="compare-form">
           <div class="compare-fields">
-            <label>Gracz 1<input type="search" id="nick-1" required maxlength="12" autocomplete="off" spellcheck="false"></label>
-            <label>Gracz 2<input type="search" id="nick-2" required maxlength="12" autocomplete="off" spellcheck="false"></label>
-            <label>Gracz 3 (opcjonalnie)<input type="search" id="nick-3" maxlength="12" autocomplete="off" spellcheck="false"></label>
+            <label>Gracz 1<input type="search" id="nick-1" required autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="go" spellcheck="false"></label>
+            <label>Gracz 2<input type="search" id="nick-2" required autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="go" spellcheck="false"></label>
+            <label>Gracz 3 (opcjonalnie)<input type="search" id="nick-3" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="go" spellcheck="false"></label>
             <button type="submit">Porównaj</button>
           </div>
           <p id="compare-status" role="status"></p>
@@ -119,11 +119,11 @@
       <div id="compare-results" hidden>
         <div class="panel">
           <div id="compare-verdict" class="verdict-grid" aria-live="polite"></div>
+          <fieldset class="choices" id="pair" hidden><legend>Kto z kim</legend><div class="choice-items"></div></fieldset>
           <div id="player-states"></div>
           <div class="compare-options">
             <fieldset class="choices" id="period"><legend>Okres</legend><div class="choice-items"><label><input type="radio" name="period" value="0" checked><span>Teraz</span></label><label><input type="radio" name="period" value="7"><span>7 dni</span></label><label><input type="radio" name="period" value="30"><span>30 dni</span></label></div></fieldset>
             <fieldset class="choices" id="level-mode"><legend>Poziomy</legend><div class="choice-items"><label><input type="radio" name="level-mode" value="actual" checked><span>Rzeczywiste</span></label><label><input type="radio" name="level-mode" value="virtual"><span>Wirtualne</span></label></div></fieldset>
-            <fieldset class="choices" id="pair" hidden><legend>Kto przeciąga linę</legend><div class="choice-items"></div></fieldset>
           </div>
           <p id="period-note" class="footnote" hidden>Przyrost liczymy od odczytu najbliższego 7 lub 30 dniom wstecz (różnica do 1 lub 3 dni). Dokładne daty, w czasie polskim, są pod nickami.</p>
           <h2>Podsumowanie</h2>

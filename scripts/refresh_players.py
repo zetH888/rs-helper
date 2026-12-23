@@ -20,7 +20,7 @@ NICK = re.compile(r"[a-z0-9 _-]{1,12}", re.I | re.ASCII)
 def player_key(name):
     if not NICK.fullmatch(name) or not re.search(r"[a-z0-9]", name, re.I):
         raise ValueError(f"Invalid RuneScape name: {name!r}")
-    return re.sub(r"[ _]+", "_", name.lower().strip(" _"))
+    return re.sub(r"[ _-]+", "_", name.lower().strip(" _-"))
 
 
 def fetch_json(url):

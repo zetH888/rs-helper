@@ -96,10 +96,31 @@ function hiscoreData(raw) {
 
 const dayMs = 86_400_000;
 const finite = value => Number.isFinite(value) && value >= 0;
-const nickKey = name => name.trim().replace(/[_ ]+/g, ' ').toLowerCase();
+// Spacja, podkreślenie i myślnik to dla Jagexa ten sam znak, więc „Vicky-y” i „Vicky_y” to jedna postać.
+const nickKey = name => name.replace(/[ _-]+/g, ' ').trim().toLowerCase();
 // Nick skopiowany z rankingu ma twardą spację, a w RuneScape to zwykła spacja.
 const typedNick = input => input.value.replace(/\u00a0/g, ' ').trim();
 const validNick = name => /^[a-z\d _-]{1,12}$/i.test(name) && /[a-z\d]/i.test(name);
+// Mówi, co jest nie tak z nickiem, żeby nie trzeba było zgadywać.
+function nickProblem(name) {
+  if (!name) return 'Wpisz nick postaci.';
+  if (/[^a-z\d _-]/i.test(name)) return 'Nick może mieć tylko litery bez polskich znaków, cyfry, spacje, myślniki i podkreślenia.';
+  if (name.length > 12) return `Nick ma najwyżej 12 znaków, a ten ma ${name.length}.`;
+  return 'Nick musi mieć choć jedną literę albo cyfrę.';
+}
+
+// Przerywa zapytanie po czasie albo na życzenie. Safari sprzed wersji 17.4 nie ma AbortSignal.any.
+function signalWithTimeout(signal, ms) {
+  const timeout = AbortSignal.timeout(ms);
+  if (!signal) return timeout;
+  if (AbortSignal.any) return AbortSignal.any([signal, timeout]);
+  const both = new AbortController();
+  for (const source of [signal, timeout]) {
+    if (source.aborted) both.abort(source.reason);
+    else source.addEventListener('abort', () => both.abort(source.reason), { once: true });
+  }
+  return both.signal;
+}
 const knownStatus = status => ['COMPLETED', 'STARTED', 'NOT_STARTED'].includes(status);
 
 function normalizeSkills(raw, field) {
@@ -281,9 +302,8 @@ async function earlyFetch(address, options) {
 
 async function fetchArchivedHistory(name, signal) {
   try {
-    const timeout = AbortSignal.timeout(4000);
     const response = await earlyFetch('./data/history/' + encodeURIComponent(nickKey(name).replace(/ /g, '_')) + '.json', {
-      cache: 'no-cache', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      cache: 'no-cache', signal: signalWithTimeout(signal, 4000),
     });
     if (response.ok) {
       const rows = await response.json();
@@ -315,9 +335,9 @@ async function fetchSnapshot(name, signal) {
   try {
     return await fetchLiveSnapshot(name, signal);
   } catch (error) {
-    if (signal?.aborted || !(error instanceof TypeError || error.status >= 500)) throw error;
+    if (signal?.aborted || !(error instanceof TypeError || error.status >= 500 || error.status === 429)) throw error;
     const archived = await fetchPublishedProfile(name, signal).catch(() => null);
-    if (archived) return archived;
+    if (archived) return { ...archived, fromArchive: true };
     throw error;
   }
 }
@@ -333,9 +353,16 @@ async function fetchLiveSnapshot(name, signal) {
       : lookupError(`Nie znaleziono postaci ${name} w HiScores.`, 'Sprawdź pisownię nicku: spacja i podkreślenie znaczą to samo. Bardzo nowe postacie mogą jeszcze nie być widoczne w rankingu.');
   }
   if (response.status === 403) {
-    throw lookupError('Profil RuneMetrics tej postaci jest prywatny.', 'Jagex nie udostępnia jego danych. Jeśli to Twoja postać, zmień widoczność profilu RuneMetrics w ustawieniach konta RuneScape i spróbuj ponownie.');
+    const error = lookupError(`Profil postaci ${name} jest prywatny.`, 'Jagex nie pokazuje jej questów ani dziennika. Jeśli to Twoja postać, ustaw profil RuneMetrics jako publiczny na runescape.com.');
+    error.hiscores = true;
+    throw error;
   }
   if (response.status === 400) throw lookupError('Nieprawidłowy nick postaci.', 'Nick ma do 12 znaków: litery, cyfry, spacje, myślniki lub podkreślenia.');
+  if (response.status === 429) {
+    const error = lookupError('Za dużo zapytań w krótkim czasie.', 'Odczekaj minutę i spróbuj ponownie.', true);
+    error.status = 429;
+    throw error;
+  }
   if (!response.ok) {
     const error = lookupError('Serwer danych jest chwilowo niedostępny.', 'To zwykle trwa chwilę. Spróbuj ponownie za minutę.', true);
     error.status = response.status;
@@ -359,9 +386,10 @@ function lookupError(message, hint, retry = false) {
 
 function requestError(error) {
   if (error.name === 'TimeoutError') return { message: 'Serwer nie odpowiedział na czas.', hint: 'Jagex bywa wolny w godzinach szczytu. Spróbuj ponownie.', retry: true };
+  if (error instanceof TypeError && navigator.onLine === false) return { message: 'Nie masz połączenia z internetem.', hint: 'Połącz się z siecią i spróbuj ponownie.', retry: true };
   if (error instanceof TypeError) return { message: 'Nie udało się połączyć z serwerem.', hint: 'Sprawdź połączenie z internetem i spróbuj ponownie.', retry: true };
   if (error instanceof SyntaxError) return { message: 'Serwer zwrócił nieczytelne dane.', hint: 'Spróbuj ponownie za chwilę.', retry: true };
-  return { message: error.message, hint: error.hint ?? '', retry: Boolean(error.retry) };
+  return { message: error.message, hint: error.hint ?? '', retry: Boolean(error.retry), hiscores: Boolean(error.hiscores) };
 }
 
 function demoHistory(name) {
@@ -376,5 +404,6 @@ function profileStatus(snapshot) {
   const missing = [];
   if (completeTotal(normalizeSkills(skills, 'fine_xp')) === null) missing.push('skilli');
   if (!questRecords(quests).size) missing.push('questów');
+  if (snapshot.fromArchive) return `Serwer danych nie odpowiada, więc pokazuję zapisany odczyt gracza ${name}.`;
   return missing.length ? `${name} · Dane częściowe. Brak pełnych danych ${missing.join(' i ')}.` : `Wczytano profil ${name}.`;
 }
