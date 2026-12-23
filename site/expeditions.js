@@ -225,8 +225,8 @@ function suggestions(context) {
   if (quest) cards.push({ choice: { id: quest.id }, plan: quest, icon: 'scroll' });
   const found = suggestedSkill(context);
   const cape = capeCollection(context).next;
-  // Cel bez questów, który stoi już w Gablocie, byłby powtórką.
-  const skill = found && !found.count && found.skill === cape?.skill && found.level === cape?.level ? null : found;
+  // Cel bez questów, który stoi już w Gablocie, byłby powtórką, chyba że bez questów nie ma nic innego.
+  const skill = cards.length && found && !found.count && found.skill === cape?.skill && found.level === cape?.level ? null : found;
   const plan = skill && skillPlan(skill, context.player);
   if (plan) cards.push({ choice: { id: 'skill', skill: skill.skill, level: skill.level }, icon: 'stats',
     plan: { ...plan, reward: skill.count ? `Ten poziom blokuje ${plural(skill.count, ['quest', 'questy', 'questów'])}.` : plan.reward } });

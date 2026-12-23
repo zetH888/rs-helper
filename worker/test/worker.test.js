@@ -156,6 +156,25 @@ test('udostępnia publiczne statystyki przy niejednoznacznym 404 dziennika', asy
   assert.deepEqual(body.playerEvents, {});
 });
 
+test('bierze skille z dziennika, gdy postaci nie ma w HiScores', async () => {
+  const { skills, ...profile } = fixtures.demo.payload.playerData;
+  const upstream = mockUpstream(fixtures.demo.payload, {
+    hiscores: () => new Response('<html>', { status: 404 }),
+    profile: () => Response.json({ ...profile, skills }),
+  });
+  const response = await createWorker(upstream).fetch(request());
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.hiscores, null);
+  assert.deepEqual(Object.keys(body.playerData.skills), Object.keys(skills));
+  for (const [name, skill] of Object.entries(skills)) {
+    assert.equal(body.playerData.skills[name].level, skill.level);
+    assert.equal(body.playerData.skills[name].fine_xp, skill.fine_xp);
+  }
+  assert.deepEqual(body.playerEvents, fixtures.demo.payload.playerEvents);
+  assert.equal(upstream.calls.find(({ url }) => url.pathname.includes('/playerData/')).url.searchParams.get('includeSkills'), 'true');
+});
+
 test('przerywa oczekiwanie po terminie upstreamu', async () => {
   let timer;
   const upstream = mockUpstream(fixtures.demo.payload, {
