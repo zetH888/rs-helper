@@ -53,7 +53,8 @@ function capeCollection({ player, skills }) {
   const capes = missing99.map(skill => road(skill, capeTarget(skill.name), `${skill.name} ${capeLevel}`, capeLevel)).sort((a, b) => a.remaining - b.remaining);
   const masters = known.filter(skill => hasCape(skill) && skill.xp < masterXP(skill.name))
     .map(skill => road(skill, masterXP(skill.name), `${skill.name}: master cape`, 120)).sort((a, b) => a.remaining - b.remaining);
-  const first = capes[0] ?? next.find(item => item.id === 'quest') ?? masters[0];
+  // Quest Cape prowadzi już Wyprawa i lista questów, więc w rzędzie najpierw stoi peleryna za skill.
+  const first = capes[0] ?? masters[0] ?? next.find(item => item.id === 'quest');
   const dreams = [...capes.slice(1, 3), ...masters.slice(0, 1), ...next].filter(item => item !== first && item !== undefined);
   return { earned, next: first, dreams };
 }
