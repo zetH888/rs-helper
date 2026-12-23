@@ -1375,6 +1375,31 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
                 await sheet.locator(".sheet-close").click()
                 await expect(sheet).to_have_count(0)
 
+    async def test_quest_columns_stay_in_place(self):
+        p = self.page
+        columns = "[...document.querySelectorAll('#quests th')].map(e => Math.round(e.getBoundingClientRect().left))"
+        spilled = """[...document.querySelectorAll('#quests th, #quest-list td')]
+            .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)"""
+        for style in ["rs3", "classic"]:
+            for side in ["on", "off"]:
+                await p.evaluate("""([style, side]) => {
+                    localStorage.setItem('rs-helper:style', style);
+                    localStorage.setItem('rs-helper:side', side);
+                }""", [style, side])
+                await p.goto(self.url + "?demo=1#profile")
+                await expect(p.locator("#player")).to_have_text("Vicky_y")
+                await expect(p.locator("#quest-list .quest-unlocks").first).to_be_attached()
+                places = {}
+                for status in ["TODO", "READY", "STARTED", "COMPLETED", "all"]:
+                    await p.locator(f"[name=quest-status][value={status}]").evaluate("e => e.click()")
+                    for sort in ["readiness", "unlocks", "name"]:
+                        await p.locator(f"[name=quest-sort][value={sort}]").evaluate("e => e.click()")
+                        places[status, sort, 1] = await p.evaluate(columns)
+                        self.assertEqual(await p.evaluate(spilled), [], (style, side, status, sort))
+                        await p.locator("#next").evaluate("e => e.click()")
+                        places[status, sort, 2] = await p.evaluate(columns)
+                self.assertEqual(len({tuple(place) for place in places.values()}), 1, (style, side, places))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

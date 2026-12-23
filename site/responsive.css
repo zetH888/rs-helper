@@ -184,3 +184,26 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
 }
 #history-dates { flex-wrap: wrap; }
 #compare-summary, #compare .compare-options + #period-note + h2 { margin-top: 14px; }
+
+/* Lista questów: szerokości kolumn nie zależą od treści, więc stoją w miejscu przy każdym filtrze, kolejności i stronie.
+   Nazwa bierze resztę miejsca i zawija się w swojej kolumnie. */
+#quests .table-scroll { container-type: inline-size; }
+@media (min-width: 701px) {
+  #quests table { table-layout: fixed; }
+  #quests th:nth-child(2) { width: 8.25rem; }
+  #quests th:nth-child(3) { width: 8.5rem; }
+  #quests th:nth-child(4) { width: 2.9rem; }
+  #quests th:nth-child(5) { width: 5.6rem; }
+  #quests td:nth-child(n+4) { overflow-wrap: anywhere; }
+}
+@container (min-width: 52rem) {
+  #quests th:nth-child(2) { width: 10rem; }
+  #quests th:nth-child(3) { width: 10.5rem; }
+  #quests th:nth-child(4) { width: 4rem; }
+  #quests th:nth-child(5) { width: 6.75rem; }
+}
+@container (min-width: 60rem) {
+  #quests th:nth-child(2) { width: 12rem; }
+  #quests th:nth-child(3) { width: 13rem; }
+  #quests th:nth-child(5) { width: 8rem; }
+}
