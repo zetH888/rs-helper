@@ -756,6 +756,46 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(rows).to_have_count(40)
         await expect(rows.nth(15).locator("th")).to_be_focused()
 
+    async def test_skills_tab_toggles_side_panel_without_scrolling(self):
+        p = self.page
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        tab = p.locator('#profile-nav a[href="#skills"]')
+        panel = p.locator("#skills")
+        # Wiersz listy questów pod paskiem: nad nim zmienia się układ, a on ma zostać w miejscu.
+        row_top = "document.querySelectorAll('#quest-list tr')[2].getBoundingClientRect().top"
+        await expect(tab).to_have_attribute("aria-expanded", "true")
+        for style in ["Styl Old School", "Styl RuneScape 3"]:
+            await p.evaluate("scrollTo(0, 0)")
+            await p.get_by_role("button", name=style).click()
+            await p.evaluate("document.querySelectorAll('#quest-list tr')[2].scrollIntoView()")
+            await p.wait_for_timeout(200)
+            before = await p.evaluate(row_top)
+            for shown in [False, True]:
+                # Kliknięcie Playwrighta samo przewija stronę, więc klikamy z poziomu strony.
+                await tab.evaluate("link => link.click()")
+                await expect(panel).to_be_visible(visible=shown)
+                await expect(tab).to_have_attribute("aria-expanded", str(shown).lower())
+                await p.wait_for_timeout(300)
+                self.assertAlmostEqual(await p.evaluate(row_top), before, delta=2, msg=(style, shown))
+        # Wybór zostaje po przeładowaniu, ale link prosto do skilli pokazuje panel.
+        await tab.click()
+        await p.reload()
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        await expect(panel).to_be_hidden()
+        await expect(tab).to_have_attribute("aria-expanded", "false")
+        # Na telefonie zakładka dalej prowadzi do sekcji, nawet gdy na komputerze panel był schowany.
+        await p.set_viewport_size({"width": 390, "height": 844})
+        await expect(panel).to_be_visible()
+        self.assertIsNone(await tab.get_attribute("aria-expanded"))
+        await tab.click()
+        await expect(p.locator("#skills h2")).to_be_in_viewport()
+        await expect(tab).to_have_attribute("aria-current", "location")
+        await p.set_viewport_size({"width": 1280, "height": 900})
+        await p.goto(self.url + "?demo=1&x=1#skills")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        await expect(panel).to_be_visible()
+
     async def test_real_caps_and_max_cape(self):
         p = self.page
         self.assertEqual(await p.evaluate("skillNames.reduce((sum, name) => sum + skillCap(name), 0)"), 3232)
