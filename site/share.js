@@ -36,6 +36,7 @@ function sharePalette() {
     positive: read('--positive', '#8fe05a'),
     negative: read('--negative', '#ff7f6b'),
     tied: read('--tied', '#8a7d66'),
+    rival: read('--rival', '#8cc4ee'),
     heading: '"Cinzel Variable", Georgia, serif',
     body: getComputedStyle(document.body).fontFamily || 'sans-serif',
   };
@@ -129,7 +130,7 @@ const draw = {
     ctx.fillStyle = p.frameLo;
     ctx.fillRect(40, height - 70, width - 80, 1);
     draw.text(ctx, 'RS Helper', 44, height - 38, { font: `700 22px ${p.heading}`, color: p.title });
-    draw.text(ctx, link.replace(/^https?:\/\//, ''), width - 44, height - 38,
+    draw.text(ctx, link.replace(/^https?:\/\/|#compare$/g, ''), width - 44, height - 38,
       { font: `400 18px ${p.body}`, color: p.muted, align: 'right', max: 640, shadow: false });
     if (note) draw.text(ctx, note, 190, height - 38, { font: `400 16px ${p.body}`, color: p.muted, max: 300, shadow: false });
   },

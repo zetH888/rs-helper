@@ -377,6 +377,10 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .compare-fields input { width: 100%; }
 .compare-fields button { color: var(--on-accent); background: var(--accent); font-weight: 700; }
 #compare-status:empty { margin: 0; }
+#compare-status[data-state=error] { color: var(--negative); font-weight: 650; }
+.player-state[data-state=error] > p:first-of-type { color: var(--ink); }
+.player-state button { min-height: 40px; margin-top: 10px; }
+#pair { margin-top: 16px; }
 #compare-results > .panel { margin-bottom: 16px; }
 .show-all { width: 100%; margin-top: 12px; }
 .duel-loading { height: 288px; margin: 0; }
@@ -534,8 +538,9 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .duel-score span { color: var(--muted); font-size: .7em; }
 .duel-caption { margin: 0; color: var(--muted); font-size: .84rem; text-align: center; }
 .duel .verdict-split { margin: 0; }
-.duel .verdict-split [data-state=left] { background: var(--positive); }
-.duel .verdict-split [data-state=right] { background: var(--negative); }
+.duel .verdict-split [data-state=left] { background: var(--gold); }
+.duel .verdict-split [data-state=right] { background: var(--rival, #8cc4ee); }
+.duel .duel-side[data-side=right] .duel-name { color: var(--rival, #8cc4ee); }
 .duel .verdict-split [data-state=tied] { background: var(--tied, #8a7d66); }
 .duel .verdict-facts dd { overflow-wrap: anywhere; }
 .duel-share { justify-self: start; margin: 4px 0 0; }
@@ -584,6 +589,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .minigame-list li > b { text-align: right; }
 .quest-requirement[data-requirement=seasonal] { color: var(--muted); }
 .duel-empty { text-align: center; }
+.duel-empty button { justify-self: center; min-height: 44px; }
 .duel-empty p { margin: 6px 0 0; color: var(--muted); }
 /* 99 ma cienką złotą ramkę, a pełne wyróżnienie dostaje dopiero prawdziwy limit umiejętności. */
 #skill-list .skill-card[data-cape]:not([data-maxed]) { border-color: color-mix(in srgb, var(--gold) 60%, transparent); }

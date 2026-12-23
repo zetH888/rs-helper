@@ -17,7 +17,12 @@ function navigate() {
   document.body.classList.toggle('comparing', comparing);
   get('compare').hidden = !comparing;
   if (comparing) {
-    if (prefillFocus) delete get('compare').dataset.compact;
+    if (prefillFocus) resetDuel();
+    else if (slots.length) {
+      // Powrót do ostatniego pojedynku: adres i tytuł znów mówią o nim, a nie o profilu.
+      if (!linkedDuel()) setDuelUrl(slots.map(slot => slot.name), false);
+      showNames();
+    }
     (prefillFocus ? compareInputs[1] : get('compare-title')).focus();
     prefillFocus = false;
   } else {
@@ -38,29 +43,52 @@ window.addEventListener('hashchange', navigate);
 window.addEventListener('popstate', () => {
   const names = linkedDuel();
   if (location.hash === '#compare') {
-    if (names && names.map(nickKey).join() !== slots.map(slot => nickKey(slot.name)).join()) openDuel(names);
+    if (names && !sameDuel(names)) openDuel(names, false);
   } else if (!names) restoreFromUrl();
   // Po popstate przeglądarka sama przenosi fokus do kotwicy, więc widok zmieniamy chwilę później.
   setTimeout(navigate);
 });
 get('profile-compare').addEventListener('click', () => {
-  compareInputs[0].value = get('player').textContent;
+  compareInputs.forEach((input, i) => { input.value = i ? '' : get('player').textContent; });
   prefillFocus = true;
   location.hash = 'compare';
 });
 
 // Link do pojedynku: ?vs=Nick1,Nick2[,Nick3]#compare otwiera od razu gotowe porównanie.
 const duelLink = names => shareUrl({ vs: names.join(',') }, 'compare');
+const linkedNames = () => (new URLSearchParams(location.search).get('vs') ?? '').split(',')
+  .map(name => name.trim()).filter(Boolean).slice(0, 3);
 function linkedDuel() {
-  const names = (new URLSearchParams(location.search).get('vs') ?? '').split(',').map(name => name.trim()).filter(Boolean).slice(0, 3);
+  const names = linkedNames();
   return names.length >= 2 && names.every(validNick) ? names : null;
 }
-function openDuel(names) {
+const sameDuel = names => names.map(nickKey).join() === slots.map(slot => nickKey(slot.name)).join();
+function openDuel(names, addToHistory) {
   compareInputs.forEach((input, i) => { input.value = names[i] ?? ''; });
-  get('compare-form').requestSubmit();
+  startDuel(addToHistory);
 }
-const openingDuel = linkedDuel();
-if (openingDuel) {
+// Pierwszy pojedynek zastępuje pusty formularz, a każdy następny ma własny wpis, więc „Wstecz” wraca do poprzedniego.
+function setDuelUrl(names, addToHistory) {
+  const page = new URL(location.href);
+  for (const key of ['nick', 'demo', 'vs']) page.searchParams.delete(key);
+  const rest = page.searchParams.toString();
+  window.history[addToHistory ? 'pushState' : 'replaceState'](null, '', duelLink(names).replace('#', rest ? '&' + rest + '#' : '#'));
+}
+// Pusty formularz bez wyników poprzedniego pojedynku.
+function resetDuel() {
+  comparisonRequest?.abort();
+  slots = [];
+  get('compare-results').hidden = true;
+  setCompareStatus('');
+  delete get('compare').dataset.compact;
+}
+function setCompareStatus(message) {
+  get('compare-status').textContent = message;
+  if (message) get('compare-status').dataset.state = 'error';
+  else delete get('compare-status').dataset.state;
+}
+const openingDuel = linkedNames();
+if (openingDuel.length) {
   if (location.hash !== '#compare') window.history.replaceState(null, '', '#compare');
 }
 navigate();
@@ -331,6 +359,17 @@ function duelSide(slot, wins, winner, side) {
   return box;
 }
 
+// Bez jednego z graczy nie ma wyniku. Karta mówi, kogo brakuje, i prowadzi prosto do poprawienia nicku.
+function failedDuel(missing) {
+  const card = element('article', undefined, 'verdict duel duel-empty');
+  const fix = element('button', missing.length > 1 ? 'Zmień graczy' : 'Zmień nick');
+  fix.type = 'button';
+  fix.addEventListener('click', () => editDuel(slots.indexOf(missing[0])));
+  card.append(element('strong', 'Nie ma jeszcze wyniku'),
+    element('p', `Nie udało się wczytać: ${missing.map(({ name }) => name).join(', ')}. Powód jest niżej, pod nickiem.`), fix);
+  return card;
+}
+
 function renderVerdict(view) {
   const reference = slots[view.reference];
   const cards = [];
@@ -343,7 +382,10 @@ function renderVerdict(view) {
       cards.push(placeholder);
       return;
     }
-    if (!slot.player || !reference?.player) return;
+    if (!slot.player || !reference?.player) {
+      cards.push(failedDuel([reference, slot].filter(side => !side.player)));
+      return;
+    }
     const score = duelScore(reference, slot, view);
     const card = element('article', undefined, 'verdict duel');
     if (!(score.leftWins + score.rightWins + score.tied)) {
@@ -431,9 +473,10 @@ function renderComparedMinigames(view) {
 
 // Obrazek pojedynku: wynik na środku, nicki po bokach, atuty każdej ze stron.
 function duelShare(score, view) {
-  const names = slots.map(slot => slot.name);
-  const link = duelLink(names);
   const { left, right } = score;
+  // Para z obrazka idzie w linku na początku, bo od niej zaczyna się otwarty pojedynek.
+  const names = [left, right, ...slots.filter(slot => slot !== left && slot !== right)].map(slot => slot.name);
+  const link = duelLink(names);
   return {
     title: `Pojedynek ${left.name} ${score.leftWins} : ${score.rightWins} ${right.name}`,
     text: `${left.name} ${score.leftWins} : ${score.rightWins} ${right.name} w RS Helper.`,
@@ -450,9 +493,10 @@ function duelShare(score, view) {
       for (const [slot, , x] of sides) {
         const current = slot.player.current;
         ctx.font = `800 52px ${p.heading}`;
-        const size = Math.min(52, Math.floor(52 * 380 / Math.max(380, ctx.measureText(slot.name).width)));
+        // Najdłuższe nicki dostają mniejsze litery, żeby nie wchodziły na wynik.
+        const size = Math.min(52, Math.floor(52 * 315 / Math.max(315, ctx.measureText(slot.name).width)));
         if (slot === leader) draw.text(ctx, 'PROWADZI', x, 118, { font: `700 18px ${p.body}`, color: p.positive, align: 'center' });
-        draw.text(ctx, slot.name, x, 170, { font: `800 ${size}px ${p.heading}`, color: slot === leader ? p.gold : p.title, align: 'center', max: 400 });
+        draw.text(ctx, slot.name, x, 170, { font: `800 ${size}px ${p.heading}`, color: slot === left ? p.gold : p.rival, align: 'center' });
         const facts = [];
         if (finite(current.combat)) facts.push(`Combat level ${number.format(current.combat)}`);
         const level = completeTotal(current.levels);
@@ -467,7 +511,7 @@ function duelShare(score, view) {
       const total = Math.max(1, score.leftWins + score.tied + score.rightWins);
       let x = 80;
       const barWidth = width - 160;
-      for (const [count, color] of [[score.leftWins, p.positive], [score.tied, p.tied], [score.rightWins, p.negative]]) {
+      for (const [count, color] of [[score.leftWins, p.gold], [score.tied, p.tied], [score.rightWins, p.rival]]) {
         const w = barWidth * count / total;
         ctx.fillStyle = color;
         ctx.fillRect(x, 268, w, 14);
@@ -544,31 +588,54 @@ function showNames() {
   if (location.hash === '#compare') document.title = `${text} · RS Helper`;
 }
 
-async function loadSlot(slot, controller) {
+async function loadSlot(slot, controller, refresh = false) {
   const slow = setTimeout(() => {
     if (!controller.signal.aborted) slot.status.textContent = 'Nadal czekam na odpowiedź serwera…';
   }, 4000);
   try {
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]);
-    const snapshot = await fetchSnapshot(slot.name, signal);
-    if (controller.signal.aborted) return;
+    let snapshot = refresh ? null : recentSnapshot(slot.name);
+    if (!snapshot) {
+      snapshot = await fetchSnapshot(slot.name, signalWithTimeout(controller.signal, 45000));
+      if (controller.signal.aborted) return;
+      rememberSnapshot(slot.name, snapshot);
+    }
     slot.player = preparePlayer(snapshot);
     useGameName(slot, snapshot.playerData.name);
     slot.status.textContent = profileStatus(snapshot);
+    // Udane wczytanie widać po dacie odczytu; samo zdanie zostaje dla czytników ekranu.
+    slot.status.classList.toggle('visually-hidden', slot.status.textContent.startsWith('Wczytano'));
   } catch (error) {
     if (!controller.signal.aborted) {
-      const { message, hint } = requestError(error);
+      const { message, hint, retry } = requestError(error);
       slot.status.textContent = hint ? `${message} ${hint}` : message;
+      slot.card.dataset.state = 'error';
+      if (retry) {
+        const again = element('button', 'Spróbuj ponownie');
+        again.type = 'button';
+        again.addEventListener('click', () => retrySlot(slot, controller, again));
+        slot.card.append(again);
+      }
     }
   } finally {
     clearTimeout(slow);
     if (!controller.signal.aborted) {
       slot.loading = false;
-      slot.skeleton.remove();
+      slot.skeleton.hidden = true;
       renderMetrics();
       renderComparisonQuests();
     }
   }
+}
+
+function retrySlot(slot, controller, button) {
+  button.remove();
+  delete slot.card.dataset.state;
+  slot.loading = true;
+  slot.skeleton.hidden = false;
+  slot.status.textContent = `Pobieram profil ${slot.name}…`;
+  renderMetrics();
+  renderComparisonQuests();
+  loadSlot(slot, controller);
 }
 
 function newSlot(name) {
@@ -582,23 +649,24 @@ function newSlot(name) {
   card.append(title, status, dates, skeleton);
   get('player-states').append(card);
   status.textContent = `Pobieram profil ${name}…`;
-  return { name, title, status, dates, skeleton, loading: true };
+  return { name, card, title, status, dates, skeleton, loading: true };
 }
 
-get('compare-form').addEventListener('submit', event => {
-  event.preventDefault();
+function startDuel(addToHistory) {
   const names = compareInputs.map(typedNick);
   if (!names[2]) names.pop();
   const invalid = names.findIndex((name, i) => !validNick(name) || names.slice(0, i).some(n => nickKey(n) === nickKey(name)));
-  const status = get('compare-status');
   if (invalid >= 0) {
-    status.textContent = validNick(names[invalid]) ? 'Podaj różne nicki graczy.' : 'Wpisz poprawny nick RuneScape, maksymalnie 12 znaków.';
-    compareInputs[invalid].focus();
+    editDuel(invalid);
+    setCompareStatus(validNick(names[invalid]) ? 'Podaj różne nicki graczy.' : `Gracz ${invalid + 1}: ${nickProblem(names[invalid])}`);
     return;
   }
+  // Ten sam pojedynek wysłany jeszcze raz to prośba o nowe dane; przy innym wystarczą świeże odczyty z tej wizyty.
+  const refresh = sameDuel(names);
+  const push = addToHistory && Boolean(linkedDuel()) && !refresh;
   comparisonRequest?.abort();
   comparisonRequest = new AbortController();
-  status.textContent = '';
+  setCompareStatus('');
   get('compare-results').hidden = false;
   get('player-states').replaceChildren();
   slots = names.map(newSlot);
@@ -607,31 +675,38 @@ get('compare-form').addEventListener('submit', event => {
   openRopes.clear();
   renderMetrics();
   renderComparisonQuests();
-  for (const slot of slots) loadSlot(slot, comparisonRequest);
+  for (const slot of slots) loadSlot(slot, comparisonRequest, refresh);
   // Po starcie pojedynku formularz zwija się do jednej linijki, żeby wynik był od razu na ekranie.
   get('compare').dataset.compact = '';
-  showNames();
   // Adres z nickami da się skopiować z paska albo odświeżyć bez wpisywania ich od nowa.
-  const page = new URL(location.href);
-  page.searchParams.delete('nick');
-  page.searchParams.delete('demo');
-  page.searchParams.delete('vs');
-  const rest = page.searchParams.toString();
-  window.history.replaceState(null, '', duelLink(names).replace('#', rest ? '&' + rest + '#' : '#'));
+  setDuelUrl(names, push);
   showNames();
+}
+function editDuel(index = 0) {
+  delete get('compare').dataset.compact;
+  const focus = () => compareInputs[index].focus();
+  focus();
+  // Przy wczytywaniu strony przeglądarka przechodzi jeszcze do #compare i zabiera fokus z pola.
+  if (document.readyState !== 'complete') window.addEventListener('load', () => setTimeout(focus), { once: true });
+}
+get('compare-form').addEventListener('submit', event => {
+  event.preventDefault();
+  startDuel(true);
 });
 for (const id of ['period', 'level-mode', 'skill-order', 'rope-measure', 'pair']) get(id).addEventListener('change', renderMetrics);
 get('quest-view').addEventListener('change', () => {
   expandedTables.delete('compare-quests');
   renderComparisonQuests();
 });
-get('compare-edit').addEventListener('click', () => {
-  delete get('compare').dataset.compact;
-  compareInputs[0].focus();
-});
+get('compare-edit').addEventListener('click', () => editDuel());
 get('pair').addEventListener('change', renderComparisonQuests);
 get('compare-quest-search').addEventListener('input', renderComparisonQuests);
 
-if (openingDuel) openDuel(openingDuel);
+if (openingDuel.length > 1) openDuel(openingDuel, false);
+else if (openingDuel.length) {
+  // Link z jednym nickiem: zostaje wpisać przeciwnika.
+  compareInputs[0].value = openingDuel[0];
+  editDuel(1);
+}
 // Od teraz widokami steruje skrypt, a nie wstępny stan z <head>.
 if (document.documentElement.dataset.boot) document.documentElement.dataset.boot = 'done';

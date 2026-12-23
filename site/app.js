@@ -492,12 +492,15 @@ function showProfile() {
   });
 }
 
+const hiscoresUrl = name => 'https://rs.runescape.com/hiscores/player/' + encodeURIComponent(name.replace(/[_ ]+/g, ' '));
+
 function openLookup(name) {
   if (!validNick(name)) {
     // Podpowiedź i przycisk po poprzednim błędzie dotyczyły innego nicku.
     get('search-help').hidden = true;
     get('search-status').dataset.state = 'error';
-    get('search-status').textContent = 'Wpisz poprawny nick RuneScape, maksymalnie 12 znaków.';
+    get('search-status').textContent = nickProblem(name);
+    get('player-name').focus();
     return;
   }
   if (api) {
@@ -505,8 +508,7 @@ function openLookup(name) {
   } else if (isDemoName(name)) {
     location.assign('?demo=1#profile');
   } else {
-    location.assign('https://rs.runescape.com/hiscores/player/' +
-      encodeURIComponent(name.replace(/_/g, ' ').replace(/ +/g, ' ')));
+    location.assign(hiscoresUrl(name));
   }
 }
 let activeName = '';
@@ -527,6 +529,12 @@ function rememberSnapshot(name, snapshot) {
   visited.delete(key);
   visited.set(key, snapshot);
   if (visited.size > 10) visited.delete(visited.keys().next().value);
+  snapshot.receivedAt = Date.now();
+}
+// Serwer i tak trzyma odpowiedź 5 minut, więc świeżego odczytu nie pobieramy drugi raz.
+function recentSnapshot(name) {
+  const snapshot = visited.get(playerKey(name));
+  return snapshot && !snapshot.fromArchive && Date.now() - snapshot.receivedAt < 300_000 ? snapshot : null;
 }
 
 // Każdy wyszukany gracz dostaje własny wpis w historii przeglądarki; po błędzie następna próba go zastępuje.
@@ -541,7 +549,7 @@ function setPlayerUrl(name) {
 }
 
 function showPlayer(name, snapshot, background = false) {
-  if (activeName.toLowerCase() !== name.toLowerCase()) {
+  if (nickKey(activeName) !== nickKey(name)) {
     questView.reset();
     historyView.reset();
   }
@@ -555,7 +563,7 @@ function showPlayer(name, snapshot, background = false) {
   const message = profileStatus(snapshot);
   const notice = get('load-error');
   notice.textContent = message;
-  notice.hidden = !message.includes('Dane częściowe.');
+  notice.hidden = !snapshot.fromArchive && !message.includes('Dane częściowe.');
   get('search-status').textContent = message;
   if (!background) {
     get('player').focus({ preventScroll: true });
@@ -603,7 +611,7 @@ function restoreFromUrl() {
 }
 let demoSuspended = false;
 
-function showSearchError(name, { message, hint, retry }) {
+function showSearchError(name, { message, hint, retry, hiscores }) {
   get('search-status').textContent = message;
   const help = get('search-help');
   const actions = element('div', undefined, 'search-actions');
@@ -613,7 +621,12 @@ function showSearchError(name, { message, hint, retry }) {
     again.addEventListener('click', () => searchPlayer(name));
     actions.append(again);
   }
-  help.replaceChildren(...(hint ? [element('p', hint)] : []), ...(retry ? [actions] : []));
+  if (hiscores) {
+    const link = element('a', 'Zobacz poziomy w HiScores');
+    link.href = hiscoresUrl(name);
+    actions.append(link);
+  }
+  help.replaceChildren(...(hint ? [element('p', hint)] : []), ...(actions.childElementCount ? [actions] : []));
   help.hidden = !hint && !retry;
   get('search-status').dataset.state = 'error';
 }
@@ -636,7 +649,7 @@ async function searchPlayer(name, background = false) {
     if (!background && pendingSearch === request) status.textContent = `Nadal czekam na dane gracza ${name}…`;
   }, 4000);
   try {
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(45000)]);
+    const signal = signalWithTimeout(request.signal, 45000);
     const snapshot = await fetchSnapshot(name, signal);
     if (request.signal.aborted) return;
     rememberSnapshot(name, snapshot);
