@@ -454,7 +454,7 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .quest-meta + .quest-details { margin-top: 2px; }
 
 .skill-grid[data-view=gains] { display: none; }
-#skills:has(#skill-list[data-view=gains]) :is(.skill-total, .skill-hint) { display: none; }
+#skills:has(#skill-list[data-view=gains]) .skill-hint { display: none; }
 .gain-table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
 .gain-table th, .gain-table td { padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .gain-table th:first-child { text-align: left; font-weight: 400; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 40%; }
