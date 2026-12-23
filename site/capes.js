@@ -37,10 +37,10 @@ function capeCollection({ player, skills }) {
   const quest = questCape(player);
   const known = skills.filter(skill => finite(skill.xp));
   const missing99 = known.filter(skill => !hasCape(skill));
-  const max = { id: 'max', name: 'Max Cape', icon: 'trophy', colors: ['#3a1f1f', '#e8b84a'], note: '99 w każdej umiejętności' };
+  const max = { id: 'max', name: 'Max Cape', icon: 'trophy', colors: ['#3a1f1f', '#e8b84a'], note: '99 w każdym skillu' };
   const quests = { id: 'quest', name: 'Quest Cape', icon: 'scroll', colors: ['#c8d8e8', '#3fb8d8'], note: 'wszystkie questy' };
   if (skills.length === skillNames.length && skills.every(hasCape)) earned.push(max);
-  else if (known.length === skillNames.length) next.push({ ...max, fraction: (known.length - missing99.length) / known.length, left: `${known.length - missing99.length} z ${known.length} umiejętności` });
+  else if (known.length === skillNames.length) next.push({ ...max, fraction: (known.length - missing99.length) / known.length, left: `${known.length - missing99.length} z ${known.length} skilli` });
   if (quest.done) earned.push(quests);
   else if (quest.quests.length) {
     const main = quest.quests.filter(item => questKind(item.title) === 'quest').length;
@@ -153,9 +153,9 @@ function renderMetal(player, before = null) {
   } else delete card.dataset.metal;
   if (!metal) return;
   button.setAttribute('aria-pressed', String(Boolean(on)));
-  const missing = metal.next ? `do ${metal.next.name.toLowerCase()} ${plural(metal.missing, ['poziom', 'poziomy', 'poziomów'])}` : 'najwyższy metal';
+  const missing = metal.next ? `${plural(metal.missing, ['poziom', 'poziomy', 'poziomów'])} do ramy ${metal.next.name}` : 'najwyższy metal';
   button.replaceChildren(element('b', metal.name), document.createTextNode(on ? ` · ${missing}` : ' · rama wyłączona'));
-  button.title = `Rama z metalu Twojej postaci: średni poziom umiejętności od ${metal.level}. Kliknij, aby ją ${on ? 'wyłączyć' : 'włączyć'}.`;
+  button.title = `Rama z metalu Twojej postaci: średni poziom skilli od ${metal.level}. Kliknij, aby ją ${on ? 'wyłączyć' : 'włączyć'}.`;
   // Przekucie: jednorazowa animacja, gdy od ostatniej wizyty przybył metal.
   const old = before && metalFor(before);
   if (on && old && old.index < metal.index) {

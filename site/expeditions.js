@@ -22,7 +22,7 @@ const patrons = {
 const questExpeditions = [
   { id: 'prifddinas', root: "Plague's End", title: 'Otwórz bramy Prifddinas', reward: 'Miasto elfów z jednymi z najlepszych miejsc do skillowania.',
     patron: 'arianwyn', lines: ['Elfy nie zapominają przyjaciół. Droga do Prifddinas jest długa, ale znasz już jej początek.', 'Prifddinas jest bliżej, niż myślisz. Zostało kilka kroków.'] },
-  { id: 'ancient-curses', root: 'The Temple at Senntisten', title: 'Naucz się Ancient Curses', reward: 'Nowy zestaw modlitw bojowych.',
+  { id: 'ancient-curses', root: 'The Temple at Senntisten', title: 'Naucz się Ancient Curses', reward: 'Nowa księga prayerów.',
     patron: 'azzanadra', lines: ['Zawdzięczam Ci wolność. W Senntisten czeka coś, co pomoże Tobie.', 'Świątynia w Senntisten jest już blisko. Chodź.'] },
   { id: 'culinaromancer', root: 'Recipe for Disaster: Defeating the Culinaromancer', title: 'Pokonaj Culinaromancera', reward: 'Pełny dostęp do jego skrzyni, w tym do najlepszych metal gloves.',
     patron: 'cook', lines: ['Znów mam kłopot w kuchni. Tym razem większy niż brak jajka i mleka.', 'Goście prawie uratowani. Zostaje jeszcze ten, który zepsuł przyjęcie.'] },
@@ -39,7 +39,7 @@ const questExpeditions = [
     patron: 'martin', lines: ['Moje rośliny odżyły dzięki Tobie. Wróżkom też przydałaby się pomoc.', 'Wróżki potrzebują pomocy. Moje rośliny mówią, że warto.'] },
   { id: 'ancient-magicks', root: 'Desert Treasure', title: 'Zdobądź Ancient Magicks', reward: 'Druga księga czarów: krew, lód, dym i cień.',
     patron: 'terry', lines: ['Na pustyni znaleziono coś, czego nie umiem przeczytać. Przyda mi się ktoś z Twoim doświadczeniem.', 'Tabliczka z pustyni nadal czeka na wyjaśnienie.'] },
-  { id: 'sunshine', root: 'The World Wakes', title: 'Zdobądź Sunshine i Death’s Swiftness', reward: 'Dwie z najmocniejszych umiejętności dla magów i łuczników.',
+  { id: 'sunshine', root: 'The World Wakes', title: 'Zdobądź Sunshine i Death’s Swiftness', reward: 'Dwie z najmocniejszych ultimate abilities, dla Magic i Ranged.',
     // Quest nie wymaga poziomów, ale walczy się w nim z silnymi przeciwnikami.
     combat: 70 },
 ];
@@ -138,11 +138,11 @@ function maxCapePlan({ player, skills }) {
   const steps = skills.filter(skill => !hasCape(skill) && finite(skill.xp)).map(skill => stepLevel(player, skill.name, capeLevel))
     .sort((a, b) => a.remaining - b.remaining);
   const total = steps.reduce((sum, step) => sum + step.remaining, 0);
-  return { id: 'max-cape', title: 'Zdobądź Max Cape', reward: '99 w każdej z 29 umiejętności.', goalLabel: 'Max Cape', ready: [], levels: steps, steps,
-    left: 0, done: 0, checks: [], finished: !steps.length, note: `${skills.length - steps.length} z ${skills.length} umiejętności ma 99. Brakuje łącznie ${formatXP(total)} XP.` };
+  return { id: 'max-cape', title: 'Zdobądź Max Cape', reward: '99 w każdym z 29 skilli.', goalLabel: 'Max Cape', ready: [], levels: steps, steps,
+    left: 0, done: 0, checks: [], finished: !steps.length, note: `${skills.length - steps.length} z ${skills.length} skilli ma 99. Brakuje łącznie ${formatXP(total)} XP.` };
 }
 
-function skillPlan({ skill, level }, player) {
+function skillPlan({ skill, level }, player, catalog = null) {
   const xp = player.current.skills[skill];
   if (!finite(xp)) return null;
   const step = stepLevel(player, skill, level);
@@ -150,12 +150,20 @@ function skillPlan({ skill, level }, player) {
   let note = '';
   if (forecast.eta) note = `Ostatnio ${formatXP(forecast.pace.perDay)} XP dziennie. W tym tempie około ${longDate.format(forecast.eta)}.`;
   return { id: 'skill', skill, level, title: `Wbij ${goalName({ skill, level })}`, goalLabel: goalName({ skill, level }),
-    reward: level === capeLevel ? `Peleryna ${skill}.` : level && level === skillCap(skill) ? 'Prawdziwy limit tej umiejętności.' : level ? 'Poziom wybrany w karcie umiejętności.' : 'Limit XP jednej umiejętności.',
+    reward: level === capeLevel ? `Peleryna ${skill}.` : level && level === skillCap(skill) ? 'Prawdziwy limit tego skilla.' : level ? skillReward(skill, level, player, catalog) : 'Limit XP jednego skilla.',
     ready: [], levels: [step], steps: [step], left: 0, done: 0, checks: [], finished: forecast.remaining <= 0, note };
 }
 
+// Po co ten poziom: questy, które na niego czekają.
+function skillReward(skill, level, player, catalog) {
+  const quests = catalog ? questsUpTo(skillThresholds(skill, player, catalog), level) : [];
+  if (!quests.length) return 'Poziom wybrany przez Ciebie.';
+  return quests.length === 1 ? `Czeka na niego ${quests[0].title}.`
+    : `Czeka na niego ${plural(quests.length, ['quest', 'questy', 'questów'])}, w tym ${quests[0].title}.`;
+}
+
 function planFor(choice, context) {
-  if (choice.id === 'skill') return skillPlan(choice, context.player);
+  if (choice.id === 'skill') return skillPlan(choice, context.player, context.catalog);
   if (choice.id === 'quest-cape') return questCapePlan(context);
   if (choice.id === 'max-cape') return maxCapePlan(context);
   const expedition = questExpeditions.find(({ id }) => id === choice.id);
@@ -221,13 +229,13 @@ function suggestions(context) {
 
 // „3 questy · Dungeoneering 75” albo „526k XP”, czyli ile drogi zostało.
 function planDistance(plan) {
-  if (plan.note && plan.id === 'max-cape') return `${plural(plan.steps.length, ['umiejętność', 'umiejętności', 'umiejętności'])} do 99`;
+  if (plan.note && plan.id === 'max-cape') return `${plural(plan.steps.length, ['skill', 'skille', 'skilli'])} do 99`;
   if (plan.id === 'skill') return `${formatXP(plan.steps[0].remaining)} XP`;
   const parts = [plural(plan.left, ['quest', 'questy', 'questów'])];
   if (plan.id === 'quest-cape') return parts[0];
   if (!plan.levels.length) parts.push('poziomy masz');
   else if (plan.levels.length <= 2) parts.push(...plan.levels.map(step => `${step.name} ${step.target}`));
-  else parts.push(`${plan.levels.length} poziomów do wbicia`);
+  else parts.push(`${plural(plan.levels.length, ['poziom', 'poziomy', 'poziomów'])} do wbicia`);
   return parts.join(' · ');
 }
 
@@ -294,7 +302,7 @@ function renderChoices(context, body) {
     const all = element('ul', undefined, 'expedition-choices');
     all.append(...more.map(choiceCard));
     details.append(element('summary', `Inne wyprawy (${more.length})`), all,
-      element('p', 'Dowolny poziom ustawisz w karcie umiejętności: dotknij jej na liście umiejętności.', 'footnote'));
+      element('p', 'Dowolny poziom ustawisz w karcie skilla: dotknij go na liście skilli.', 'footnote'));
     nodes.push(details);
   }
   if (current) nodes.push(actionButton('Zostań przy obecnej', () => { expeditionList = false; renderPlanner(); showExpedition(); }, ''));
@@ -324,14 +332,18 @@ function routeMap(plan) {
   const lines = rows.length ? rows.map(y => [hub, [240, y], goal]) : [[hub, goal]];
   for (const line of lines) svg.append(make('polyline', { points: line.map(point => point.join()).join(' '), class: 'route-ahead' }));
   for (const [x, y] of shown.length ? [...shown, hub] : [hub]) svg.append(make('circle', { cx: x, cy: y, r: 3.4, class: 'route-star' }));
-  const short = text => text.length > 24 ? text.slice(0, 23).trimEnd() + '…' : text;
+  // Bez wspólnego początku podpisy części Recipe for Disaster różnią się od siebie.
+  const short = full => {
+    const text = full.replace(/^(Recipe for|Dimension of) Disaster: /, '');
+    return text.length > 24 ? text.slice(0, 23).trimEnd() + '…' : text;
+  };
   next.forEach((step, i) => {
     svg.append(make('circle', { cx: 240, cy: rows[i], r: 7, class: 'route-next' }),
       make('text', { x: 240, y: rows[i] + (rows[i] > 100 ? 20 : -12), 'text-anchor': 'middle', class: 'route-label' }, short(step.title)));
   });
   svg.append(make('path', { d: 'M318 58l4 9.5 10 .8-7.700 6.500 2.500 9.900-8.800-5.400-8.800 5.400 2.500-9.900-7.700-6.500 10-.8z', class: 'route-goal-star' }),
     make('path', { d: 'M309 63l18 18M327 63l-18 18', class: 'route-goal-cross' }),
-    make('text', { x: 346, y: next.length === 1 ? 98 : 50, 'text-anchor': 'end', class: 'route-label' }, short(plan.goalLabel)));
+    make('text', { x: 346, y: 94, 'text-anchor': 'end', class: 'route-label' }, short(plan.goalLabel)));
   if (plan.done) svg.append(make('text', { x: 14, y: 132, class: 'route-count' }, plan.done === 1 ? '1 quest już za Tobą' : `${plural(plan.done, ['quest', 'questy', 'questów'])} już za Tobą`));
   return svg;
 }
@@ -346,7 +358,7 @@ function levelRow(step) {
 
 function stepText(step) {
   if (step.kind === 'quest') return step.title;
-  if (step.kind === 'qp') return `Zbierz ${step.target} Quest Points`;
+  if (step.kind === 'qp') return `Zbierz ${step.target} QP`;
   return step.target ? `${step.name} ${step.target}` : `${step.name} 200m XP`;
 }
 

@@ -34,7 +34,7 @@ function skillSentence(name, threshold) {
 
 function openSkillCard(name, target = null) {
   if (!profilePlayer) return;
-  skillSheet ??= createSheet('skill-sheet', 'Zamknij kartę umiejętności');
+  skillSheet ??= createSheet('skill-sheet', 'Zamknij kartę skilla');
   skillCardState = { name, target, thresholds: [] };
   renderSkillCard();
   openSheet(skillSheet);
@@ -76,7 +76,7 @@ function renderSkillCard() {
   const { title, body } = skillSheet;
   title.replaceChildren(skillLabel(name), element('span', finite(real) ? number.format(real) : '—', 'sheet-level'));
   if (!finite(xp)) {
-    body.replaceChildren(element('p', 'Jagex nie podał XP tej umiejętności, więc nie da się policzyć drogi.', 'footnote'));
+    body.replaceChildren(element('p', 'Jagex nie podał XP tego skilla, więc nie da się policzyć drogi.', 'footnote'));
     return;
   }
   const level = finite(real) ? real : virtualLevel(name, xp);
@@ -122,7 +122,7 @@ function renderSkillCard() {
       if (target && !marks.includes(target)) marks.push(target);
       steps.append(...marks.sort((a, b) => a - b).map(value => {
         const button = actionButton('', () => pick(value), 'skill-step');
-        button.append(element('small', value === next ? 'następny' : questsUpTo(thresholds, value).length && thresholds.some(row => row.level === value) ? 'questy' : value === capeLevel ? 'peleryna' : value === skillCap(name) ? 'limit' : 'wybrany'), element('b', String(value)));
+        button.append(element('small', value === next && value !== capeLevel ? 'następny' : questsUpTo(thresholds, value).length && thresholds.some(row => row.level === value) ? 'questy' : value === capeLevel ? 'peleryna' : value === skillCap(name) ? 'limit' : 'wybrany'), element('b', String(value)));
         button.setAttribute('aria-pressed', String(value === target));
         return button;
       }));

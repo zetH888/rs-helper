@@ -146,7 +146,7 @@ function profileShare(player, skills) {
   const link = shareUrl({ nick: name });
   return {
     title: `Karta postaci ${name}`,
-    text: `${name} w RS Helper: poziom całkowity ${finite(completeTotal(current.levels)) ? number.format(completeTotal(current.levels)) : '—'}.`,
+    text: `${name} w RS Helper: total level ${finite(completeTotal(current.levels)) ? number.format(completeTotal(current.levels)) : '—'}.`,
     link,
     filename: `rs-helper-${nickKey(name).replace(/ /g, '_')}.png`,
     async paint(ctx, p) {
@@ -161,7 +161,7 @@ function profileShare(player, skills) {
       ctx.restore();
       draw.text(ctx, name, 46, 140, { font: `800 ${nameSize}px ${p.heading}`, color: p.title, max: 500 });
       const badges = [];
-      if (finite(current.combat)) badges.push(`Poziom bojowy ${number.format(current.combat)}`);
+      if (finite(current.combat)) badges.push(`Combat level ${number.format(current.combat)}`);
       const rank = current.hiscores?.overall?.rank;
       if (rank) badges.push(`Ranga #${number.format(rank)}`);
       draw.text(ctx, badges.join('   ·   '), 48, 182, { font: `700 22px ${p.body}`, color: p.ink, max: 500 });
@@ -170,9 +170,9 @@ function profileShare(player, skills) {
       const maxed = skills.filter(hasCape).length;
       const qp = snapshot.playerData.qp;
       const stats = [
-        ['Poziom całkowity', finite(total) ? number.format(total) : '—'],
-        ['Łączne XP', finite(current.total) ? formatXP(current.total) : '—'],
-        ['Punkty questowe', Number.isFinite(qp) ? number.format(qp) : '—'],
+        ['Total level', finite(total) ? number.format(total) : '—'],
+        ['Total XP', finite(current.total) ? formatXP(current.total) : '—'],
+        ['Quest Points', Number.isFinite(qp) ? number.format(qp) : '—'],
         ['Skille 99+', `${maxed} / ${skills.length || 29}`],
       ];
       stats.forEach(([label, value], i) => {

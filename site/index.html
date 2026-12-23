@@ -64,7 +64,7 @@
     </div>
     <nav id="profile-nav" aria-label="Sekcje profilu" hidden>
       <a class="tab" href="#profile" data-icon="hat">Profil</a>
-      <a class="tab" href="#skills" data-icon="stats">Umiejętności</a>
+      <a class="tab" href="#skills" data-icon="stats">Skille</a>
       <a class="tab" href="#history" data-icon="chart">Historia XP</a>
       <a class="tab" href="#activity" data-icon="book">Kronika</a>
       <a class="tab" href="#minigames" data-icon="trophy" hidden>Minigry</a>
@@ -88,7 +88,7 @@
       </form>
       <ul class="lookup-features">
         <li><span data-icon="target" data-icon-size="28"></span><span><b>Wyprawa</b> wybierasz cel, a strona pokazuje następny krok i co na niego zabrać</span></li>
-        <li><span data-icon="stats" data-icon-size="28"></span><span><b>Karta umiejętności</b> droga do 99 i limitu oraz questy, które blokuje skill</span></li>
+        <li><span data-icon="stats" data-icon-size="28"></span><span><b>Karta skilla</b> droga do 99 i limitu oraz questy, które blokuje skill</span></li>
         <li><span data-icon="book" data-icon-size="28"></span><span><b>Kronika</b> co się zmieniło, gdy Cię nie było, i Twoje najlepsze polowania</span></li>
       </ul>
       <a class="demo-link" href="?demo=1#profile" data-icon="scroll">Zobacz przykładowy profil Vicky_y</a>
@@ -123,7 +123,7 @@
           <div id="compare-summary"></div>
         </div>
         <section class="panel">
-          <div class="section-head"><h2>Umiejętności</h2><fieldset class="choices" id="rope-measure"><legend>Miara</legend><div class="choice-items"><label><input type="radio" name="rope-measure" value="xp" checked><span>XP</span></label><label><input type="radio" name="rope-measure" value="cap"><span>% drogi do limitu</span></label></div></fieldset><fieldset class="choices" id="skill-order"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="skill-order" value="gap" checked><span>Największa różnica</span></label><label><input type="radio" name="skill-order" value="game"><span>Jak w grze</span></label></div></fieldset></div>
+          <div class="section-head"><h2>Skille</h2><fieldset class="choices" id="rope-measure"><legend>Miara</legend><div class="choice-items"><label><input type="radio" name="rope-measure" value="xp" checked><span>XP</span></label><label><input type="radio" name="rope-measure" value="cap"><span>% drogi do limitu</span></label></div></fieldset><fieldset class="choices" id="skill-order"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="skill-order" value="gap" checked><span>Największa różnica</span></label><label><input type="radio" name="skill-order" value="game"><span>Jak w grze</span></label></div></fieldset></div>
           <p class="footnote" id="rope-hint">Dłuższy pasek ma ten, kto wygrywa. Dotknij wiersza, żeby zobaczyć dokładne liczby.</p>
           <div id="compare-skills"></div>
           <details id="compare-ties" class="compare-ties" hidden><summary></summary><div id="compare-tie-table"></div></details>
@@ -151,7 +151,7 @@
       <div class="hero-text">
         <p class="eyebrow">RuneScape 3 · Karta postaci</p>
         <h1 id="player" tabindex="-1">Vicky_y</h1>
-        <ul class="hero-badges" id="hero-badges" aria-label="Poziom bojowy i ranga"></ul>
+        <ul class="hero-badges" id="hero-badges" aria-label="Combat level i ranga"></ul>
         <button type="button" class="metal-toggle" id="metal-toggle" aria-pressed="true" hidden></button>
         <p class="stamp" id="snapshot">Wczytywanie danych z Jagex…</p>
       </div>
@@ -161,9 +161,9 @@
         <button id="profile-share" type="button" class="share-button" data-icon="share" data-icon-size="18"><span>Udostępnij</span></button>
       </div>
       <dl class="stats" aria-label="Statystyki postaci">
-        <div><dt>Poziom całkowity</dt><dd id="total-level">—</dd></div>
-        <div><dt>Łączne XP</dt><dd><span id="total-xp">—</span><small id="xp-trend" class="trend" hidden></small></dd></div>
-        <div><dt>Punkty questowe</dt><dd><span id="quest-points">—</span><small id="quest-max"></small><span class="meter" id="qp-meter" hidden><span></span></span></dd></div>
+        <div><dt>Total level</dt><dd id="total-level">—</dd></div>
+        <div><dt>Total XP</dt><dd><span id="total-xp">—</span><small id="xp-trend" class="trend" hidden></small></dd></div>
+        <div><dt>Quest Points</dt><dd><span id="quest-points">—</span><small id="quest-max"></small><span class="meter" id="qp-meter" hidden><span></span></span></dd></div>
         <div><dt>Questy ukończone*</dt><dd><span id="completed">—</span><small id="completed-max"></small><span class="meter" id="completed-meter" hidden><span></span></span></dd></div>
       </dl>
     </section>
@@ -194,8 +194,8 @@
       <div class="section-head">
         <h2 id="history-title" data-icon="chart" data-icon-size="24">Historia XP</h2>
         <div class="history-controls" role="group" aria-label="Seria XP">
-          <button type="button" id="history-total" aria-pressed="true">Łączne XP</button>
-          <button type="button" id="history-pick" aria-haspopup="dialog" aria-controls="history-skills">Umiejętności</button>
+          <button type="button" id="history-total" aria-pressed="true">Total XP</button>
+          <button type="button" id="history-pick" aria-haspopup="dialog" aria-controls="history-skills">Skille</button>
           <button type="button" id="history-ghost" aria-pressed="false" title="Wyścig z własnym tempem z poprzedniego okresu" hidden>Duch</button>
         </div>
       </div>
@@ -206,12 +206,12 @@
       </div>
       <dialog id="history-skills" aria-labelledby="history-skills-title">
         <form method="dialog" class="section-head">
-          <h2 id="history-skills-title">Wybierz umiejętność</h2>
-          <button aria-label="Zamknij wybór umiejętności">×</button>
+          <h2 id="history-skills-title">Wybierz skill</h2>
+          <button aria-label="Zamknij wybór skilli">×</button>
         </form>
         <label>Szukaj <input type="search" id="history-skill-search" autofocus autocomplete="off"></label>
         <div id="history-skill-results" class="history-skill-grid"></div>
-        <p id="history-skill-empty" role="status" hidden>Brak pasujących umiejętności.</p>
+        <p id="history-skill-empty" role="status" hidden>Brak pasujących skilli.</p>
       </dialog>
       <p class="history-summary" id="history-summary">Wczytywanie odczytu…</p>
       <div id="history-plot" class="history-plot" hidden>
@@ -283,27 +283,27 @@
         <div><button type="button" id="previous" disabled>Poprzednie</button>
         <button type="button" id="next" disabled>Następne</button></div>
       </div>
-      <p class="footnote">* Kafelek „Questy ukończone” liczy questy tak jak gra. Lista obejmuje też miniquesty, podquesty i questy sezonowe. Punkty questowe pochodzą z łącznego wyniku podanego przez Jagex.</p>
+      <p class="footnote">* Kafelek „Questy ukończone” liczy questy tak jak gra. Lista obejmuje też miniquesty, podquesty i questy sezonowe. Quest Points pochodzą z łącznego wyniku podanego przez Jagex.</p>
     </section>
     </div>
-    <aside class="profile-side" aria-label="Statystyki umiejętności">
+    <aside class="profile-side" aria-label="Statystyki skilli">
       <section class="panel" id="skills" aria-labelledby="skills-title">
         <div class="section-head">
-          <h2 id="skills-title" data-icon="stats" data-icon-size="24">Umiejętności</h2>
+          <h2 id="skills-title" data-icon="stats" data-icon-size="24">Skille</h2>
           <span class="aside" id="skill-count"></span>
         </div>
         <div class="near-levels" id="near-levels" hidden>
           <h3>Najbliższe awanse</h3>
           <ul id="near-list"></ul>
         </div>
-        <div class="view-group" role="group" aria-label="Widok umiejętności">
-          <button type="button" data-skill-view="classic" aria-pressed="true" title="Zakładka umiejętności jak w grze" data-icon="stats" data-icon-size="22"><span>Jak w grze</span></button>
+        <div class="view-group" role="group" aria-label="Widok skilli">
+          <button type="button" data-skill-view="classic" aria-pressed="true" title="Zakładka skilli jak w grze" data-icon="stats" data-icon-size="22"><span>Jak w grze</span></button>
           <button type="button" data-skill-view="gains" aria-pressed="false" title="Zdobyte XP: dziś, 7 i 30 dni" data-icon="chart" data-icon-size="22"><span>Przyrosty</span></button>
         </div>
         <ul id="skill-list" class="skill-grid"></ul>
         <div id="skill-gains" class="skill-gains" hidden></div>
-        <div class="skill-total"><span>Poziom całkowity</span><b id="skill-total">—</b></div>
-        <p class="skill-hint"><span class="hint-hover">Kliknij umiejętność, żeby zobaczyć jej drogę.</span><span class="hint-touch">Dotknij umiejętności, żeby zobaczyć jej drogę.</span></p>
+        <div class="skill-total"><span>Total level</span><b id="skill-total">—</b></div>
+        <p class="skill-hint"><span class="hint-hover">Kliknij skill, żeby zobaczyć jego drogę.</span><span class="hint-touch">Dotknij skilla, żeby zobaczyć jego drogę.</span></p>
       </section>
     </aside>
     </div>

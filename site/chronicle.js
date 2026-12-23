@@ -43,7 +43,9 @@ function visitChanges(player, base) {
 
 const weekday = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'long' });
 const sinceDay = { poniedziałek: 'poniedziałku', wtorek: 'wtorku', środa: 'środy', czwartek: 'czwartku', piątek: 'piątku', sobota: 'soboty', niedziela: 'niedzieli' };
-const monthDay = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'long' });
+const monthDayYear = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'long', year: 'numeric' });
+const thisYearDay = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'long' });
+const monthDay = { format: time => (isThisYear(time) ? thisYearDay : monthDayYear).format(time) };
 function sinceText(at) {
   const time = Date.parse(at);
   const days = Math.round((Date.parse(warsawDay.format(Date.now())) - Date.parse(warsawDay.format(time))) / dayMs);
@@ -173,16 +175,19 @@ function buildChapters(events) {
     const depth = Math.max(0, ...run.map(row => Number(row.event.text?.match(/^Dungeon floor (\d+) reached/)?.[1] ?? 0)));
     if (run.length < 3 || !depth) continue;
     const level = Math.max(0, ...run.map(row => levelOf(row.event)?.level ?? 0));
-    const bosses = run.reduce((sum, row) => sum + (parseKill(row.event.text)?.count ?? 0), 0);
+    const bosses = run.reduce((sum, row) => sum + (row.event.type === 'rs_plog_dungeons_boss_kills' ? parseKill(row.event.text)?.count ?? 1 : 0), 0);
     add('dungeon', run, { icon: 'search', title: 'W głąb Daemonheim', text: `Nowe najgłębsze piętro: ${depth}`,
-      tiles: [[depth, 'piętro'], ...(level ? [[level, 'Dungeoneering']] : []), ...(bosses ? [[bosses, 'pokonanych bossów']] : [])] });
+      tiles: [[depth, 'piętro'], ...(level ? [[level, 'Dungeoneering']] : []), ...(bosses ? [[bosses, plural(bosses, ['pokonany boss', 'pokonani bossowie', 'pokonanych bossów']).replace(/^\S+\s/, '')]] : [])] });
   }
 
   // Ukończony quest: tytuł po naszemu, a opowieść oddajemy grze.
-  for (const row of rows.filter(({ event }) => event.type === 'rs_plog_quest')) {
+  const finished = rows.filter(({ event }) => event.type === 'rs_plog_quest');
+  for (const row of finished) {
     const title = row.event.text?.match(/^Quest complete: (.+?)\.*$/)?.[1];
     if (!title) continue;
-    const points = rows.filter(({ event, time }) => event.type === 'rs_plog_qp_milestone' && Math.abs(time - row.time) < 3_600_000);
+    const points = rows.filter(({ event, time }) => event.type === 'rs_plog_qp_milestone' && Math.abs(time - row.time) < 3_600_000 &&
+      // Próg należy do najbliższego questa, więc drugi quest z tej samej godziny go nie powtarza.
+      finished.every(other => Math.abs(time - row.time) <= Math.abs(time - other.time)) && !used.has(event));
     const qp = points[0]?.event.text?.match(/^(\d+)/)?.[1];
     add('quest', [row, ...points], { icon: 'scroll', title, text: qp ? `Quest ukończony. To już ${qp} Quest Points` : 'Quest ukończony', quote: row.event.details });
   }

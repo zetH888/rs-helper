@@ -15,10 +15,24 @@ const eventLabels = {
   rs_plog_special_event: 'Zdarzenie',
   rs_plog_dungeons_deepest_level: 'Daemonheim',
   rs_plog_dungeons_boss_kills: 'Daemonheim',
+  rs_plog_dungeons_found_book: 'Daemonheim',
+  rs_plog_dungeons_spend_token: 'Daemonheim',
+  rs_plog_levelup_all_milestone: 'Poziom',
+  rs_plog_levelup_total_milestone: 'Poziom',
+  rs_plog_item_found: 'Drop',
+  rs_plog_item_found_nowhere: 'Drop',
+  rs_plog_finished_trail: 'Clue scroll',
+  rs_plog_champions_challenge: 'Wyzwanie',
+  rs_plog_music_milestone: 'Muzyka',
 };
 const eventTranslations = new Map([
   ['Completed a tetracompass.', 'Ukończono tetracompass.'],
   ['I killed a boss monster in Daemonheim.', 'Pokonano bossa w Daemonheim.'],
+  ['Solved an archaeological mystery.', 'Rozwiązano zagadkę archeologiczną.'],
+  ['Visited my Clan Citadel.', 'Odwiedzono Clan Citadel.'],
+  ['Capped at my Clan Citadel.', 'Osiągnięto tygodniowy limit surowców w Clan Citadel.'],
+  ['Unlocked all spells on the Livid Farm.', 'Odblokowano wszystkie czary z Livid Farm.'],
+  ['Large amount of coins obtained.', 'Wygrano dużo monet w Treasure Hunter.'],
 ]);
 
 // Jagex podaje jedno zabójstwo bez liczby („I killed  Nex.”), a kilka w liczbie mnogiej („I killed 4 Nexes.”).
@@ -26,6 +40,7 @@ const eventTranslations = new Map([
 const pluralBosses = new Map([
   ['nexes', 'Nex'], ["croesus's", 'Croesus'], ['lords & ladies ghrazi', 'Lord & Lady Ghrazi'],
   ['zemouregals & vorkaths', 'Zemouregal & Vorkath'],
+  ['dagannoth king', 'Dagannoth Kings'],
   // Te nazwy kończą się na „s” także w grze.
   ['dagannoth kings', 'Dagannoth Kings'], ['gate of elidinis', 'Gate of Elidinis'], ['croesus', 'Croesus'],
   ['twin furies', 'Twin Furies'], ['barrows brothers', 'Barrows Brothers'],
@@ -46,14 +61,23 @@ function parseKill(text) {
 }
 const killText = ({ count, npc }) => count === null ? `Pokonano wiele razy: ${npc}.`
   : `Pokonano: ${npc}${count > 1 ? ` ×${number.format(count)}` : ''}.`;
+const clueTiers = { Easy: 'easy', Medium: 'medium', Hard: 'hard', Elite: 'elite', Master: 'master' };
 // Jagex writes the adventurer's log in English; known phrasings get a Polish line.
 const eventPatterns = [
   [/^I levelled my (.+?) skill, I am now level (\d+)\.$/, (_, skill, level) => `${skill} osiąga poziom ${level}.`, 'details'],
   [/^I found (?:an? |some |the )?(.+?)\.?$/, (_, item) => `Zdobyto przedmiot: ${item}.`],
-  [/^(\d+) Quest Points obtained\.?$/, (_, points) => `Zdobyto ${points} punktów questowych.`],
+  [/^(\d+) Quest Points obtained\.?$/, (_, points) => `Masz już ${points} Quest Points.`],
   [/^Quest complete: (.+?)\.*$/, (_, quest) => `Ukończono quest: ${quest}.`],
   [/^Dungeon floor (\d+) reached\.?$/, (_, floor) => `Daemonheim: nowe najgłębsze piętro ${floor}.`],
-  [/^(\d+)XP in (.+?)\.?$/, (_, xp, skill) => `${formatXP(Number(xp))} XP w umiejętności ${skill}.`],
+  [/^Levelled all skills over (\d+)\.?$/, (_, level) => `Każdy skill ma już co najmniej poziom ${level}.`],
+  [/^(\d+) Total levels gained\.?$/, (_, level) => `Total level ${level}.`],
+  [/^(\d+) songs unlocked\.?$/, (_, count) => `Masz już ${plural(Number(count), ['utwór', 'utwory', 'utworów'])} z gry.`],
+  [/^Daemonheim's history uncovered, (\d+) volumes? found\.?$/, (_, count) => `Daemonheim: masz już ${plural(Number(count), ['tom', 'tomy', 'tomów'])} historii.`],
+  [/^Maintained Clan Fealty (\d+)\.?$/, (_, rank) => `Utrzymano Clan Fealty na randze ${rank}.`],
+  [/^(Easy|Medium|Hard|Elite|Master) treasure trail completed\.?$/, (_, tier) => `Ukończono ${clueTiers[tier]} clue scroll.`],
+  [/^Challenged by (?:the )?(.+? Champion)\.?$/, (_, champion) => `Wyzwanie rzuca ${champion}.`],
+  [/^(.+?)( prayer)? bought\.$/, (_, name, prayer) => `Kupiono za tokeny z Daemonheim: ${prayer ? 'prayer ' : ''}${name}.`],
+  [/^(\d+)XP in (.+?)\.?$/, (_, xp, skill) => `${formatXP(Number(xp))} XP w ${skill}.`],
 ];
 
 function describeEvent(event) {
@@ -63,6 +87,8 @@ function describeEvent(event) {
     const match = event[field]?.match(pattern);
     if (match) return format(...match);
   }
+  // „I've done a special event.” nic nie mówi; treść jest dopiero w opisie.
+  if (event.text === "I've done a special event." && event.details) return event.details;
   return eventTranslations.get(event.text) ?? event.text;
 }
 const number = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
@@ -92,6 +118,10 @@ const shortDate = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', 
 const chatDate = new Intl.DateTimeFormat('pl-PL', {
   timeZone: 'Europe/Warsaw', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
 });
+// Dziennik nieaktywnej postaci sięga kilka lat wstecz, więc data spoza bieżącego roku dostaje rok.
+const warsawYear = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Warsaw', year: 'numeric' });
+const isThisYear = time => warsawYear.format(time) === warsawYear.format(Date.now());
+const oldChatDate = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'short', year: 'numeric' });
 const pluralRules = new Intl.PluralRules('pl-PL');
 function plural(count, forms) {
   // forms: [1, 2–4, 5+], np. ['wpis', 'wpisy', 'wpisów'].
@@ -146,7 +176,7 @@ function renderSkills(skills) {
   profileSkills = skills;
   const ordered = [...skills].sort((a, b) => gameSkillOrder.indexOf(a.name) - gameSkillOrder.indexOf(b.name));
   get('skill-count').textContent = `99+: ${skills.filter(hasCape).length} z ${skills.length}`;
-  get('skill-count').title = 'Max Cape wymaga 99 w każdej umiejętności. Prawdziwy limit to 99, 110 albo 120, zależnie od umiejętności.';
+  get('skill-count').title = 'Max Cape wymaga 99 w każdym skillu. Prawdziwy limit to 99, 110 albo 120, zależnie od skilla.';
   const nearest = nearestLevels(skills, 1)[0];
   get('skill-list').replaceChildren(...ordered.map(skill => skillCard(skill, nearest?.skill === skill ? nearest.progress : null)));
 }
@@ -167,7 +197,7 @@ function skillCard(skill, near) {
   const open = element('button', undefined, 'skill-open');
   open.type = 'button';
   open.setAttribute('aria-haspopup', 'dialog');
-  open.setAttribute('aria-label', `${skill.name}${finite(skill.level) ? ` ${skill.level}` : ''}: karta umiejętności`);
+  open.setAttribute('aria-label', `${skill.name}${finite(skill.level) ? ` ${skill.level}` : ''}: karta skilla`);
   open.addEventListener('click', () => { hideTouchTip(); openSkillCard(skill.name); });
   open.dataset.tip = [
     skill.name,
@@ -246,7 +276,7 @@ function groupEvents(events) {
 
 const eventFilters = {
   all: () => true,
-  levels: event => ['rs_plog_levelup_count', 'rs_plog_xp_milestone'].includes(event.type),
+  levels: event => ['rs_plog_levelup_count', 'rs_plog_levelup_all_milestone', 'rs_plog_levelup_total_milestone', 'rs_plog_xp_milestone'].includes(event.type),
   quests: event => ['rs_plog_quest', 'rs_plog_qp_milestone'].includes(event.type),
   other: event => !eventFilters.levels(event) && !eventFilters.quests(event),
 };
@@ -271,7 +301,7 @@ function renderEvents(events = profileEvents) {
   profileEvents = events;
   function itemFor({ event, entries, count, npc }) {
     const item = element('li');
-    const time = element('time', chatDate.format(new Date(event.date)));
+    const time = element('time', (isThisYear(Date.parse(event.date)) ? chatDate : oldChatDate).format(new Date(event.date)));
     time.dateTime = event.date;
     time.title = date.format(new Date(event.date));
     const type = element('span', eventLabels[event.type] ?? 'Zdarzenie', 'event-type visually-hidden');
@@ -289,7 +319,7 @@ function renderEvents(events = profileEvents) {
     } else item.append(time, type, grouped ? element('p', killText({ count, npc })) : chatText(event));
     if (grouped) {
       const oldest = new Date(entries.at(-1).date);
-      const note = element('small', `${entries.length} wpisów od ${shortDate.format(oldest)}`, 'event-group');
+      const note = element('small', `${plural(entries.length, ['wpis', 'wpisy', 'wpisów'])} od ${(isThisYear(oldest) ? shortDate : oldChatDate).format(oldest)}`, 'event-group');
       note.title = entries.map(entry => `${date.format(new Date(entry.date))} · ${describeEvent(entry)}`).join('\n');
       item.append(note);
     }
@@ -373,9 +403,9 @@ function renderHeroBadges(current) {
     if (tip) item.title = tip;
     badges.push(item);
   };
-  if (finite(current.combat)) badge('swords', 'Poziom bojowy', number.format(current.combat), 'Wzór z RS3: najwyższy styl walki, obrona, zdrowie, połowa modlitwy i przywołania. Maksimum to 152.');
+  if (finite(current.combat)) badge('swords', 'Combat level', number.format(current.combat), 'Wzór z RS3: najwyższy styl walki, obrona, zdrowie, połowa modlitwy i przywołania. Maksimum to 152.');
   const rank = current.hiscores?.overall?.rank;
-  if (rank) badge('trophy', 'Ranga', '#' + number.format(rank), 'Miejsce w ogólnym rankingu HiScores (poziom całkowity, potem XP).');
+  if (rank) badge('trophy', 'Ranga', '#' + number.format(rank), 'Miejsce w ogólnym rankingu HiScores (total level, potem XP).');
   get('hero-badges').replaceChildren(...badges);
   get('hero-badges').hidden = !badges.length;
 }
@@ -446,6 +476,9 @@ function showProfile() {
 
 function openLookup(name) {
   if (!validNick(name)) {
+    // Podpowiedź i przycisk po poprzednim błędzie dotyczyły innego nicku.
+    get('search-help').hidden = true;
+    get('search-status').dataset.state = 'error';
     get('search-status').textContent = 'Wpisz poprawny nick RuneScape, maksymalnie 12 znaków.';
     return;
   }
@@ -862,7 +895,7 @@ for (const type of ['scroll', 'resize']) {
 
 get('player-search').addEventListener('submit', event => {
   event.preventDefault();
-  openLookup(get('player-name').value.trim());
+  openLookup(typedNick(get('player-name')));
 });
 if (api) {
   get('lookup-submit').textContent = 'Sprawdź profil';

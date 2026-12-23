@@ -157,7 +157,7 @@ function ghostNodes(race, width) {
   nodes.push(ropeHead('Ty teraz', 'Duch'), make(rows.slice(0, 6)));
   if (rows.length > 6) {
     const more = element('details', undefined, 'rope-more');
-    more.append(element('summary', `Pozostałe umiejętności (${rows.length - 6})`), make(rows.slice(6)));
+    more.append(element('summary', `Pozostałe skille (${rows.length - 6})`), make(rows.slice(6)));
     nodes.push(more);
   }
   nodes.push(element('p', `Duch to Twoje własne tempo z poprzedniego okresu: ${shortDate.format(race.earlier)} – ${shortDate.format(race.start)}. Ty: ${shortDate.format(race.start)} – ${shortDate.format(race.now)}.`, 'footnote'));
