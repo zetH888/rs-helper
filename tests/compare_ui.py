@@ -974,6 +974,9 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.set_viewport_size({"width": 1100, "height": 700})
         await p.goto(self.url + "?demo=1#profile")
         await expect(p.locator(".skill-open")).to_have_count(29)
+        # Panel skilli wyższy niż okno pokazuje swój dół w trakcie czytania.
+        await p.evaluate("scrollTo(0, 1500)")
+        await expect(p.locator(".skill-total")).to_be_in_viewport(ratio=1)
         # Okno wyboru skilla otwiera się tam, gdzie czytasz, a nie na początku strony.
         pick = p.locator("#history-pick")
         await pick.scroll_into_view_if_needed()
@@ -992,9 +995,6 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.keyboard.press("Escape")
         await expect(p.locator("#skill-sheet")).to_be_hidden()
         await expect(tile).to_be_focused()
-        # Panel skilli wyższy niż okno pokazuje swój dół w trakcie czytania.
-        await p.evaluate("scrollTo(0, 1500)")
-        await expect(p.locator(".skill-total")).to_be_in_viewport(ratio=1)
 
     async def test_skill_card_sets_expedition(self):
         p = self.page
