@@ -565,6 +565,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(dialog.locator("img")).to_have_attribute("src", re.compile("^blob:"))
         await expect(dialog.locator("input")).to_have_value(re.compile(r"\?nick=North%20Knight$"))
         await dialog.get_by_role("button", name="Zamknij udostępnianie").click()
+        # Okno zdejmuje też swój wpis z historii; dopiero potem można iść dalej.
+        await p.wait_for_function("!history.state?.sheet")
         # Stara odpowiedź Workera: bez rang i minigier, poziom bojowy liczy się z poziomów.
         await p.goto(self.url + "?nick=Second Miner")
         await expect(p.locator("#player")).to_have_text("Second Miner")
@@ -639,6 +641,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(dialog.locator("img")).to_have_attribute("src", re.compile("^blob:"))
         await expect(dialog.locator("input")).to_have_value(re.compile(r"\?vs=North%20Knight,Second%20Miner#compare$"))
         await dialog.get_by_role("button", name="Zamknij udostępnianie").click()
+        # Okno zdejmuje też swój wpis z historii; dopiero potem można iść dalej.
+        await p.wait_for_function("!history.state?.sheet")
         # Powrót do wyszukiwarki zdejmuje pojedynek z adresu.
         await p.locator(".back-link").click()
         await expect(p).not_to_have_url(re.compile("vs="))
@@ -761,7 +765,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         p = self.page
         snap = fixture(0)
         quest = lambda title, status, qp, eligible=True: {"title": title, "status": status, "qp": qp, "eligible": eligible, "difficulty": 0, "members": True}
-        snap["playerData"].update(qp=10, qp_max=10, quests={
+        snap["playerData"].update(qp=1, qp_max=6, quests={
             "534": quest("All Souls' Eve", "NOT_STARTED", 0), "173": quest("Sheep Shearer (miniquest)", "NOT_STARTED", 0),
             "470": quest("The Vault of Shadows", "NOT_STARTED", 0), "81": quest("Tears of Guthix", "COMPLETED", 1),
             "160": quest("While Guthix Sleeps", "NOT_STARTED", 5, False)})
@@ -780,6 +784,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await sleeps.locator("summary").first.click()
         await expect(sleeps.locator(".quest-blockers")).to_contain_text("RuneScape Wiki")
         await expect(sleeps.locator(".quest-blockers")).not_to_contain_text("Tears of Guthix")
+        snap["playerData"]["qp"] = 6
         snap["playerData"]["quests"] = {"81": quest("Tears of Guthix", "COMPLETED", 1), "534": quest("All Souls' Eve", "NOT_STARTED", 0)}
         await p.reload()
         await expect(p.locator("#cape-row")).to_contain_text("Quest Cape")
@@ -790,12 +795,54 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({t for t in [*catalog["ids"].values(), *catalog["titles"].values()] if t not in known}, set())
         for title, entry in catalog["quests"].items():
             for text in entry.get("manual", []):
-                self.assertNotRegex(text, r"[{}|]|\[\[|\b(or|for|of)$", title)
+                self.assertNotRegex(text, r"[{}|]|\[\[|\b(or|for|of)$|\((or )?to (buy|enter)|\(\)", title)
             for required in entry.get("requires", []):
                 # Druga nazwa tego samego questa ukryłaby jego status w profilu.
                 self.assertFalse(required.endswith(" (quest)") and required[:-8] in known, required)
         for quest_id, quest in SAMPLE["playerData"]["quests"].items():
             self.assertIn(quest_id, catalog["ids"], quest["title"])
+
+    async def test_replayed_quest_and_settled_conditions(self):
+        """Powtarzana Dimension of Disaster zostaje ukończona, a spełnionych warunków nie trzeba sprawdzać w grze."""
+        p = self.page
+        snap = copy.deepcopy(SAMPLE)
+        snap.pop("hiscores", None)
+        data = snap["playerData"]
+        data["name"] = "Replayer"
+        by_title = {quest["title"]: quest for quest in data["quests"].values()}
+        for title, quest in by_title.items():
+            quest["status"] = "NOT_STARTED" if title.startswith("Dimension of Disaster") else "COMPLETED"
+        by_title["Dimension of Disaster"]["status"] = "STARTED"
+        # Bez kompletu QP: w nadwyżce widać dziesięć punktów z powtarzanego questa.
+        by_title["Swan Song"].update(status="NOT_STARTED", eligible=False)
+        data["qp"] = data["qp_max"] - by_title["Swan Song"]["qp"]
+        self.snapshots["Replayer"] = snap
+        await p.goto(self.url + "?nick=Replayer")
+        await expect(p.locator("#quest-cape")).to_contain_text("brakuje 1 questa")
+        # Przed pierwszym ukończeniem nadwyżki nie ma, więc quest zostaje na liście.
+        data["qp"] -= sum(quest["qp"] for title, quest in by_title.items() if title.startswith("Dimension of Disaster"))
+        await p.reload()
+        await expect(p.locator("#quest-cape")).to_contain_text("brakuje 2 questów")
+        checks = await p.evaluate("""async () => {
+          const catalog = await loadQuestCatalog();
+          const met = (text, player = profilePlayer) => conditionMet(text, player, catalog);
+          const weak = { ...profilePlayer, current: { ...profilePlayer.current, levels: { Attack: 60, Strength: 60, Defence: 1 } } };
+          const guild = catalog.quests['While Guthix Sleeps'].manual.find(text => text.includes("Warriors' Guild"));
+          return [met('Ability to enter Morytania'), met('Częściowe ukończenie — Swan Song'), met('125 Kudos'), met(guild), met(guild, weak),
+            provenByLater('Anachronia base camp tutorial', profilePlayer, catalog), inventionLock({ Crafting: 80, Divination: 79, Smithing: 1 })];
+        }""")
+        self.assertEqual(checks, [True, False, False, True, False, True, "Invention odblokujesz po wbiciu 80 w Divination i Smithing."])
+
+    async def test_backpack_lists_parts_and_tool_belt(self):
+        items = await self.page.evaluate("""() => [
+          packItem('Ring of charos (a)\\n- or 5,000 coins'),
+          packItem('Knife (tool belt works; can be obtained during quest)'),
+          packItem('Secateurs (tool belt will not work, can be obtained during the quest)'),
+          packList('X', { manual: ['Przedmioty — Obtained during quest\\n- Cabbage', 'Przedmioty — For the ritual\\n- 4 light sources', '125 Kudos'] })]""")
+        self.assertEqual(items[0], {"name": "Ring of charos (a)", "note": "", "parts": ["or 5,000 coins"]})
+        self.assertEqual(items[1]["note"], "wystarczy ten z tool belt, można zdobyć w trakcie questa")
+        self.assertIn("will not work", items[2]["note"])
+        self.assertEqual(items[3], {"items": ["For the ritual\n- 4 light sources"], "checks": ["125 Kudos"]})
 
     async def test_boss_kills_share_one_polish_entry(self):
         p = self.page
@@ -1021,6 +1068,53 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.locator(".duel-share").click()
         await expect(p.locator("#share-dialog input")).to_have_value(
             re.compile(r"\?vs=Second%20Miner,Third%20Knight,North%20Knight#compare$"))
+
+    async def test_back_closes_share_and_leaves_pending_search(self):
+        p = self.page
+        async def lookup(name):
+            await p.locator("#change-player").click()
+            await p.locator("#player-name").fill(name)
+            await p.locator("#lookup-submit").click()
+        await p.goto(self.url + "?nick=North%20Knight")
+        await expect(p.locator("#player")).to_have_text(NAMES[0])
+        await lookup(NAMES[1])
+        await expect(p.locator("#player")).to_have_text(NAMES[1])
+        # „Wstecz” zdejmuje okno udostępniania, a gracz pod spodem zostaje ten sam.
+        await p.locator("#profile-share").click()
+        await expect(p.locator("#share-dialog img")).to_have_attribute("src", re.compile("^blob:"))
+        await p.go_back()
+        await expect(p.locator("#share-dialog")).to_be_hidden()
+        await expect(p.locator("#player")).to_have_text(NAMES[1])
+        # „Wstecz” w trakcie pobierania wraca do gracza, od którego się wyszło.
+        self.delays[NAMES[2]] = asyncio.Event()
+        await lookup(NAMES[2])
+        await expect(p.locator("#search-status")).to_contain_text("Pobieram profil")
+        await p.go_back()
+        await expect(p.locator("#profile")).to_be_visible()
+        await expect(p.locator("#player")).to_have_text(NAMES[1])
+        await expect(p).to_have_url(re.compile("nick=Second"))
+        # Profil, który doszedł już po przejściu do porównania, nie zmienia jego tytułu.
+        await lookup(NAMES[2])
+        await p.locator(".compare-link").click()
+        await self.compare(NAMES[:2])
+        self.delays[NAMES[2]].set()
+        await expect(p.locator("#player")).to_have_text(NAMES[2])
+        await expect(p).to_have_title(f"{NAMES[0]} vs {NAMES[1]} · RS Helper")
+
+    async def test_longest_nicks_fit_narrow_duel(self):
+        p = self.page
+        wide = ["WWWWWWWWWWWW", "MMMMMMMMMMMM"]
+        for name, source in zip(wide, NAMES):
+            self.snapshots[name] = copy.deepcopy(self.snapshots[source])
+            self.snapshots[name]["playerData"]["name"] = name
+        await p.set_viewport_size({"width": 320, "height": 640})
+        await p.goto(self.url + "?vs=" + ",".join(wide) + "#compare")
+        await expect(p.locator(".duel-score")).to_be_visible()
+        for style in ["Styl Old School", "Styl RuneScape 3"]:
+            await p.get_by_role("button", name=style).click()
+            self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"), style)
+            tallest = await p.locator(".verdict-facts dd").evaluate_all("d => Math.max(...d.map(e => e.offsetHeight))")
+            self.assertLess(tallest, 70, style)
 
     async def test_touch_tip_quest_jump_and_pagination(self):
         context = await self.browser.new_context(viewport={"width": 393, "height": 760}, has_touch=True, is_mobile=True,

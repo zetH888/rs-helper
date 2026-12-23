@@ -52,6 +52,12 @@ const skillCaps = new Map(Object.entries(raisedCaps).flatMap(([cap, names]) => n
 const skillCap = name => skillCaps.get(name) ?? 99;
 // Max Cape i skillcape wymagają 99, także w Invention.
 const capeLevel = 99;
+// Invention to jedyny skill z progiem wejścia; boosty go nie obchodzą (runescape.wiki/w/Invention).
+const inventionNeeds = ['Crafting', 'Divination', 'Smithing'];
+const inventionLock = levels => {
+  const missing = inventionNeeds.filter(name => finite(levels?.[name]) && levels[name] < 80);
+  return missing.length ? `Invention odblokujesz po wbiciu 80 w ${missing.join(' i ').replace(/ i (?=.* i )/, ', ')}.` : '';
+};
 
 function virtualLevel(name, xp) {
   if (!Number.isFinite(xp)) return null;
@@ -179,12 +185,28 @@ function questRecords(raw) {
   return records;
 }
 
+// Dimension of Disaster można powtarzać, a Jagex pokazuje wtedy jej części jako nieukończone, choć Quest Points i Quest Cape zostają.
+// O ukończeniu świadczy więc nadwyżka QP nad sumą z ukończonych questów. Suma bywa rozjechana o 1–2 QP nawet bez powtórki,
+// stąd próg 3 QP i zapas 1 QP. Komplet QP oznacza, że każdy quest z punktami jest ukończony.
+function playerQuests(player) {
+  const records = questRecords(player.quests);
+  const points = list => list.reduce((sum, [, quest]) => sum + (quest.qp ?? 0), 0);
+  const open = [...records].filter(([, quest]) => quest.status !== 'COMPLETED' && quest.qp > 0);
+  const { qp, qp_max: max } = player;
+  if (!open.length || !finite(qp)) return records;
+  const surplus = qp - points([...records].filter(([, quest]) => quest.status === 'COMPLETED'));
+  const replay = open.filter(([, quest]) => /^Dimension of Disaster\b/.test(quest.title));
+  const settled = max > 0 && qp >= max ? open : surplus >= 3 && surplus >= points(replay) - 1 ? replay : [];
+  for (const [id, quest] of settled) records.set(id, { ...quest, status: 'COMPLETED' });
+  return records;
+}
+
 function currentReading(snapshot) {
   const player = snapshot.playerData;
   const skills = normalizeSkills(player.skills, 'fine_xp');
   const levels = normalizeSkills(player.skills, 'level');
   const ranks = normalizeSkills(player.skills, 'rank');
-  const quests = [...questRecords(player.quests).values()];
+  const quests = [...playerQuests(player).values()];
   const completed = quests.length && quests.every(q => knownStatus(q.status))
     ? quests.filter(q => q.status === 'COMPLETED').length : null;
   return {
@@ -243,7 +265,7 @@ function preparePlayer(snapshot) {
   const observed = archived.length ? [] : observedReadings(snapshot.playerData.name, current);
   const legacy = archived.length ? [] : demoHistory(snapshot.playerData.name);
   return {
-    snapshot, current, quests: questRecords(snapshot.playerData.quests),
+    snapshot, current, quests: playerQuests(snapshot.playerData),
     readings: mergeReadings([observed, legacy, normalizeHistory(snapshot.history), archived, [current]],
       Date.parse(current.at)),
   };
@@ -350,7 +372,7 @@ async function fetchLiveSnapshot(name, signal) {
     const body = await response.json().catch(() => ({}));
     throw body.error === 'no_xp'
       ? lookupError('Ta postać nie ma jeszcze żadnego XP.', 'Zdobądź pierwsze XP w grze, na przykład na Tutorial Island, i spróbuj ponownie za kilka minut.')
-      : lookupError(`Nie znaleziono postaci ${name} w HiScores.`, 'Sprawdź pisownię nicku: spacja i podkreślenie znaczą to samo. Bardzo nowe postacie mogą jeszcze nie być widoczne w rankingu.');
+      : lookupError(`Nie znaleziono postaci ${name} w HiScores.`, 'Sprawdź pisownię. Spacja, podkreślenie i myślnik znaczą to samo. Bardzo nowe postacie mogą jeszcze nie być widoczne w rankingu.');
   }
   if (response.status === 403) {
     const error = lookupError(`Profil postaci ${name} jest prywatny.`, 'Jagex nie pokazuje jej questów ani dziennika. Jeśli to Twoja postać, ustaw profil RuneMetrics jako publiczny na runescape.com.');

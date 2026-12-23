@@ -36,12 +36,16 @@ const packFixes = {
 const packNote = /^(To|For|Note|These items|Items|Certain|Obtainable|Can be|All of these|Store all|Enough|Runes, depending)\b|following$|will also need$/i;
 
 // Dzieli wymagania z katalogu na rzeczy do odhaczenia i warunki do sprawdzenia w grze.
+// Pozycja z listą pod spodem (warianty albo części) zostaje w całości, bo jej nagłówek sam niczego nie mówi.
 function packList(title, entry) {
   const items = [];
   const checks = [];
   for (const text of entry?.manual ?? []) {
-    const item = text.match(/^Przedmioty — (.+)$/)?.[1];
+    const item = text.match(/^Przedmioty — (.+)$/s)?.[1];
     if (!item) checks.push(text);
+    // Tego gracz nie zabiera ze sobą: dostaje to w trakcie albo dopiero przy powtórce.
+    else if (/^(Obtained during|After starting a new replay|Items marked with)\b/.test(item)) continue;
+    else if (item.includes('\n')) items.push(item);
     else if (packNote.test(item)) { if (!/following$|also need$|^To |^For /i.test(item)) checks.push(item); }
     else items.push(item);
   }
@@ -51,11 +55,20 @@ function packList(title, entry) {
 
 // „Limestone (limestone bricks will not work)”: nazwa osobno, uwaga mniejszym drukiem pod nią.
 // Przy kilku nawiasach nie wiadomo, co jest uwagą, więc tekst zostaje w całości.
-function packItem(text) {
+function packItem(full) {
+  const [text, ...parts] = full.split('\n- ');
+  if (parts.length) {
+    const { name, note } = packItem(text);
+    return { name, note, parts };
+  }
   const match = text.match(/^([^(]{3,}?)\s*\(([^()]+)\)\.?$/s);
-  if (!match) return { name: text, note: '', later: false };
-  const later = /(obtain|acquired|bought|get|purchased).*(during|quest)/i.test(match[2]);
-  return { name: match[1], note: later ? 'można zdobyć w trakcie questa' : match[2], later };
+  // „Ring of charos (a)” albo „potion (unfinished)”: nawias należy do nazwy przedmiotu.
+  if (!match || /^(\w{1,2}|unfinished|damaged|depleted|lit)$/i.test(match[2])) return { name: text, note: '', parts };
+  // Zakaz („tool belt will not work”) jest ważniejszy niż to, skąd wziąć przedmiot, więc taka uwaga zostaje w całości.
+  const translate = note => /tool ?belt works$/i.test(note) ? 'wystarczy ten z tool belt' : note === 'ironman' ? 'tylko dla ironmana'
+    : /(obtain|acquired|bought|get|purchased).*(during|quest)/i.test(note) && !/\bnot\b/i.test(note) ? 'można zdobyć w trakcie questa' : note;
+  const note = match[2].split('; ').map(translate).join(', ');
+  return { name: match[1], note, parts };
 }
 
 const packKey = name => 'rs-helper:pack:' + nickKey(name);
@@ -117,7 +130,8 @@ function renderBackpack(questId, quest, player, catalog, expedition) {
   if (backpackSheet.title.textContent !== quest.title) return;
   const title = catalog ? catalogTitle(catalog, questId, quest.title) : undefined;
   const entry = catalog?.quests[title];
-  const { items, checks } = packList(title, entry);
+  const { items, checks: conditions } = packList(title, entry);
+  const checks = catalog ? conditions.filter(text => !conditionMet(text, player, catalog)) : conditions;
   const name = player.snapshot.playerData.name;
   const nodes = [element('p', expedition ? `Plecak na krok wyprawy: ${expedition}` : 'Plecak na questa', 'sheet-lead')];
   const heading = text => nodes.push(element('h3', text));
@@ -133,7 +147,7 @@ function renderBackpack(questId, quest, player, catalog, expedition) {
       count.textContent = done === items.length ? 'Plecak gotowy. Powodzenia!' : `Spakowane: ${done} z ${items.length}`;
     };
     list.append(...items.map(text => {
-      const { name: label, note } = packItem(text);
+      const { name: label, note, parts } = packItem(text);
       const item = element('li');
       const field = element('label');
       const box = element('input');
@@ -143,6 +157,7 @@ function renderBackpack(questId, quest, player, catalog, expedition) {
       const words = element('span');
       words.append(element('b', label));
       if (note) words.append(element('small', note));
+      words.append(...parts.map(part => element('small', `• ${part.replace(/^or /, 'albo ')}`)));
       field.append(box, words);
       item.append(field);
       return item;

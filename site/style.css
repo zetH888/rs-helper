@@ -504,21 +504,14 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .minigame-name small { color: var(--muted); font-size: .76rem; }
 .minigame-list .minigame-rank { grid-column: 2; text-align: right; }
 
-.share-dialog {
-  width: min(760px, calc(100% - 24px)); max-height: 92dvh; padding: 18px;
-  border: 1px solid var(--control-line); border-radius: var(--radius);
-  background: var(--panel); color: var(--ink);
-}
-.share-dialog::backdrop { background: #080910cc; }
-.share-dialog h2 { margin: 0; }
-.share-preview { margin: 12px 0; aspect-ratio: 1200 / 630; border: 1px solid var(--line); background: var(--control); }
+@media (min-width: 561px) { .sheet.share-dialog { width: min(760px, calc(100% - 24px)); } }
+.share-preview { width: min(100%, calc(55vh * 1200 / 630)); margin: 0 auto; aspect-ratio: 1200 / 630; border: 1px solid var(--line); background: var(--control); }
 .share-preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .share-preview img:not([src]) { visibility: hidden; }
 .share-link { display: grid; gap: 4px; color: var(--muted); font-size: .85rem; }
 .share-link input { width: 100%; min-height: 42px; padding: 6px 10px; border: 1px solid var(--control-line); color: var(--ink); background: var(--control); font: inherit; }
-.share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.share-dialog .section-head button { min-width: 44px; min-height: 44px; font-size: 1.4rem; line-height: 1; }
-.share-status { min-height: 1.4em; margin: 10px 0 0; color: var(--muted); font-size: .86rem; }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-status { min-height: 1.4em; margin: 0; color: var(--muted); font-size: .86rem; }
 @media (max-width: 560px) {
   .minigame-highlights { grid-template-columns: 1fr; }
   .share-actions > * { flex: 1 1 calc(50% - 8px); justify-content: center; }
@@ -541,7 +534,11 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .duel .verdict-split [data-state=left] { background: var(--gold); }
 .duel .verdict-split [data-state=right] { background: var(--rival, #8cc4ee); }
 .duel .duel-side[data-side=right] .duel-name { color: var(--rival, #8cc4ee); }
-.duel .verdict-split [data-state=tied] { background: var(--tied, #8a7d66); }
+/* Remisy są przygaszone, bo w motywie Astral ich kolor jest bliski barwie rywala. */
+.duel .verdict-split [data-state=tied] { background: var(--tied, #8a7d66); opacity: .35; }
+/* Długi nick łamie się w etykiecie, a nie po jednej literze w wartości. */
+.duel .verdict-facts { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
+.duel .verdict-facts dt { overflow-wrap: anywhere; }
 .duel .verdict-facts dd { overflow-wrap: anywhere; }
 .duel-share { justify-self: start; margin: 4px 0 0; }
 .compare-rank { display: block; color: var(--muted); font-size: .74rem; font-variant-numeric: tabular-nums; }
@@ -807,6 +804,7 @@ blockquote { margin: 2px 0 0; padding-left: 12px; border-left: 2px solid current
 /* Przeciąganie liny. */
 .rope { margin: 0; padding: 0; list-style: none; }
 .rope-head { margin-top: 12px; display: flex; justify-content: space-between; gap: 12px; padding: 0 2px 6px; font: 700 1rem var(--heading); }
+.rope-head b { min-width: 0; overflow-wrap: anywhere; }
 .rope-head b:first-child { color: var(--gold); }
 .rope-head b:last-child { color: var(--rival, #8cc4ee); text-align: right; }
 .rope-row { border-top: 1px solid var(--box-line); }
