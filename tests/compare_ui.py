@@ -969,6 +969,33 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await panel.get_by_role("button", name="Odłóż wyprawę").click()
         await expect(panel.locator("h2")).to_have_text("Dokąd teraz?")
 
+    async def test_dialogs_keep_page_place_and_focus(self):
+        p = self.page
+        await p.set_viewport_size({"width": 1100, "height": 700})
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator(".skill-open")).to_have_count(29)
+        # Okno wyboru skilla otwiera się tam, gdzie czytasz, a nie na początku strony.
+        pick = p.locator("#history-pick")
+        await pick.scroll_into_view_if_needed()
+        before = await p.evaluate("scrollY")
+        self.assertGreater(before, 100)
+        await pick.click()
+        self.assertEqual(await p.evaluate("scrollY"), before)
+        await expect(p.locator("#history-skills")).to_be_in_viewport()
+        await p.mouse.click(5, 5)
+        await expect(p.locator("#history-skills")).to_be_hidden()
+        # Po zamknięciu karty klawiaturą fokus wraca na kafelek, który ją otworzył.
+        tile = p.locator(".skill-open").nth(4)
+        await tile.focus()
+        await p.keyboard.press("Enter")
+        await expect(p.locator("#skill-sheet")).to_be_visible()
+        await p.keyboard.press("Escape")
+        await expect(p.locator("#skill-sheet")).to_be_hidden()
+        await expect(tile).to_be_focused()
+        # Panel skilli wyższy niż okno pokazuje swój dół w trakcie czytania.
+        await p.evaluate("scrollTo(0, 1500)")
+        await expect(p.locator(".skill-total")).to_be_in_viewport(ratio=1)
+
     async def test_skill_card_sets_expedition(self):
         p = self.page
         await p.goto(self.url + "?nick=North Knight")

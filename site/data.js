@@ -257,10 +257,32 @@ function measure(row, metric, name, virtual) {
   return completeTotal(levels);
 }
 
+// Odpowiedź, o którą index.html poprosił jeszcze przed wczytaniem skryptów. Każda służy raz; gdy zawiodła, pytamy od nowa.
+async function earlyFetch(address, options) {
+  const key = String(address);
+  const early = window.earlyResponses?.[key];
+  if (!early) return fetch(address, options);
+  delete window.earlyResponses[key];
+  const { signal } = options;
+  let abort;
+  try {
+    return await Promise.race([early, new Promise((_, reject) => {
+      abort = () => reject(signal.reason);
+      if (signal?.aborted) abort();
+      signal?.addEventListener('abort', abort, { once: true });
+    })]);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return fetch(address, options);
+  } finally {
+    signal?.removeEventListener('abort', abort);
+  }
+}
+
 async function fetchArchivedHistory(name, signal) {
   try {
     const timeout = AbortSignal.timeout(4000);
-    const response = await fetch('./data/history/' + encodeURIComponent(nickKey(name).replace(/ /g, '_')) + '.json', {
+    const response = await earlyFetch('./data/history/' + encodeURIComponent(nickKey(name).replace(/ /g, '_')) + '.json', {
       cache: 'no-cache', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     if (response.ok) {
@@ -303,7 +325,7 @@ async function fetchSnapshot(name, signal) {
 async function fetchLiveSnapshot(name, signal) {
   const url = new URL(api, location.href);
   url.searchParams.set('nick', name);
-  const response = await fetch(url, { signal, cache: 'no-store' });
+  const response = await earlyFetch(url, { signal, cache: 'no-store' });
   if (response.status === 404) {
     const body = await response.json().catch(() => ({}));
     throw body.error === 'no_xp'

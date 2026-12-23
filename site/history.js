@@ -12,7 +12,7 @@ function createHistoryView() {
     get('history-total').setAttribute('aria-pressed', String(!name));
     const pick = get('history-pick');
     pick.textContent = name || 'Skille';
-    pick.setAttribute('aria-label', name ? 'Zmień skill: ' + name : 'Wybierz skill');
+    pick.setAttribute('aria-label', name ? name + ': zmień skill' : 'Skille: wybierz skill');
     renderHistory();
   }
 
@@ -256,6 +256,9 @@ function createHistoryView() {
     get('history-skill-search').value = '';
     renderHistorySkills();
     get('history-skills').showModal();
+  });
+  get('history-skills').addEventListener('click', event => {
+    if (event.target === event.currentTarget) event.currentTarget.close();
   });
   get('history-skill-search').addEventListener('input', renderHistorySkills);
   window.addEventListener('resize', renderHistory);

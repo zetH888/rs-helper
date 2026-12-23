@@ -19,7 +19,7 @@ function createSheet(id, closeLabel) {
   const body = element('div', undefined, 'sheet-body');
   dialog.append(head, body);
   document.body.append(dialog);
-  const sheet = { dialog, title, body, popped: false, after: null, onClose: null };
+  const sheet = { dialog, title, body, popped: false, after: null, opener: null, onClose: null };
   close.addEventListener('click', () => closeSheet());
   dialog.addEventListener('click', event => { if (event.target === dialog) closeSheet(); });
   dialog.addEventListener('close', () => {
@@ -39,6 +39,7 @@ function openSheet(sheet) {
   }
   sheet.popped = false;
   sheet.after = null;
+  sheet.opener = document.activeElement;
   currentSheet = sheet;
   window.history.pushState({ sheet: sheet.dialog.id }, '');
   sheet.dialog.showModal();
@@ -56,10 +57,14 @@ function closeSheet(after = null) {
 }
 
 function finishSheet() {
-  const { after } = currentSheet;
+  const { after, opener } = currentSheet;
   currentSheet = null;
   // Przeglądarka po „Wstecz” sama przywraca przewinięcie, więc własny ruch zaczynamy chwilę później.
   if (after) setTimeout(after, 30);
+  // Powrót w historii potrafi zgubić fokus, więc klawiatura wraca na przycisk, który otworzył okno.
+  else setTimeout(() => {
+    if (!currentSheet && document.activeElement === document.body) opener?.focus({ preventScroll: true });
+  }, 30);
 }
 
 window.addEventListener('popstate', event => {
