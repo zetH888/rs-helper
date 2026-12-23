@@ -65,6 +65,33 @@ function questUnlocks(player, catalog) {
   return counts;
 }
 
+// Warunki opisane słowami, które profil jednak rozstrzyga: spełnionych nie każemy sprawdzać w grze.
+// Stoją tu questy, których ukończenie załatwia warunek; bez nich warunek zostaje na liście.
+const settledBy = new Map([
+  ['Ability to enter Morytania', ['Priest in Peril']],
+  ['The quest Druidic Ritual must be completed to speak with Sanfew about One Small Favour', ['Druidic Ritual']],
+]);
+function conditionMet(text, player, catalog) {
+  const done = title => profileTitles(player, catalog).get(title)?.record.status === 'COMPLETED';
+  const partial = text.match(/^Częściowe ukończenie — (.+)$/)?.[1];
+  if (partial) return done(partial) || provenByLater(partial, player, catalog);
+  if (/ prior to the addition of Stolen Hearts and Diamond in the Rough/.test(text)) return done('Stolen Hearts') && done('Diamond in the Rough');
+  if (/entry to the Warriors' Guild/.test(text)) {
+    const { Attack, Strength } = player.current.levels;
+    return Attack >= 99 || Strength >= 99 || Attack + Strength >= 130;
+  }
+  const level = text.match(/^Defence (\d+) \(only Black Arm Gang/)?.[1];
+  if (level) return player.current.levels.Defence >= Number(level);
+  return settledBy.get(text)?.every(done) ?? false;
+}
+
+// Samouczków (np. Anachronia base camp tutorial) Jagex nie podaje, ale ukończony quest, który ich wymaga, dowodzi, że są zrobione.
+function provenByLater(title, player, catalog) {
+  const titles = profileTitles(player, catalog);
+  return !titles.has(title) && Object.entries(catalog.quests)
+    .some(([later, entry]) => entry.requires?.includes(title) && titles.get(later)?.record.status === 'COMPLETED');
+}
+
 // Droga do questa: on sam i wszystko, czego wymaga, bez zaglądania za ukończone questy (te mają już wszystko za sobą).
 // left: pozycje do zrobienia, unknown: takie, których statusu Jagex nie podaje, done: ile pozycji drogi jest już ukończonych,
 // levels: brakujące poziomy (najwyższy potrzebny próg każdej umiejętności).
@@ -77,7 +104,7 @@ function questRoute(root, player, catalog) {
   const open = new Set([root]);
   for (const title of open) {
     const found = byTitle.get(title);
-    if (found?.record.status === 'COMPLETED') continue;
+    if (found?.record.status === 'COMPLETED' || provenByLater(title, player, catalog)) continue;
     if (found && knownStatus(found.record.status)) left.push({ title, id: found.id, record: found.record, entry: catalog.quests[title] ?? {} });
     else unknown.push(title);
     for (const required of catalog.quests[title]?.requires ?? []) open.add(required);
@@ -135,7 +162,7 @@ function questBlockers(quest, id, player, catalog) {
     const manual = [];
     for (const dependency of entry.requires ?? []) {
       const record = progress.get(dependency);
-      if (record?.status === 'COMPLETED') continue;
+      if (record?.status === 'COMPLETED' || provenByLater(dependency, player, catalog)) continue;
       const name = record?.title ?? dependency;
       if (knownStatus(record?.status)) {
         const action = record.status === 'STARTED' ? 'Dokończ quest' : 'Ukończ quest';
@@ -167,7 +194,7 @@ function questBlockers(quest, id, player, catalog) {
       (levels.every(({ actual }) => finite(actual)) ? blockers : manual).push(message);
     }
 
-    manual.push(...(entry.manual ?? []));
+    manual.push(...(entry.manual ?? []).filter(text => !conditionMet(text, player, catalog)));
     groups.push({ title, name: progress.get(title)?.title ?? title, blockers, manual });
   }
   return groups;

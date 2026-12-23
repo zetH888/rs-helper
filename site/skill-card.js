@@ -85,7 +85,7 @@ function renderSkillCard() {
   const next = Math.min(top, virtual + 1);
   const useful = thresholds[0];
   const parts = [];
-  const sentence = skillSentence(name, useful);
+  const sentence = (name === 'Invention' && !xp && inventionLock(player.current.levels)) || skillSentence(name, useful);
   if (sentence) parts.push(element('p', sentence, 'skill-sentence'));
   parts.push(skillRoad(name, xp, level));
 

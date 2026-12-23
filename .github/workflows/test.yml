@@ -82,4 +82,4 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tests/compare_ui.py
-      - run: python -m unittest discover -s tests -p test_refresh_players.py
+      - run: python -m unittest discover -s tests -p 'test_refresh_*.py'
