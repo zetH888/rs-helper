@@ -326,10 +326,6 @@ td:first-child { overflow-wrap: anywhere; }
    11. Profil: questy
    ========================================================================== */
 .quest-panel { margin-top: 20px; }
-.quest-panel table { min-width: 570px; }
-#quests th:nth-child(4), #quests td:nth-child(4) { text-align: right; }
-#quests td { vertical-align: top; }
-#quests tbody tr:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .quest-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: -4px 0 21px; font-size: .86rem; color: var(--muted); }
 .quest-strip b { color: var(--ink); }
 .quest-progress { display: flex; flex: 1 0 100%; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
@@ -346,36 +342,6 @@ td:first-child { overflow-wrap: anywhere; }
 .filters label { display: grid; gap: 4px; color: var(--muted); font-size: .8rem; }
 .filters .query { flex: 1 1 260px; }
 .filters .check { display: flex; align-items: center; gap: 7px; min-height: 42px; margin-left: 4px; }
-
-.quest-requirement {
-  display: inline-flex; align-items: center; gap: .4em;
-  padding: .2em .5em; border: 1px solid currentColor; border-radius: 6px;
-  background: var(--control); color: var(--muted); font-size: .85em; font-weight: 650;
-}
-.quest-requirement[data-requirement=met] { color: var(--positive); }
-.quest-requirement[data-requirement=unmet] { color: var(--negative); }
-.quest-requirement-icon {
-  display: inline-grid; place-items: center; flex: none;
-  width: 1.25em; height: 1.25em; border-radius: 50%; border: 1px solid currentColor;
-  line-height: 1;
-}
-
-.quest-meta { display: none; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 5px; font-size: .9em; }
-.quest-qp { color: var(--muted); font-variant-numeric: tabular-nums; }
-
-.quest-details { margin-top: 4px; padding-top: 2px; border: 0; }
-.quest-details > summary { color: var(--muted); font-size: .76rem; }
-.quest-details[open] > summary, .quest-details > summary:hover { color: var(--accent); }
-.quest-details dl { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; margin: 6px 0 0; }
-.quest-details dt { color: var(--muted); font-size: .78rem; }
-.quest-details dd { margin: 0 0 5px; }
-.quest-blockers { margin-top: 6px; }
-.quest-blockers:empty { display: none; }
-.quest-blockers :is(p, ul) { margin: 0 0 5px; }
-.quest-blockers ul { padding-inline-start: 1.15em; }
-:is(.quest-blockers, .quest-details) > a, .quest-blockers a { color: var(--accent); font-size: .85em; }
-.quest-blockers details { margin-top: 5px; border: 0; }
-.quest-prerequisite { margin-top: 6px; padding-inline-start: 9px; border-inline-start: 1px solid var(--line); }
 
 .pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; }
 .pagination button { min-height: 34px; }
@@ -467,10 +433,6 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .quest-difficulty[data-difficulty="4"] { color: #ff7a7a; }
 .quest-difficulty[data-difficulty="5"] { color: #d3a6ff; }
 .quest-unlocks { color: var(--yellow, var(--accent)); }
-.quest-meta { display: flex; }
-.quest-meta .status { display: none; }
-.quest-details summary { width: fit-content; padding-block: 5px; }
-.quest-meta + .quest-details { margin-top: 2px; }
 
 .skill-grid[data-view=gains] { display: none; }
 #skills:has(#skill-list[data-view=gains]) .skill-hint { display: none; }
@@ -592,14 +554,12 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 /* Nagłówek dostaje fokus dla czytników po wczytaniu profilu; ramka wyglądała jak pole do edycji. */
 h1[tabindex="-1"]:focus-visible { outline: none; }
 /* „Pokaż quest” i zmiana strony listy zatrzymują się pod przyklejonym paskiem sekcji. */
-#quest-list tr, #quests .table-scroll { scroll-margin-top: calc(var(--sticky-height, 0px) + 10px); }
+#quest-list { scroll-margin-top: calc(var(--sticky-height, 0px) + 10px); }
 /* Nazwy umiejętności i statusy nie łamią się w środku słowa. */
 .history-skill-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .history-skill-grid button, .compare-table .status { overflow-wrap: normal; }
 @media (max-width: 420px) { #history-skills .history-skill-grid button { font-size: .72rem; letter-spacing: 0; } }
-.quest-meta .status { white-space: nowrap; }
 .minigame-list li > b { text-align: right; }
-.quest-requirement[data-requirement=seasonal] { color: var(--muted); }
 .duel-empty { text-align: center; }
 .duel-empty button { justify-self: center; min-height: 44px; }
 .duel-empty p { margin: 6px 0 0; color: var(--muted); }
@@ -628,7 +588,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .sheet-head h2 { min-width: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
 .sheet-close { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 1.4rem; line-height: 1; }
 .sheet-body { display: grid; align-content: start; gap: 14px; padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
-.sheet-body :is(p, ul, h3) { margin: 0; }
+.sheet-body :is(p, ul, ol, h3) { margin: 0; }
 .sheet-body ul { padding: 0; list-style: none; }
 .sheet h3, .near-levels h3, .ghost h3 { margin: 0; color: var(--orange); font: 600 .84rem var(--heading); letter-spacing: .06em; }
 .sheet-lead { color: var(--muted); font-size: .9rem; }
@@ -668,7 +628,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .skill-quests small { color: var(--muted); }
 
 /* Przyciski wyglądające jak zwykły link. */
-.sheet .skill-quests .insight-link, .expedition .expedition-leave, .expedition-steps .insight-link {
+.sheet .skill-quests .insight-link, .expedition .expedition-leave, .expedition-steps .insight-link, .sheet .quest-back {
   min-height: 36px; padding: 4px 0; border: 0; background: none; box-shadow: none; color: var(--link, var(--accent));
   font: 400 .95rem var(--body, inherit); letter-spacing: 0; text-align: left; text-transform: none; text-shadow: none; text-decoration: underline; text-underline-offset: .2em;
 }
@@ -739,8 +699,78 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .expedition-steps [aria-current] { box-shadow: inset 3px 0 0 var(--positive); padding-left: 10px; }
 .expedition-done { color: var(--positive); font: 700 1.3rem var(--heading); }
 
-/* Plecak. */
-.pack-list, .pack-levels { display: grid; gap: 6px; }
+/* Karta questa. */
+/* Barwy nieba i mapy (--sky-*, --star, --go, --dim) ustawiają style RS3 i Old School. */
+.quest-list { margin: 0; padding: 0; list-style: none; color: var(--sky-ink); background: radial-gradient(120% 60% at 80% 0, var(--sky-1), var(--sky-2) 75%); outline: 0; }
+.quest-list li + li { border-top: 1px solid color-mix(in srgb, var(--dim) 28%, transparent); }
+.quest-empty { padding: 18px 16px; }
+.quest-open, .quest-open:hover:not(:disabled) {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, auto); align-items: center; gap: 4px 16px; width: 100%; min-height: 72px; padding: 8px 16px 8px 10px;
+  border: 0; border-radius: 0; background: none; box-shadow: none; filter: none; color: inherit; font: 400 1rem var(--body, inherit); letter-spacing: 0; text-align: left; text-shadow: none; text-transform: none;
+}
+.quest-open:is(:hover, :focus-visible):not(:disabled) { background: color-mix(in srgb, var(--star) 13%, transparent); }
+.quest-open:focus-visible { outline: 2px solid var(--star); outline-offset: -2px; }
+.quest-words b { display: block; font: 650 1.08rem/1.25 var(--heading); overflow-wrap: anywhere; }
+.quest-need { font-size: .86rem; color: color-mix(in srgb, var(--sky-ink) 80%, transparent); }
+:is([data-state=ready], [data-state=started], [data-state=done]) .quest-need { color: var(--go); font-weight: 600; }
+.quest-meta { max-width: 17em; color: color-mix(in srgb, var(--sky-ink) 78%, transparent); font-size: .8rem; text-align: right; }
+.quest-meta span { display: inline; padding: 0; border: 0; color: inherit; font: inherit; white-space: nowrap; }
+.quest-meta span:not(:last-child)::after { content: " ·"; font-weight: 400; }
+.quest-meta .quest-unlocks { color: var(--sky-ink); font-weight: 650; }
+.quest-sigil { width: 96px; height: 52px; }
+.quest-sigil polyline { fill: none; stroke: var(--dim); stroke-width: 1.2; }
+.quest-sigil .on { fill: var(--go); }
+.quest-sigil .off { fill: var(--sky-2); stroke: var(--dim); stroke-width: 1.4; }
+.quest-sigil .goal { fill: var(--dim); }
+:is([data-state=ready], [data-state=started]) .goal { fill: var(--star); }
+[data-state=done] .goal { fill: var(--go); }
+.quest-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: .88rem; }
+
+/* Mapa drogi na całą szerokość karty. */
+.route-sky { position: relative; margin: 0 -18px; overflow: hidden; color: var(--sky-ink); background: var(--sky-2); }
+.route-sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.route-sky path { fill: none; stroke: var(--dim); stroke-width: 1.5; }
+.route-sky .near { stroke: var(--go); stroke-width: 2; }
+.route-sky .far { opacity: .6; stroke-dasharray: 3 5; }
+.route-orb, .route-orb:hover:not(:disabled) {
+  position: absolute; display: grid; justify-items: center; align-content: start; gap: 5px; min-height: 60px; padding: 0 2px; transform: translate(-50%, -14px);
+  border: 0; background: none; box-shadow: none; filter: none; color: inherit; font: 400 .84rem/1.18 var(--body, inherit); letter-spacing: 0; text-align: center; text-shadow: none; text-transform: none;
+}
+.route-orb { animation: orb-in .35s backwards; }
+@keyframes orb-in { from { opacity: 0; scale: .4; } }
+.route-orb span { max-width: 100%; padding: 1px 4px; overflow-wrap: anywhere; background: color-mix(in srgb, var(--sky-label) 86%, transparent); }
+.route-orb i { position: relative; display: block; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle, var(--sky-2) 34%, var(--dim) 38%, var(--dim) 48%, transparent 52%); }
+.route-orb[data-kind=ready] i { background: radial-gradient(circle, #fff 12%, var(--go) 26%, color-mix(in srgb, var(--go) 40%, transparent) 44%, transparent 68%); }
+.route-orb em { position: absolute; top: -5px; right: -7px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--orange); color: #1d0f00; font: 700 12px/18px system-ui, sans-serif; }
+.route-orb[data-kind=goal] { transform: translate(-50%, -30px); font: 700 1rem/1.2 var(--heading); }
+.route-orb[data-kind=goal] i { width: 60px; height: 60px; border-radius: 0; background: none; }
+.route-orb[data-kind=goal] i::before { content: ""; position: absolute; inset: 0; background: var(--star); clip-path: var(--goal-shape); }
+.route-orb[aria-pressed=true] span { background: var(--sky-ink); color: var(--sky-label); }
+.route-orb:focus-visible { outline: 2px solid var(--star); }
+.route-you { position: absolute; left: 0; width: 100%; padding-top: 8px; font-size: .8rem; text-align: center; }
+.route-you::before { content: ""; position: absolute; top: -6px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: var(--sky-ink); }
+/* Wybrany krok trzyma się dołu okna, więc przy długiej mapie jest zawsze pod ręką. */
+.route-pick { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: -14px -18px 0; padding: 12px 18px; background: color-mix(in srgb, var(--muted) 18%, var(--panel)); }
+.route-pick[data-ready] { background: color-mix(in srgb, #58e05a 20%, var(--panel)); }
+.route-pick div { display: grid; }
+.route-pick b { font-size: 1.08rem; }
+.route-pick :is(small, span) { color: var(--muted); font-size: .84rem; }
+.route-pick[data-ready] small { color: var(--positive); font-weight: 650; }
+.route-pick button { min-height: 44px; }
+.level-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 14px 8px; }
+.level-ring, .level-ring:hover:not(:disabled) { display: grid; justify-items: center; align-content: start; gap: 2px; width: 100%; padding: 4px 0; border: 0; background: none; box-shadow: none; filter: none; color: inherit; font: 400 .84rem/1.3 var(--body, inherit); letter-spacing: 0; text-align: center; text-shadow: none; text-transform: none; }
+.level-ring > b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.level-ring small { color: var(--muted); font-size: .8rem; }
+.level-dial { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle, var(--panel) 60%, transparent 62%), conic-gradient(#58e05a var(--part), #0008 0); }
+.level-dial .skill-name { display: none; }
+.level-dial .skill-label { gap: 0; }
+@media (max-width: 560px) {
+  .quest-open, .quest-open:hover:not(:disabled) { grid-template-columns: 78px minmax(0, 1fr); gap: 0 12px; padding: 10px 12px 10px 8px; }
+  .quest-sigil { width: 78px; grid-row: 1 / 3; }
+  .quest-meta { grid-column: 2; max-width: none; text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) { .route-orb { animation: none; } }
+.pack-list { display: grid; gap: 6px; }
 .pack-list label { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--box-line); background: var(--box); cursor: pointer; }
 .pack-list input { appearance: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0; border: 2px solid var(--frame-hi, var(--stone-hi)); background: transparent; cursor: pointer; }
 .pack-list input:checked { border-color: var(--positive); }
@@ -748,9 +778,6 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .pack-list b { font-weight: 600; overflow-wrap: anywhere; }
 .pack-list label:has(:checked) b { color: var(--muted); }
 .pack-list small { display: block; color: var(--muted); line-height: 1.35; }
-.pack-levels li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 7px 12px; border: 1px solid var(--box-line); background: var(--box); }
-.pack-levels b { color: var(--negative); font-size: .9rem; }
-.pack-levels [data-met=true] b { color: var(--positive); }
 .sheet-body .pack-checks { padding-left: 20px; list-style: disc; font-size: .92rem; line-height: 1.5; }
 .pack-awake { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; }
 

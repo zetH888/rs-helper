@@ -139,8 +139,7 @@ function questSteps(player, unlocks, tier, count = 3) {
 
 /* ---------- Wspólne elementy ---------- */
 
-// Quest otwiera się od razu ze szczegółami, a fokus przechodzi na niego, więc klawiatura i czytnik nie gubią miejsca.
-const questJump = quest => () => questView.show(quest.id);
+const questJump = quest => () => openQuestCard(quest.id);
 
 const smoothScroll = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
@@ -277,7 +276,7 @@ function updatePlanner(player, skills) {
     if (plannerState?.player !== player) return;
     plannerState.catalog = catalog;
     plannerState.unlocks = questUnlocks(player, catalog);
-    questView.setUnlocks(plannerState.unlocks);
+    questView.setUnlocks(plannerState.unlocks, catalog);
     renderPlanner();
   }).catch(() => {
     // Bez katalogu zostają wyprawy po poziomy i peleryny.

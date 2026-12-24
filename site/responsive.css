@@ -30,17 +30,10 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 @media (pointer: coarse) {
   input:is([type=search], [type=date], [type=number]), select { font-size: 16px !important; }
   .quest-cape .insight-link, .quest-cape .insight-link:hover:not(:disabled) { min-height: 36px; }
-  .quest-details > summary { padding-block: 9px !important; }
   .back-link { padding-block: 9px; margin: -9px 0 7px; }
   .recent-list a, .recent-list button { min-height: 44px !important; }
   .recent-list li button { min-width: 38px; }
   #recent-clear { padding-block: 10px; }
-}
-
-@media (min-width: 701px) {
-  /* Wymagania, QP i dostęp są w osobnych kolumnach tabeli. */
-  .quest-details > dl { display: none; }
-  .quest-meta :is(.quest-requirement, .quest-qp) { display: none; }
 }
 
 @media (max-width: 899px) {
@@ -80,14 +73,6 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
   .compare-table .skill-label { flex-wrap: wrap; gap: 3px; }
   .compare-table .skill-label img { align-self: start; }
   #compare .section-head { flex-wrap: wrap; align-items: start; }
-  .quest-panel table { min-width: 0; }
-  .quest-panel th:nth-child(n+2), .quest-panel td:nth-child(n+2) { display: none; }
-  /* Status widać po kolorze nazwy jak w dzienniku w grze i w małej etykiecie pod nią, więc nazwa ma całą szerokość. */
-  .quest-meta .status { display: inline-flex; font-size: .86em; }
-  /* Odznaki pod nazwą questa są mniejsze, żeby mieściły się w jednym, najwyżej dwóch rzędach. */
-  .quest-meta { gap: 4px 6px; }
-  .quest-meta .quest-requirement { padding: 1px 5px; }
-  .quest-difficulty, .quest-unlocks { padding: 0 5px; }
 }
 
 @media (max-width: 600px) {
@@ -166,9 +151,7 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
 
 /* Odznaki questów miały poniżej 10 px. */
 :is(.quest-difficulty, .quest-unlocks) { font-size: .75rem; }
-.quest-meta :is(.status, .quest-requirement) { font-size: .75rem; }
 .skill-near { font-size: .72rem; }
-.quest-blockers a { display: inline-block; padding-block: 5px; }
 .event-story > summary { padding-block: 2px; }
 .compare-quest-search { margin-top: 14px; }
 
@@ -176,9 +159,6 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
   /* „Nierozpoczęty” mieści się w swojej kolumnie, a przy bardzo dużej czcionce łamie się, zamiast wchodzić na sąsiednią. */
   .compare-table th:first-child { width: 30%; }
   .compare-table .status { gap: 4px; font-size: .75rem; min-width: 0; overflow-wrap: anywhere; }
-}
-@media (pointer: coarse) {
-  .quest-blockers a { padding-block: 9px; }
 }
 /* Przy dużej czcionce odznaki pod nickiem zawijają się zamiast poszerzać stronę. */
 .hero-badge { flex-wrap: wrap; min-width: 0; }
@@ -189,29 +169,6 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
 }
 #history-dates { flex-wrap: wrap; }
 #compare-summary, #compare .compare-options + #period-note + h2 { margin-top: 14px; }
-
-/* Lista questów: szerokości kolumn nie zależą od treści, więc stoją w miejscu przy każdym filtrze, kolejności i stronie.
-   Nazwa bierze resztę miejsca i zawija się w swojej kolumnie. */
-#quests .table-scroll { container-type: inline-size; }
-@media (min-width: 701px) {
-  #quests table { table-layout: fixed; }
-  #quests th:nth-child(2) { width: 8.25rem; }
-  #quests th:nth-child(3) { width: 8.5rem; }
-  #quests th:nth-child(4) { width: 2.9rem; }
-  #quests th:nth-child(5) { width: 5.6rem; }
-  #quests td:nth-child(n+4) { overflow-wrap: anywhere; }
-}
-@container (min-width: 52rem) {
-  #quests th:nth-child(2) { width: 10rem; }
-  #quests th:nth-child(3) { width: 10.5rem; }
-  #quests th:nth-child(4) { width: 4rem; }
-  #quests th:nth-child(5) { width: 6.75rem; }
-}
-@container (min-width: 60rem) {
-  #quests th:nth-child(2) { width: 12rem; }
-  #quests th:nth-child(3) { width: 13rem; }
-  #quests th:nth-child(5) { width: 8rem; }
-}
 
 /* Paski w podsumowaniu pojedynku mają kolor gracza, tak jak wynik i lina. */
 .metric .compare-meter[data-owner][data-owner] > span { --owner: var(--muted); background: linear-gradient(rgba(255, 255, 255, .3), transparent 45%, rgba(0, 0, 0, .25)), var(--owner); box-shadow: none; }

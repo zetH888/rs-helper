@@ -345,15 +345,6 @@ input[type=search], input[type=date] {
    12c. Lista questów w kolorach dziennika z gry
    ========================================================================== */
 .table-scroll { padding: 2px 6px; }
-#quests th { background: transparent; color: var(--title); font: 600 .78rem var(--heading); letter-spacing: .05em; border-bottom: 1px solid var(--frame); }
-#quests td { border-bottom: 1px solid var(--inset-line); }
-#quests tbody tr:hover { background: color-mix(in srgb, var(--frame) 18%, transparent); }
-#quest-list tr[data-status] > td:first-child { font-weight: 650; text-shadow: 1px 1px 0 #000; }
-#quest-list tr[data-status=NOT_STARTED] > td:first-child { color: var(--idle); }
-#quest-list tr[data-status=STARTED] > td:first-child { color: var(--started); }
-#quest-list tr[data-status=COMPLETED] > td:first-child { color: var(--done); }
-#quest-list :is(.quest-meta, .quest-blockers, .quest-details dl) { color: var(--ink); font-weight: 400; text-shadow: none; }
-#quest-list .quest-details > summary { text-shadow: none; font-weight: 400; }
 
 /* Status czytelny bez kolorów: pusty, przepołowiony i pełny kwadrat plus słowo. */
 .status { display: inline-flex; align-items: center; gap: 6px; padding: 0; border-radius: 0; background: none; color: var(--idle); font-size: .82rem; }
@@ -367,7 +358,6 @@ input[type=search], input[type=date] {
 .quest-strip > span[data-status=STARTED]::before { border-color: var(--started); background: linear-gradient(135deg, var(--started) 50%, transparent 50%); }
 .quest-strip > span[data-status=COMPLETED]::before { border-color: var(--done); background: var(--done); }
 .quest-strip > span[data-status=READY]::before { border: 2px dashed var(--positive); background: transparent; box-shadow: none; }
-.quest-requirement { border-radius: 2px; background: var(--inset); }
 .verdict-split { border-radius: 2px; }
 .verdict-split [data-state=tied] { background: var(--tied); }
 .verdict h3 { color: var(--title); }
@@ -400,3 +390,8 @@ input[type=search], input[type=date] {
 #player-card[data-metal] { --frame: var(--metal-lo); --frame-hi: var(--metal-hi); border-color: var(--metal-hi); box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--metal-lo), 0 0 0 4px #000, 0 0 22px -4px var(--metal-hi), inset 0 0 0 1px var(--frame-lo); }
 #player-card[data-metal]::before { inset: -4px; }
 #player-card[data-metal] .crest { box-shadow: 0 0 0 4px #1a1a1a, 0 0 0 7px var(--metal-hi), 0 0 0 8px var(--metal-lo), 0 0 0 9px #000, 0 0 26px 6px var(--glow); }
+
+/* Questy na nocnym niebie. */
+:root { --sky-1: #22306b; --sky-2: #0a0e24; --sky-label: #0a0e24; --sky-ink: #eef1ff; --star: #ffd75e; --go: #8fe05a; --dim: #8492cc; --goal-shape: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
+.route-sky { background: radial-gradient(90% 50% at 50% 0, var(--sky-1), transparent), radial-gradient(1px 1px at 12% 18%, #fff, transparent 2px), radial-gradient(1px 1px at 78% 31%, #fff9, transparent 2px), radial-gradient(1px 1px at 34% 57%, #fff9, transparent 2px), radial-gradient(1px 1px at 91% 72%, #fff, transparent 2px), var(--sky-2); }
+.quest-sigil .goal { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--star) 50%, transparent)); }

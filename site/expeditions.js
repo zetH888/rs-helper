@@ -362,7 +362,7 @@ function routeMap(plan) {
 }
 
 function levelRow(step) {
-  const row = actionButton('', () => step.kind === 'level' ? openSkillCard(step.name, step.target) : get('quests').scrollIntoView({ behavior: smoothScroll() }), 'route-level');
+  const row = actionButton('', () => step.kind === 'level' ? openSkillCard(step.name, step.target) : closeSheet(() => get('quests').scrollIntoView({ behavior: smoothScroll() })), 'route-level');
   const label = step.kind === 'level' ? skillLabel(step.name) : element('span', 'Quest Points', 'skill-label');
   row.append(label, element('span', step.target ? `${step.from} → ${step.target}` : '→ 200m XP', 'near-target'),
     element('b', step.kind === 'level' ? `${formatXP(step.remaining)} XP` : `${step.target - step.from} QP`), meter(step.fraction, 'meter near-meter'));
@@ -421,7 +421,7 @@ function renderActive(context, plan, choice, body) {
     checks.append(element('summary', 'Sprawdź w grze'), list);
     nodes.push(checks);
   }
-  if (step?.kind === 'quest') nodes.push(actionButton('Zacznij ten krok', () => openBackpack(step.id, plan.title), 'primary'));
+  if (step?.kind === 'quest') nodes.push(actionButton('Zacznij ten krok', () => openQuestCard(step.id, plan.title), 'primary'));
   else if (step?.kind === 'level') nodes.push(actionButton(`Pokaż drogę do ${step.target || '200m XP'}`, () => openSkillCard(step.name, step.target), 'primary'));
   const actions = element('div', undefined, 'expedition-actions');
   if (plan.steps.length > 1) {

@@ -86,7 +86,7 @@ const movingParts = {
   number: '#total-level, #total-xp, #quest-points, #completed, .hero-badge b, .skill-level, .rope-value',
   bar: '.meter > span, .rope-bar > span',
   chart: '#history-chart',
-  row: '#near-list > li, #skill-list > li, #expedition-body li, #cape-row > li, #chapters > li, #quest-strip > *, #quest-list > tr, #minigame-body :is(tr, li), #compare-skills > li, #compare-summary tbody tr',
+  row: '#near-list > li, #skill-list > li, #expedition-body li, #cape-row > li, #chapters > li, #quest-strip > *, #quest-list > li, #minigame-body :is(tr, li), #compare-skills > li, #compare-summary tbody tr',
 };
 
 // Elementy na ekranie ruszają od razu, a reszta dopiero, gdy ktoś do niej przewinie.
@@ -202,12 +202,12 @@ function showAgain(selector, step) {
   [...document.querySelectorAll(selector)].filter(isOnScreen).forEach((row, i) => movePart(row, i * step));
 }
 document.addEventListener('change', event => {
-  if (event.target.closest('#quest-filters')) showAgain('#quest-list > tr', 22);
+  if (event.target.closest('#quest-filters')) showAgain('#quest-list > li', 22);
 });
 document.addEventListener('click', event => {
   const button = event.target.closest?.('button');
   if (!button) return;
-  if (button.matches('#previous, #next')) showAgain('#quest-list > tr', 22);
+  if (button.matches('#previous, #next')) showAgain('#quest-list > li', 22);
   else if (button.matches('[data-skill-view]')) showAgain('#skill-list > li, #skill-gains tr', 14);
   else if (button.matches('#history-total, #history-all, #history-skill-results button')) drawLine(get('history-chart'));
 });
