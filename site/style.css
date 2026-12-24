@@ -441,7 +441,7 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
    14. Przewodnik, cel, szlak do Quest Cape i przyrosty
    ========================================================================== */
 .lookup-lead { max-width: 56ch; margin: 12px 0 0; color: var(--muted); font-size: 1.02rem; line-height: 1.55; }
-.lookup-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; max-width: 760px; margin: 24px 0 0; padding: 0; list-style: none; }
+.lookup-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; margin: 24px 0 0; padding: 0; list-style: none; }
 .lookup-features li { display: flex; align-items: flex-start; gap: 10px; padding: 12px; font-size: .88rem; line-height: 1.45; color: var(--muted); }
 .lookup-features li > span:first-child { flex: none; display: grid; }
 .lookup-features b { display: block; color: var(--ink); font-size: .95rem; }

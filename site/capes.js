@@ -140,8 +140,11 @@ function renderCapes(context) {
   if (portraitOf !== name) get('cape-portrait').replaceChildren(gamePortrait(name));
   portraitOf = name;
   get('cape-count').textContent = earned.length ? plural(earned.length, ['zdobyta', 'zdobyte', 'zdobytych']) : 'pierwsza w drodze';
-  get('cape-row').replaceChildren(...earned.slice(0, 2).map(cape => capeCard(cape)), ...(next ? [capeCard(next, true)] : []));
-  get('cape-all').hidden = earned.length <= 2 && !dreams.length;
+  // Zawsze trzy miejsca: kto ma mniej niż dwie peleryny, widzi więcej najbliższych.
+  const shown = earned.slice(0, 2);
+  const ahead = (next ? [next, ...dreams] : []).slice(0, 3 - shown.length);
+  get('cape-row').replaceChildren(...shown.map(cape => capeCard(cape)), ...ahead.map(cape => capeCard(cape, true)));
+  get('cape-all').hidden = earned.length <= shown.length && dreams.length < Math.max(1, ahead.length);
 }
 
 function openCapes() {
