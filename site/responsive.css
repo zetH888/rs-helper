@@ -207,3 +207,13 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
   #quests th:nth-child(3) { width: 13rem; }
   #quests th:nth-child(5) { width: 8rem; }
 }
+
+/* Paski w podsumowaniu pojedynku mają kolor gracza, tak jak wynik i lina. */
+.metric .compare-meter[data-owner][data-owner] > span { --owner: var(--muted); background: linear-gradient(rgba(255, 255, 255, .3), transparent 45%, rgba(0, 0, 0, .25)), var(--owner); box-shadow: none; }
+.metric .compare-meter[data-owner][data-owner=left] > span { --owner: var(--gold); }
+.metric .compare-meter[data-owner][data-owner=right] > span { --owner: var(--rival, #8cc4ee); }
+#compare-summary th.reference-column { color: var(--gold); }
+#compare-summary th.rival-column { color: var(--rival, #8cc4ee); }
+@media (max-width: 480px) {
+  .profile-hero .eyebrow { letter-spacing: .05em; }
+}

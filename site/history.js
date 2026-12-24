@@ -105,6 +105,8 @@ function createHistoryView() {
     start.max = available.length ? historyDay.format(available.at(-1).at) : '';
     const effectiveStart = available.length && historyStart ? (historyStart < start.min ? start.min : historyStart > start.max ? start.max : historyStart) : start.min;
     start.value = effectiveStart;
+    // Zakres dat ma sens dopiero przy odczytach z co najmniej dwóch dni.
+    start.closest('.history-range').hidden = start.min === start.max;
     get('history-all').disabled = !available.length || !historyStart;
     const points = available.filter(point => historyDay.format(point.at) >= effectiveStart);
     const canvas = get('history-chart');

@@ -267,9 +267,9 @@ input[type=search], input[type=date] {
   border-radius: 1px;
   background: linear-gradient(rgba(255, 255, 255, .35), transparent 45%, rgba(0, 0, 0, .25)), linear-gradient(90deg, #3c9a1e, #7fdc4a);
 }
-.skill-meter > span, .compare-meter > span { background: linear-gradient(rgba(255, 255, 255, .35), transparent 45%, rgba(0, 0, 0, .25)), linear-gradient(90deg, #3c9a1e, #7fdc4a); }
-.skill-meter[data-full] > span, .compare-meter[data-leader] > span { background: linear-gradient(rgba(255, 255, 255, .4), transparent 45%, rgba(0, 0, 0, .2)), linear-gradient(90deg, #c07a10, #ffd75e); }
-[data-theme="astral"] :is(.meter, .skill-meter, .compare-meter):not([data-full], [data-leader]) > span {
+.skill-meter > span { background: linear-gradient(rgba(255, 255, 255, .35), transparent 45%, rgba(0, 0, 0, .25)), linear-gradient(90deg, #3c9a1e, #7fdc4a); }
+.skill-meter[data-full] > span { background: linear-gradient(rgba(255, 255, 255, .4), transparent 45%, rgba(0, 0, 0, .2)), linear-gradient(90deg, #c07a10, #ffd75e); }
+[data-theme="astral"] :is(.meter, .skill-meter):not([data-full]) > span {
   background: linear-gradient(rgba(255, 255, 255, .35), transparent 45%, rgba(0, 0, 0, .25)), linear-gradient(90deg, #1f7fb0, #6fd8f5);
 }
 
