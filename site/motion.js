@@ -187,7 +187,8 @@ function drawLine(canvas, delay = 0) {
     const [a, b] = [coords[next - 1], coords[next]];
     const share = Math.min(1, Math.max(0, (x - a.x) / (b.x - a.x || 1)));
     canvas.style.clipPath = `inset(0 ${width - x}px 0 0)`;
-    dot.style.transform = `translate(${x}px, ${a.y + (b.y - a.y) * share}px)`;
+    // Osobna właściwość translate: scale przy gaśnięciu powiększa wtedy kropkę w miejscu, a w transform mnożyłoby też jej przesunięcie.
+    dot.style.translate = `${x}px ${a.y + (b.y - a.y) * share}px`;
     if (!dot.isConnected) canvas.parentElement.append(dot);
     requestAnimationFrame(step);
   };

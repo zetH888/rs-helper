@@ -887,6 +887,8 @@ function toggleSidePanel() {
     else localStorage.setItem('rs-helper:side', 'off');
   } catch { /* Działa do końca wizyty. */ }
   markSideTab();
+  // Kolumna zmienia szerokość bez zmiany okna, więc wykres rysujemy od nowa, inaczej byłby rozciągnięty.
+  if (!get('profile').hidden) historyView.render();
   if (show) lightSidePanel();
 }
 sideTab.addEventListener('click', event => {

@@ -1412,6 +1412,40 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await p.evaluate("window.moved > 0"), reduced == "no-preference")
             await context.close()
 
+    async def test_chart_dot_stays_on_chart_and_side_panel_redraws_it(self):
+        p = self.page
+        await p.goto(self.url + "?demo=1")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        # Kropka gaśnie na końcu linii: nie wychodzi poza wykres i nie poszerza strony.
+        past, wider, frames = await p.evaluate("""async () => {
+          document.getElementById('history').scrollIntoView({ behavior: 'instant' });
+          const chart = document.getElementById('history-chart');
+          let [past, wider, frames, fading] = [-Infinity, 0, 0, false];
+          const end = performance.now() + 8000;
+          while (performance.now() < end) {
+            await new Promise(requestAnimationFrame);
+            const dot = document.querySelector('.chart-spark');
+            if (!dot && fading) break;
+            if (!dot) continue;
+            frames++;
+            fading ||= dot.getAnimations().length > 0;
+            const box = dot.getBoundingClientRect();
+            past = Math.max(past, box.left + box.width / 2 - chart.getBoundingClientRect().right);
+            wider = Math.max(wider, document.documentElement.scrollWidth - innerWidth);
+          }
+          return [past, wider, fading ? frames : 0];
+        }""")
+        self.assertGreater(frames, 1)
+        self.assertLessEqual(past, 0)
+        self.assertLessEqual(wider, 0)
+        # Po schowaniu panelu skilli wykres ma nową szerokość i jest narysowany w niej od nowa.
+        size = "(() => { const c = document.getElementById('history-chart'); return [c.clientWidth, c.width / devicePixelRatio]; })()"
+        before = await p.evaluate(size)
+        await p.evaluate("document.querySelector('#profile-nav a[href=\"#skills\"]').click()")
+        after = await p.evaluate(size)
+        self.assertGreater(after[0], before[0])
+        self.assertEqual(after[0], after[1])
+
     async def test_quest_columns_stay_in_place(self):
         p = self.page
         columns = "[...document.querySelectorAll('#quests th')].map(e => Math.round(e.getBoundingClientRect().left))"
