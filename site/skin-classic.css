@@ -51,7 +51,6 @@
   --tied: #8a7d66;
   --radius: 0;
   /* Kamień ramki: jasna krawędź u góry i z lewej, ciemna u dołu i z prawej. */
-  --skill-atlas: url(./skill-pixel.png);
   --stone-hi: #8a8070;
   --stone-lo: #2a251f;
   --leather: #3a2f24;
@@ -195,7 +194,6 @@ body {
 }
 .frame { width: min(1180px, calc(100% - 40px)); }
 .px-icon { flex: none; image-rendering: pixelated; }
-.skill-icon { image-rendering: pixelated; }
 h1, h2 { text-shadow: 2px 2px 0 #000; }
 h2 { display: flex; align-items: center; gap: 10px; color: var(--gold); font-weight: 700; letter-spacing: .02em; font-size: clamp(1.4rem, 3.4vw, 1.75rem); }
 h1 { color: #fff4d6; font-weight: 800; letter-spacing: -.01em; text-shadow: 3px 3px 0 #000, 0 0 18px color-mix(in srgb, var(--gold) 35%, transparent); }

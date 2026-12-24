@@ -41,7 +41,6 @@
   --pad-x: 24px;
   /* Okno: brązowa ramka z jaśniejszymi narożnikami, wnętrze z grafitu. */
   --frame: #5b4a32;
-  --skill-atlas: url(./skill-painted.webp);
   --frame-hi: #b8935a;
   --frame-lo: #241d14;
   --win-1: #201e1b;

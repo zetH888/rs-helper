@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp site/index.html site/*.css site/*.js site/*.png site/*.jpg site/*.webp site/manifest.webmanifest dist/
+          cp site/index.html site/*.css site/*.js site/*.png site/*.jpg site/manifest.webmanifest dist/
           cp vicky_y.json dist/
           cp -R site/fonts data dist/
           # Każda publikacja dostaje własny numer wersji plików, żeby przeglądarki nie trzymały starego CSS i JS.

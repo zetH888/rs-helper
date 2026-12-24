@@ -42,26 +42,15 @@ function sharePalette() {
   };
 }
 
-const skillSprites = {};
-function loadSkillSprite(classic) {
-  const file = classic ? './skill-pixel.png' : './skill-painted.webp';
-  skillSprites[file] ??= new Promise(resolve => {
+let skillSprite;
+function loadSkillSprite() {
+  skillSprite ??= new Promise(resolve => {
     const image = new Image();
-    image.onload = () => {
-      if (!classic) return resolve(image);
-      // Piksele powiększamy czterokrotnie bez wygładzania, żeby po zmniejszeniu do 32 px były równe.
-      const canvas = document.createElement('canvas');
-      canvas.width = image.width * 4;
-      canvas.height = image.height * 4;
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-      resolve(canvas);
-    };
-    image.onerror = () => { delete skillSprites[file]; resolve(null); };
-    image.src = file;
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = './skill-icons.png';
   });
-  return skillSprites[file];
+  return skillSprite;
 }
 
 async function shareAssets(palette) {
@@ -70,7 +59,7 @@ async function shareAssets(palette) {
     document.fonts?.load(`400 20px ${palette.body}`),
     document.fonts?.load(`700 20px ${palette.body}`),
   ].map(promise => Promise.resolve(promise).catch(() => {})));
-  return { sprite: await loadSkillSprite(palette.classic) };
+  return { sprite: await loadSkillSprite() };
 }
 
 // Wspólne kawałki rysunku: tło okna z ramką, kafelek, tekst przycięty do szerokości.
@@ -129,12 +118,12 @@ const draw = {
     ctx.fillText(value, x, y);
     return ctx.measureText(value).width;
   },
-  icon(ctx, sprite, name, x, y, size) {
+  icon(ctx, sprite, name, x, y, size, classic) {
     const index = skillNames.indexOf(name);
     if (!sprite || index < 0) return;
-    const cell = sprite.height;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(sprite, index * cell, 0, cell, cell, x, y, size, size);
+    ctx.imageSmoothingEnabled = !classic;
+    ctx.drawImage(sprite, index * 24, 0, 24, 24, x, y, size, size);
+    ctx.imageSmoothingEnabled = true;
   },
   footer(ctx, p, link, note) {
     const { width, height } = shareSize;
@@ -206,7 +195,7 @@ function profileShare(player, skills) {
         const cape = level != null && level >= capeLevel;
         const max = level != null && level >= skillCap(skill);
         draw.tile(ctx, p, x, y, tileW, tileH, max);
-        draw.icon(ctx, sprite, skill, x + 8, y + 7, 32);
+        draw.icon(ctx, sprite, skill, x + 8, y + 7, 32, p.classic);
         draw.text(ctx, level == null ? '—' : number.format(level), x + tileW - 12, y + 33,
           { font: `800 25px ${p.heading}`, color: cape ? p.gold : p.title, align: 'right' });
         const rankValue = current.ranks?.[skill];
