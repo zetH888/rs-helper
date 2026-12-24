@@ -115,7 +115,10 @@ function createHistoryView() {
     plot.hidden = canvas.hidden = points.length < 2;
     if (canvas.hidden) {
       summary.removeAttribute('title');
-      summary.textContent = points.length
+      // Pierwsza wizyta: mówimy, kiedy pojawi się wykres, bo zakresu dat jeszcze nie ma.
+      summary.textContent = available.length === 1
+        ? `Pierwszy odczyt: ${date.format(points[0].at)}. Wykres pojawi się po następnym.`
+        : points.length
         ? 'Jeden odczyt w tym zakresie · ' + date.format(points[0].at)
         : 'Brak odczytów dla tej serii.';
       return;
