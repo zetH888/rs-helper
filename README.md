@@ -8,9 +8,9 @@
 
 ## Odświeżanie danych i trwała historia
 
-Co cztery godziny GitHub Actions pobiera profile postaci zapisanych w `data/tracked-players.json`. Każdy udany odczyt dopisuje datę UTC, XP, poziomy i liczbę ukończonych questów do `data/history/<nick>.json`. Jagex zwraca tylko 20 ostatnich wpisów dziennika przygód, dlatego wpisy Vicky_y są dodatkowo dopisywane do `data/events/vicky_y.json` (tylko dla postaci z listy `EVENT_ARCHIVE` w skrypcie). Kronika na stronie łączy je z bieżącymi wpisami. Najnowszy profil trafia do `data/profiles/<nick>.json`. Dla Vicky_y nadal służy do tego `vicky_y.json`. GitHub Pages publikuje pliki, więc historia jest dostępna po wyczyszczeniu przeglądarki.
+Co cztery godziny GitHub Actions pobiera profile postaci zapisanych w `data/tracked-players.json`. Każdy udany odczyt dopisuje datę UTC, XP, poziomy i liczbę ukończonych questów do `data/history/<nick>.json`. Jagex zwraca tylko 20 ostatnich wpisów dziennika przygód, dlatego wpisy śledzonych postaci są dodatkowo dopisywane do `data/events/<nick>.json` (tylko dla postaci z listy `EVENT_ARCHIVE` w skrypcie). Kronika na stronie łączy je z bieżącymi wpisami. Najnowszy profil trafia do `data/profiles/<nick>.json`. Dla Vicky_y nadal służy do tego `vicky_y.json`. GitHub Pages publikuje pliki, więc historia jest dostępna po wyczyszczeniu przeglądarki.
 
-Lista jest inicjalizowana nickiem Vicky_y, jedyną postacią z rzeczywistym odczytem w repozytorium. Publiczne wyszukiwanie działa przez istniejący endpoint. Dostępny publiczny odczyt postaci nie daje przeglądarce uprawnienia do zapisania nicku w GitHub.
+Lista obejmuje postacie Vicky_y i xdeadmou5. Historię pozostałych postaci zapamiętuje tylko przeglądarka. Publiczne wyszukiwanie działa przez istniejący endpoint. Dostępny publiczny odczyt postaci nie daje przeglądarce uprawnienia do zapisania nicku w GitHub.
 
 W zakładce **Actions → Archiwizuj i publikuj profile RS3 → Run workflow** można uruchomić odczyt z `main`. Opcjonalne pole `nick` dodaje jedną postać po potwierdzonym odczycie Jagex. Zmiany kodu publikują ostatnie zapisane dane. Błąd odczytu jednej postaci pozostawia jej poprzednie dane i pozwala zapisać udane odczyty pozostałych. Zadanie zapisu używa tokenu GitHub Actions z uprawnieniem `contents: write` ograniczonym do tego zadania.
 

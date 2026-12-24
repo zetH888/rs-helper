@@ -1,0 +1,22 @@
+[
+{"date":"2026-12-23T15:57:53Z","type":"rs_plog_levelup_count","text":"Levelled up Fletching.","details":"I levelled my Fletching skill, I am now level 66."},
+{"date":"2026-12-20T18:34:45Z","type":"rs_plog_levelup_count","text":"Levelled up Summoning.","details":"I levelled my Summoning skill, I am now level 74."},
+{"date":"2026-12-20T17:26:21Z","type":"rs_plog_levelup_count","text":"Levelled up Summoning.","details":"I levelled my Summoning skill, I am now level 69."},
+{"date":"2026-12-20T16:25:06Z","type":"rs_plog_levelup_all_milestone","text":"Levelled all skills over 5","details":"By levelling up my Invention skill, I achieved at least level 5 in all skills."},
+{"date":"2026-12-20T16:25:06Z","type":"rs_plog_levelup_count","text":"Levelled up Invention.","details":"I levelled my Invention skill, I am now level 5."},
+{"date":"2026-12-20T10:59:00Z","type":"rs_plog_xp_milestone","text":"74000000XP in Thieving","details":"I now have at least 74000000 experience points in the Thieving skill."},
+{"date":"2026-12-19T21:15:29Z","type":"rs_plog_xp_milestone","text":"72000000XP in Thieving","details":"I now have at least 72000000 experience points in the Thieving skill."},
+{"date":"2026-12-18T15:30:33Z","type":"rs_plog_levelup_count","text":"Levelled up Thieving.","details":"I levelled my Thieving skill, I am now level 116."},
+{"date":"2026-12-18T14:49:41Z","type":"rs_plog_xp_milestone","text":"70000000XP in Thieving","details":"I now have at least 70000000 experience points in the Thieving skill."},
+{"date":"2026-12-11T01:53:27Z","type":"rs_plog_xp_milestone","text":"68000000XP in Thieving","details":"I now have at least 68000000 experience points in the Thieving skill."},
+{"date":"2026-12-10T02:45:40Z","type":"rs_plog_quest","text":"Quest complete: Hermit Permits","details":"I helped the villagers of Wendlewick to solve their crab problem."},
+{"date":"2026-12-10T02:28:40Z","type":"rs_plog_qp_milestone","text":"230 Quest Points obtained","details":"Completing Hearts of Sanguine has given me enough Quest Points to pass the 230 QP milestone."},
+{"date":"2026-12-10T02:28:40Z","type":"rs_plog_quest","text":"Quest complete: Hearts of Sanguine","details":"With the aid of a vampyre named Anya, I destroyed the sanguine heart near Wendlewick and saved the village from the blight it was spreading."},
+{"date":"2026-12-09T15:56:16Z","type":"rs_plog_quest","text":"Quest complete: A Fairy Tale II - Cure a Queen","details":"The Fairy Queen hasn't regained her throne...yet. War must be prepared and troops mustered before the Godfather can sleep with the fishes."},
+{"date":"2026-12-09T15:27:57Z","type":"rs_plog_music_milestone","text":"750 songs unlocked","details":"I have unlocked a total of 750 songs, the last of which was Miscellania."},
+{"date":"2026-12-09T15:27:57Z","type":"rs_plog_levelup_count","text":"Levelled up Archaeology.","details":"I levelled my Archaeology skill, I am now level 58."},
+{"date":"2026-12-09T14:43:57Z","type":"rs_plog_quest","text":"Quest complete: A Fairy Tale I - Growing Pains","details":"My travails in Zanaris led me to a fight with a tanglefoot! I finished it off with ease and returned to the Fairy Godfather for my reward."},
+{"date":"2026-12-08T14:10:30Z","type":"rs_plog_special_event","text":"Solved an archaeological mystery.","details":"I have solved one of Gielinor's greatest mysteries."},
+{"date":"2026-12-08T14:10:30Z","type":"rs_plog_levelup_count","text":"Levelled up Archaeology.","details":"I levelled my Archaeology skill, I am now level 57."},
+{"date":"2026-12-08T13:11:29Z","type":"rs_plog_special_event","text":"Solved an archaeological mystery.","details":"I have solved one of Gielinor's greatest mysteries."}
+]
