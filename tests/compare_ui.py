@@ -833,6 +833,16 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(art("Thieving: master cape")).to_have_attribute("data-shape", "master")
         await expect(art("Max Cape")).to_have_attribute("data-shape", "max")
         self.assertEqual(await p.evaluate("skillNames.filter(name => !capeColors[name]).length"), 0)
+        # Grafika z gry dla każdej peleryny, a własny rysunek z ikoną skilla, gdy pliku brakuje.
+        await expect(art("Max Cape").locator("img")).to_have_js_property("complete", True)
+        self.assertEqual(await p.evaluate("""async () => {
+          const names = ['max', 'quest', ...skillNames.flatMap(name => [name.toLowerCase(), `${name.toLowerCase()}-master`])];
+          const replies = await Promise.all(names.map(name => fetch(`./capes/${name}.webp`)));
+          return names.filter((name, index) => !replies[index].ok);
+        }"""), [])
+        await p.route("**/capes/cooking.webp", lambda route: route.abort())
+        await p.evaluate("document.body.append(Object.assign(capeArt({ skill: 'Cooking' }), { id: 'cape-fallback' }))")
+        await expect(p.locator("#cape-fallback svg .cape-cloth")).to_have_count(1)
 
     async def test_quest_cape_ignores_seasonal_quests_and_counts_zero_qp(self):
         p = self.page

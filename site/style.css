@@ -801,6 +801,7 @@ blockquote { margin: 2px 0 0; padding-left: 12px; border-left: 2px solid current
 .cape-card[data-next] small { color: var(--muted); }
 .cape-meter { width: 100%; margin: 3px 0; }
 .cape-art { position: relative; display: grid; place-items: center; width: 60px; height: 107px; }
+.cape-art > img { width: 60px; height: 107px; object-fit: contain; }
 .cape-art > .skill-label { position: absolute; top: 51%; left: 50%; transform: translate(-50%, -50%); filter: drop-shadow(0 1px 1px #000); }
 .cape-art[data-shape=master] > .skill-label { top: 54%; }
 .cape-cloth, .cape-hood { fill: var(--cape); stroke: #0007; stroke-width: 1.5; stroke-linejoin: round; }
@@ -816,7 +817,7 @@ blockquote { margin: 2px 0 0; padding-left: 12px; border-left: 2px solid current
 .cape-gem-frame { stroke-width: 2.5; }
 .cape-gem { fill: #d8200f; }
 .cape-card:not([data-next]) .cape-art > :first-child { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 60%, transparent)); }
-.cape-art[data-next] > :first-child { opacity: .42; filter: saturate(.5); }
+.cape-art[data-next] > :first-child { opacity: .5; filter: saturate(.6); }
 #cape-all { width: 100%; margin-top: 10px; min-height: 44px; }
 
 /* Twój metal: tylko rama karty postaci. */

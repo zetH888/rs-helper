@@ -74,7 +74,7 @@ jobs:
           mkdir -p dist
           cp site/index.html site/*.css site/*.js site/*.png site/*.jpg site/manifest.webmanifest dist/
           cp vicky_y.json dist/
-          cp -R site/fonts data dist/
+          cp -R site/fonts site/capes data dist/
           # Każda publikacja dostaje własny numer wersji plików, żeby przeglądarki nie trzymały starego CSS i JS.
           version="$(git rev-parse --short=8 HEAD)"
           sed -i -E "s/\?v=[A-Za-z0-9_-]+\"/?v=${version}\"/g" dist/index.html
