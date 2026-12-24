@@ -194,6 +194,20 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#compare-status")).to_contain_text("różne nicki")
         self.assertEqual(len(self.calls), calls)
 
+    async def test_search_finds_quest_hidden_by_filter(self):
+        p = self.page
+        await p.goto(self.url + "?nick=North Knight")
+        await expect(p.locator("#player")).to_have_text(NAMES[0])
+        await p.locator("#quest-search").fill("Quest 1")
+        await expect(p.locator("#quest-list")).to_contain_text("Nic w filtrze „Do zrobienia”.")
+        await p.get_by_role("button", name="Pokaż 1 wynik ze wszystkich questów").click()
+        await expect(p.locator("#quest-list tr")).to_have_count(1)
+        await expect(p.locator("#quest-list")).to_contain_text("Ukończony")
+        await expect(p.locator('#quest-status input[value="all"]')).to_be_checked()
+        await p.locator("#quest-search").fill("zxqw")
+        await expect(p.locator("#quest-list")).to_contain_text("Brak questów pasujących do filtrów.")
+        await expect(p.locator(".quest-elsewhere")).to_have_count(0)
+
     async def test_chronicle_starts_with_fresh_levels(self):
         p = self.page
         await p.goto(self.url)
