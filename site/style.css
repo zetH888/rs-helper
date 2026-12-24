@@ -892,3 +892,5 @@ blockquote { margin: 2px 0 0; padding-left: 12px; border-left: 2px solid current
   #profile-nav a[aria-expanded]::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: 6px; border: 1px solid currentColor; border-radius: 50%; }
   #profile-nav a[aria-expanded=true]::after { background: currentColor; }
 }
+
+.quest-elsewhere { margin-top: 10px; }

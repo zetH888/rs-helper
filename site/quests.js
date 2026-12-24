@@ -158,7 +158,17 @@ function createQuestView() {
     });
     if (rows.length === 0) {
       const row = element('tr');
-      const cell = element('td', 'Brak questów pasujących do filtrów.');
+      const query = searchKey(get('quest-search').value);
+      const elsewhere = query ? quests.filter(quest => searchKey(quest.title).includes(query)).length : 0;
+      const active = document.querySelector('#quest-status input:checked');
+      const cell = element('td', elsewhere ? `Nic w filtrze „${active.nextElementSibling.textContent}”.` : 'Brak questów pasujących do filtrów.');
+      // Szukany quest bywa już ukończony, a lista domyślnie takie chowa.
+      if (elsewhere) cell.append(document.createElement('br'), actionButton(`Pokaż ${plural(elsewhere, ['wynik', 'wyniki', 'wyników'])} ze wszystkich questów`, () => {
+        document.querySelector('#quest-status input[value=all]').checked = true;
+        currentPage = 0;
+        renderQuestList();
+        get('quest-search').focus({ preventScroll: true });
+      }, 'quest-elsewhere'));
       cell.colSpan = 5;
       row.append(cell);
       rows.push(row);
