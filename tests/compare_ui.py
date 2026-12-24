@@ -1378,7 +1378,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
                 await expect(sheet).to_have_count(0)
 
     async def test_motion_ends_with_real_values_and_respects_reduced_motion(self):
-        leftovers = ".xp-drops, .hitsplat, .chart-spark, #motion-stage"
+        leftovers = ".chart-spark"
         for reduced in ["no-preference", "reduce"]:
             context = await self.browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion=reduced)
             p = await context.new_page()
@@ -1387,8 +1387,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
               Element.prototype.animate = function (...rest) { window.moved++; return animate.apply(this, rest); };""")
             await p.goto(self.url + "?demo=1")
             await expect(p.locator("#player")).to_have_text("Vicky_y")
-            # XP dropy kończą się dokładną wartością i niczego po sobie nie zostawiają.
-            await expect(p.locator(leftovers)).to_have_count(0)
+            # Liczniki kończą się dokładną wartością.
+            await p.wait_for_function("get('total-xp').textContent === formatXP(profilePlayer.current.total)")
             values = await p.evaluate("""() => [get('total-xp').textContent, formatXP(profilePlayer.current.total),
               get('completed').textContent, get('total-level').textContent]""")
             self.assertEqual(values[0], values[1])

@@ -413,9 +413,8 @@ function display(snapshot) {
   renderMinigames(current);
   // Cichy odczyt w tle i dane schowane za pojedynkiem niczego nie animują.
   const reading = `${nickKey(playerData.name)} ${snapshot.updatedAtUtc}`;
-  const travelled = teleport.arrive();
   if (reading !== shownReading && !get('profile').hidden && !document.body.classList.contains('comparing')) {
-    revealData(get('profile'), travelled ? 260 : 0);
+    revealData(get('profile'));
   }
   shownReading = reading;
 }
@@ -576,8 +575,7 @@ function openRecent(name) {
   setPlayerUrl(name);
   delete get('search-status').dataset.state;
   delete get('search-status').dataset.failed;
-  teleport.depart();
-  showPlayer(name, snapshot);
+  changeView(() => showPlayer(name, snapshot));
 }
 
 function showPlayer(name, snapshot, background = false) {
@@ -631,7 +629,6 @@ function restoreFromUrl() {
   }
   pendingSearch?.abort();
   pendingSearch = undefined;
-  teleport.leave();
   get('lookup-loading').hidden = true;
   get('search-help').hidden = true;
   const status = get('search-status');
@@ -688,8 +685,6 @@ async function searchPlayer(name, background = false) {
     status.textContent = `Pobieram profil ${name}…`;
     get('lookup-loading').hidden = false;
     get('profile').hidden = get('profile-nav').hidden = true;
-    // Przy wejściu z linku strona po prostu się wczytuje; teleport jest odpowiedzią na wyszukanie.
-    if (navigator.userActivation?.hasBeenActive) teleport.depart();
   }
   const slow = setTimeout(() => {
     if (!background && pendingSearch === request) status.textContent = `Nadal czekam na dane gracza ${name}…`;
@@ -700,7 +695,8 @@ async function searchPlayer(name, background = false) {
     if (request.signal.aborted) return;
     rememberSnapshot(name, snapshot);
     delete status.dataset.failed;
-    showPlayer(name, snapshot, background);
+    if (background || location.hash === '#compare') showPlayer(name, snapshot, background);
+    else await changeView(() => { if (!request.signal.aborted) showPlayer(name, snapshot); });
   } catch (error) {
     if (!request.signal.aborted && !background) {
       // Tytuł nie może dalej wskazywać poprzedniego gracza; „Wstecz” do niego wraca.
@@ -714,7 +710,6 @@ async function searchPlayer(name, background = false) {
     if (pendingSearch === request) {
       pendingSearch = undefined;
       get('lookup-loading').hidden = true;
-      teleport.leave();
     }
   }
 }

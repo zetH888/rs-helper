@@ -22,29 +22,8 @@
 ::view-transition-old(sheet), ::view-transition-new(sheet) { width: 100%; height: 100%; object-fit: fill; animation-duration: .24s; }
 .sheet[data-grown] { animation: none; }
 
-/* Teleport i iskry rysują się na jednym płótnie nad stroną. */
-#motion-stage { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; }
-#motion-stage.pixel { image-rendering: pixelated; }
-
-.xp-drops { position: absolute; z-index: 9; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none; }
-.xp-drop {
-  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap;
-  color: #fff; font: 700 1rem var(--body); text-shadow: 0 1px 2px #000, 0 0 8px #000;
-}
-.xp-drop .skill-label { gap: 0; font-size: 0; }
-[data-style=classic] .xp-drop { color: #ff0; font-family: var(--heading); text-shadow: 1px 1px 0 #000; }
-
-.rope-side { position: relative; }
-.hitsplat {
-  position: absolute; z-index: 2; left: 50%; top: 50%; padding: 6px; pointer-events: none; text-align: center;
-  color: #fff; background: radial-gradient(#d8301c, #8a0f07); font: 700 .78rem/1.35 var(--body); text-shadow: 0 1px 1px #000;
-  clip-path: polygon(0 50%, 10% 18%, 24% 24%, 34% 0, 50% 16%, 66% 0, 76% 24%, 90% 18%, 100% 50%, 90% 82%, 76% 76%, 66% 100%, 50% 84%, 34% 100%, 24% 76%, 10% 82%);
-}
-
 .chart-spark {
   position: absolute; z-index: 1; left: 0; top: 0; width: 12px; height: 12px; margin: -6px; border-radius: 50%; pointer-events: none;
   background: #fff; box-shadow: 0 0 6px 2px var(--chart), 0 0 18px 6px var(--chart);
 }
-.chart-spark b { position: absolute; right: 0; bottom: 16px; color: var(--positive); font: 700 .85rem var(--body); text-shadow: 0 1px 2px #000, 0 0 6px #000; white-space: nowrap; }
-.chart-spark.early b { right: auto; left: 0; }
 [data-style=classic] .chart-spark { width: 8px; height: 8px; margin: -4px; border-radius: 0; box-shadow: 0 0 0 2px var(--chart); }
