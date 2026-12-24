@@ -411,7 +411,14 @@ function display(snapshot) {
   renderEvents(events);
   questView.update(player);
   renderMinigames(current);
+  // Cichy odczyt w tle i dane schowane za pojedynkiem niczego nie animują.
+  const reading = `${nickKey(playerData.name)} ${snapshot.updatedAtUtc}`;
+  if (reading !== shownReading && !get('profile').hidden && !document.body.classList.contains('comparing')) {
+    revealData(get('profile'));
+  }
+  shownReading = reading;
 }
+let shownReading = '';
 
 // Poziom bojowy (liczony z poziomów) i ranga ogólna (gdy Worker ją podał) obok nicku, jak nad głową w grze.
 function renderHeroBadges(current, unranked = false) {
@@ -568,7 +575,7 @@ function openRecent(name) {
   setPlayerUrl(name);
   delete get('search-status').dataset.state;
   delete get('search-status').dataset.failed;
-  showPlayer(name, snapshot);
+  changeView(() => showPlayer(name, snapshot));
 }
 
 function showPlayer(name, snapshot, background = false) {
@@ -688,7 +695,8 @@ async function searchPlayer(name, background = false) {
     if (request.signal.aborted) return;
     rememberSnapshot(name, snapshot);
     delete status.dataset.failed;
-    showPlayer(name, snapshot, background);
+    if (background || location.hash === '#compare') showPlayer(name, snapshot, background);
+    else await changeView(() => { if (!request.signal.aborted) showPlayer(name, snapshot); });
   } catch (error) {
     if (!request.signal.aborted && !background) {
       // Tytuł nie może dalej wskazywać poprzedniego gracza; „Wstecz” do niego wraca.
@@ -766,11 +774,14 @@ applyStyle(savedStyle === 'classic' ? 'classic' : 'rs3');
 for (const button of styleButtons) {
   button.addEventListener('click', () => {
     const style = button.dataset.styleOption;
-    applyStyle(style);
     try { localStorage.setItem('rs-helper:style', style); } catch {}
     hideTouchTip();
-    // Wykres czyta kolory ze stylu, więc rysujemy go od nowa, gdy nowy arkusz już działa.
-    if (!get('profile').hidden) requestAnimationFrame(() => { historyView.render(); measureNavOffset(); });
+    if (style === document.documentElement.dataset.style) return;
+    changeSkin(button, () => {
+      applyStyle(style);
+      // Wykres czyta kolory ze stylu, więc rysujemy go od nowa, gdy nowy arkusz już działa.
+      if (!get('profile').hidden) requestAnimationFrame(() => { historyView.render(); measureNavOffset(); });
+    });
   });
 }
 let savedTheme;
@@ -779,9 +790,12 @@ applyTheme(savedTheme === 'astral' ? 'astral' : 'gielinor');
 for (const button of themeButtons) {
   button.addEventListener('click', () => {
     const theme = button.dataset.themeOption;
-    applyTheme(theme);
     try { localStorage.setItem('rs-helper:theme', theme); } catch {}
-    if (!get('profile').hidden) historyView.render();
+    if (theme === document.documentElement.dataset.theme) return;
+    changeSkin(button, () => {
+      applyTheme(theme);
+      if (!get('profile').hidden) historyView.render();
+    });
   });
 }
 // Bladożółty dymek jak w grze. Elementy z data-tip pokazują go po najechaniu, fokusie
