@@ -314,7 +314,13 @@ function renderMetrics() {
   const gaps = new Map(skillNames.map(name => [name, skillGap(name, view)]));
   let shown = order === 'game' ? gameSkillOrder.filter(name => skillNames.includes(name)) : [...skillNames];
   let ties = [];
-  if (order === 'gap' && loaded) {
+  // Gdy tylko jeden gracz ma historię z tego okresu, różnic nie ma: pokazujemy jego skille od największego przyrostu.
+  const oneSided = loaded && view.days > 0 && ![...gaps.values()].some(Number.isFinite);
+  const ownGain = name => Math.max(...[view.reference, view.rival].map(index => ropeValue(slots[index], name, view) || 0));
+  if (order === 'gap' && oneSided) {
+    ties = shown.filter(name => ownGain(name) === 0);
+    shown = shown.filter(name => ownGain(name) !== 0).sort((a, b) => ownGain(b) - ownGain(a) || alphabet.compare(a, b));
+  } else if (order === 'gap' && loaded) {
     ties = shown.filter(name => gaps.get(name) === 0);
     shown = shown.filter(name => gaps.get(name) !== 0).sort((a, b) => {
       const [left, right] = [gaps.get(a), gaps.get(b)];
@@ -330,7 +336,8 @@ function renderMetrics() {
   get('compare-tie-table').replaceChildren();
   if (ties.length) {
     const what = view.days ? 'ten sam przyrost XP' : view.byCap ? 'ta sama część drogi' : 'tyle samo XP';
-    tieBox.querySelector('summary').textContent = `Remisy: ${plural(ties.length, ['skill', 'skille', 'skilli'])} (${what}) · ${ties.join(', ')}`;
+    const count = plural(ties.length, ['skill', 'skille', 'skilli']);
+    tieBox.querySelector('summary').textContent = `${oneSided ? `Bez przyrostu: ${count}` : `Remisy: ${count} (${what})`} · ${ties.join(', ')}`;
     renderRope(get('compare-tie-table'), ties, view);
   }
   renderVerdict(view);

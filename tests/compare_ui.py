@@ -194,6 +194,30 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#compare-status")).to_contain_text("różne nicki")
         self.assertEqual(len(self.calls), calls)
 
+    async def test_missing_script_reloads_once_then_explains(self):
+        p = self.page
+        failures = [1]
+
+        async def flaky(route):
+            if failures and failures[0] != 0:
+                failures[0] -= 1
+                await route.abort()
+            else:
+                await route.continue_()
+
+        await p.route("**/chronicle.js*", flaky)
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        await expect(p.locator("#skill-list li")).to_have_count(29)
+        self.assertIsNone(await p.evaluate("sessionStorage.getItem('rs-helper:reload')"))
+        # Gdy skrypt nadal nie dochodzi, strona nie kręci się w kółko, tylko mówi, co zrobić.
+        failures[0] = -1
+        await p.goto(self.url)
+        await expect(p.get_by_role("alert")).to_contain_text("odśwież stronę")
+        # Błąd po braku skryptu jest tu zamierzony.
+        self.assertTrue(all("closeAway" in str(error) for error in self.errors), self.errors)
+        self.errors.clear()
+
     async def test_quest_blockers_from_vicky_profile(self):
         p = self.page
         await p.set_viewport_size({"width": 320, "height": 844})
@@ -1023,6 +1047,10 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.locator('#period label:has(input[value="7"])').click()
         await expect(duel).to_contain_text("Brakuje historii: Third Knight.")
         await expect(duel.locator(".duel-score, .duel-share")).to_have_count(0)
+        # Zamiast 29 pustych wierszy: skille z przyrostem na górze, reszta pod jedną linijką.
+        await expect(p.locator("#compare-skills [data-skill]")).to_have_count(1)
+        await expect(p.locator("#compare-skills [data-skill]")).to_have_attribute("data-skill", "Mining")
+        await expect(p.locator("#compare-ties summary")).to_contain_text("Bez przyrostu: 28 skilli")
         # Dwa dni przerwy w archiwum nie kasują porównania z 30 dni.
         self.snapshots[NAMES[1]]["history"][1]["at"] = (END - timedelta(days=32)).isoformat()
         await p.goto(self.url + "?vs=North%20Knight,Second%20Miner#compare")
