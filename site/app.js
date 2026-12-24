@@ -554,6 +554,23 @@ function setPlayerUrl(name) {
   window.history[replace ? 'replaceState' : 'pushState'](null, '', page);
 }
 
+// Postać z listy ostatnich: świeży odczyt z tej wizyty pokazujemy od razu, inaczej pobieramy nowy.
+function openRecent(name) {
+  const snapshot = recentSnapshot(name);
+  if (!snapshot) {
+    openLookup(name);
+    return;
+  }
+  pendingSearch?.abort();
+  pendingSearch = undefined;
+  demoSuspended = true;
+  get('lookup-loading').hidden = get('search-help').hidden = true;
+  setPlayerUrl(name);
+  delete get('search-status').dataset.state;
+  delete get('search-status').dataset.failed;
+  showPlayer(name, snapshot);
+}
+
 function showPlayer(name, snapshot, background = false) {
   if (nickKey(activeName) !== nickKey(name)) {
     questView.reset();
@@ -563,7 +580,10 @@ function showPlayer(name, snapshot, background = false) {
   activeName = name;
   shownKey = playerKey(name);
   latestSnapshot = snapshot.updatedAtUtc;
-  if (!background) get('lookup').hidden = true;
+  if (!background) {
+    get('lookup').hidden = true;
+    recordRecent(snapshot.playerData.name);
+  }
   showProfile();
   display(snapshot);
   const message = profileStatus(snapshot);
@@ -998,6 +1018,7 @@ get('metal-toggle').addEventListener('click', toggleMetal);
 get('away-close').addEventListener('click', closeAway);
 const historyView = createHistoryView();
 const questView = createQuestView();
+setupRecent();
 const initialName = params.get('nick')?.trim();
 if (initialName && !demo) {
   get('player-name').value = initialName;

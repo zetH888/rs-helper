@@ -51,4 +51,6 @@ Wszystko poniżej jest liczone w przeglądarce z odczytu postaci, z historii odc
 - **Szlak do Quest Cape** liczy brakujące QP i wszystkie questy, także te za 0 QP. Miniquesty i questy sezonowe nie są wymagane (`questKind` w `site/data.js`; nowy quest sezonowy trzeba tam dopisać). „Odblokowuje N” to liczba nieukończonych questów, które wymagają danego questa bezpośrednio lub przez inne questy.
 - **Przyrosty** to drugi widok umiejętności: XP dziś (od ostatniego odczytu sprzed północy czasu polskiego), w 7 i w 30 dni. Gdy historia jest krótsza od okresu, tabela podaje datę początku.
 
+- **Ostatnio sprawdzane postacie** (`site/recent.js`): do 8 postaci, których profil się wczytał, od najnowszej. Lista stoi pod wyszukiwarką i w formularzu pojedynku. Zapisuje ją tylko przeglądarka (`rs-helper:recent`).
+
 Wybrana wyprawa, odhaczone przedmioty, ostatnia wizyta i wyłącznik metalu są zapisane tylko w przeglądarce (`rs-helper:expedition|pack|visit:<nick>`, `rs-helper:metal`).

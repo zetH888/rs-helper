@@ -52,6 +52,7 @@
   <script src="./capes.js?v=etap3" defer></script>
   <script src="./chronicle.js?v=etap3" defer></script>
   <script src="./rope.js?v=etap3" defer></script>
+  <script src="./recent.js?v=etap3" defer></script>
   <script src="./app.js?v=etap3" defer></script>
   <script src="./share.js?v=etap3" defer></script>
   <script src="./compare.js?v=etap3" defer></script>
@@ -93,12 +94,15 @@
         <p id="search-status" role="status"></p>
         <div id="search-help" class="search-help" hidden></div>
       </form>
+      <div class="recent" id="recent-players" role="group" aria-labelledby="recent-title" hidden>
+        <p class="recent-head"><span id="recent-title">Ostatnio sprawdzane</span> <button type="button" id="recent-clear">Wyczyść listę</button></p>
+        <ul id="recent-list" class="recent-list"></ul>
+      </div>
       <ul class="lookup-features">
         <li><span data-icon="target" data-icon-size="28"></span><span><b>Wyprawa</b> wybierasz cel, a strona pokazuje następny krok i co na niego zabrać</span></li>
         <li><span data-icon="stats" data-icon-size="28"></span><span><b>Karta skilla</b> droga do 99 i limitu oraz questy, które blokuje skill</span></li>
         <li><span data-icon="book" data-icon-size="28"></span><span><b>Kronika</b> co się zmieniło, gdy Cię nie było, i Twoje najlepsze polowania</span></li>
       </ul>
-      <a class="demo-link" href="?demo=1#profile" data-icon="scroll">Zobacz przykładowy profil Vicky_y</a>
     </section>
     <div id="lookup-loading" class="skeleton" aria-hidden="true" hidden></div>
     <section id="compare" hidden aria-labelledby="compare-title">
@@ -111,6 +115,10 @@
             <label>Gracz 2<input type="search" id="nick-2" required autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="go" spellcheck="false"></label>
             <label>Gracz 3 (opcjonalnie)<input type="search" id="nick-3" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="go" spellcheck="false"></label>
             <button type="submit">Porównaj</button>
+          </div>
+          <div class="recent" id="duel-recent" role="group" aria-labelledby="duel-recent-title" hidden>
+            <p class="recent-head"><span id="duel-recent-title">Dodaj z ostatnio sprawdzanych</span></p>
+            <div id="duel-recent-list" class="recent-list"></div>
           </div>
           <p id="compare-status" role="status"></p>
         </form>

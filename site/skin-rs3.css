@@ -254,7 +254,6 @@ input[type=search], input[type=date] {
   min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; filter: none;
   color: var(--link); font: 400 .88rem var(--body); letter-spacing: 0; text-transform: none; text-shadow: none;
 }
-.demo-link { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; }
 .notice { border: 1px solid var(--frame); background: var(--inset); color: var(--yellow); }
 
 /* Liczby jak w RuneMetrics: duże, szeryfowe, jasne. */

@@ -211,7 +211,23 @@ td:first-child { overflow-wrap: anywhere; }
 .lookup .player-search button { border-radius: 9px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
 #lookup-source, #search-status { margin: 8px 0 0; font-size: .875rem; color: var(--muted); }
 #search-status:empty { display: none; }
-.demo-link { display: inline-block; margin-top: 22px; }
+/* Ostatnio sprawdzane postacie: na starcie i w formularzu pojedynku. */
+.recent { max-width: 760px; margin-top: 20px; }
+.recent-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 8px; color: var(--muted); font-size: .88rem; }
+.recent-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.recent-list li { display: flex; background: var(--control); border: 1px solid var(--control-line); border-radius: var(--radius); }
+.recent-list li:hover { border-color: var(--accent); }
+.recent-list a { display: flex; align-items: center; min-height: 38px; padding: 4px 4px 4px 14px; color: var(--ink); font-weight: 650; text-decoration: none; }
+.recent-list a:hover { color: var(--accent); }
+:is(#recent-clear, .recent-list li button) { background: none; border: 0; box-shadow: none; text-shadow: none; color: var(--muted); }
+#recent-clear { min-height: 0; padding: 4px 0; font-size: .85rem; text-decoration: underline; text-underline-offset: .2em; }
+.recent-list li button { min-width: 34px; min-height: 0; padding: 0 8px; font-family: var(--body, inherit); font-size: 1.35rem; line-height: 1; }
+/* Nick zawsze wygląda tak jak w grze, bez kapitalików, którymi pisane są zwykłe przyciski. */
+#duel-recent-list button { min-height: 38px; padding: 4px 14px; color: var(--ink); background: var(--control); border: 1px solid var(--control-line); border-radius: var(--radius);
+  box-shadow: none; text-shadow: none; font-family: var(--body, inherit); font-size: 1rem; font-weight: 650; font-variant: normal; letter-spacing: normal; text-transform: none; }
+#duel-recent-list button[aria-pressed=true] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+#duel-recent-list button:hover:not(:disabled) { border-color: var(--accent); }
+:is(#recent-clear, .recent-list li button):hover { color: var(--ink); }
 
 /* ==========================================================================
    7. Profil: nagłówek i statystyki

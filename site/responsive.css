@@ -32,7 +32,9 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
   .quest-cape .insight-link, .quest-cape .insight-link:hover:not(:disabled) { min-height: 36px; }
   .quest-details > summary { padding-block: 9px !important; }
   .back-link { padding-block: 9px; margin: -9px 0 7px; }
-  .demo-link { min-height: 44px; margin-top: 12px; }
+  .recent-list a, .recent-list button { min-height: 44px !important; }
+  .recent-list li button { min-width: 38px; }
+  #recent-clear { padding-block: 10px; }
 }
 
 @media (min-width: 701px) {
@@ -110,6 +112,10 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
   .history-panel .section-head { flex-wrap: wrap; }
   .lookup .player-search > div { flex-direction: column; }
   .lookup .player-search input { width: 100%; }
+  /* Na telefonie dwie równe kolumny, żeby osiem postaci zajęło cztery rzędy. */
+  .recent-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recent-list a { flex: 1; min-width: 0; padding: 4px 0 4px 10px; font-size: .94rem; line-height: 1.25; overflow-wrap: anywhere; }
+  #duel-recent-list button { padding-inline: 8px; overflow-wrap: anywhere; }
   .compare-link { padding-inline: 8px; gap: 5px; }
   .compare-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .brand-text { font-size: 1.05rem; }
@@ -140,7 +146,6 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
   .lookup-lead { font-size: .95rem; }
   .lookup-features { gap: 6px; margin-top: 18px; }
   .lookup-features li { padding: 8px 10px; font-size: .84rem; }
-  .demo-link { margin-top: 16px; }
 }
 
 @media (max-width: 360px) {
