@@ -554,7 +554,7 @@ function duelShare(score, view) {
         list.forEach(({ name, gap }, i) => {
           const y = 370 + i * 56;
           draw.tile(ctx, p, x0, y, width / 2 - 100, 50);
-          draw.icon(ctx, sprite, name, x0 + 10, y + 9, 32, p.classic);
+          draw.icon(ctx, sprite, name, x0 + 10, y + 9, 32);
           draw.text(ctx, name, x0 + 52, y + 33, { font: `700 21px ${p.body}`, color: p.ink, max: 230 });
           draw.text(ctx, `+${formatXP(gap)} XP`, x0 + width / 2 - 116, y + 33, { font: `800 22px ${p.heading}`, color: p.positive, align: 'right' });
         });

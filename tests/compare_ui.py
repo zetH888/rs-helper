@@ -409,11 +409,19 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await details.locator("summary").click()
         await expect(details.locator("dl")).to_be_visible()
         await p.set_viewport_size({"width": 1280, "height": 900})
-        icons = p.locator("#skill-list img")
+        icons = p.locator("#skill-list .skill-icon")
         await expect(icons).to_have_count(29)
-        self.assertTrue(await icons.evaluate_all(
-            "imgs => imgs.every(i => i.complete && i.naturalWidth === 696 && i.naturalHeight === 24 && !i.hidden)"))
-        self.assertEqual(await icons.evaluate_all("imgs => new Set(imgs.map(i => i.style.objectPosition)).size"), 29)
+        self.assertEqual(await icons.evaluate_all("icons => new Set(icons.map(i => i.style.backgroundPositionX)).size"), 29)
+        # Oba atlasy mają 29 pól w jednym rzędzie, a styl strony wybiera swój.
+        for style, file in [("classic", "skill-pixel.png"), ("rs3", "skill-painted.webp")]:
+            await p.locator(f'[data-style-option="{style}"]').click()
+            self.assertIn(file, await icons.first.evaluate("icon => getComputedStyle(icon).backgroundImage"))
+            self.assertEqual(await p.evaluate("""async src => {
+                const image = new Image();
+                image.src = src;
+                await image.decode();
+                return image.naturalWidth / image.naturalHeight;
+            }""", f"./{file}"), 29)
         await p.locator("#profile-compare").click()
         await expect(p.locator("#nick-1")).to_have_value("Vicky_y")
         await expect(p.locator("#nick-2")).to_be_focused()
@@ -489,7 +497,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_thresholds_partial_skills_and_unavailable_icon(self):
         p = self.page
-        await p.route("**/skill-icons.png", lambda route: route.abort())
+        await p.route(re.compile(r"/skill-(painted\.webp|pixel\.png)"), lambda route: route.abort())
         for i, xp in enumerate([104273166, 104273167, 200000000]):
             skills = self.snapshots[NAMES[i]]["playerData"]["skills"]
             skills["defence"] = {"level": 99, "fine_xp": xp * 10}
@@ -505,7 +513,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
                 players = await self.rope(skill)
                 for side, index in enumerate(pair):
                     await expect(players.nth(side)).to_contain_text(f"{expected[index]} poz.")
-            await expect(p.locator(f'.rope-row[data-skill="{skill}"] img')).to_be_hidden()
+            await expect(p.locator(f'.rope-row[data-skill="{skill}"] .skill-name').first).to_have_text(skill)
         await expect(self.row("summary", "Total level").locator("td").nth(2)).to_contain_text("Brak danych")
         await expect((await self.rope("Magic")).nth(1)).to_contain_text("Brak danych")
 

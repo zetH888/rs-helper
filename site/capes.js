@@ -101,24 +101,23 @@ function capeCard(cape, next = false) {
   return card;
 }
 
-function gamePortrait(name) {
-  const box = element('span', undefined, 'game-portrait');
-  box.append(element('span', name.trim().charAt(0).toUpperCase()));
-  const image = element('img');
-  image.alt = '';
-  image.width = image.height = 56;
-  image.loading = 'lazy';
-  image.referrerPolicy = 'no-referrer';
-  // Bez portretu zostaje inicjał.
-  image.addEventListener('error', () => image.remove(), { once: true });
-  image.src = `https://secure.runescape.com/m=avatar-rs/${encodeURIComponent(name)}/chat.png`;
-  box.append(image);
+// Herb postaci zamiast portretu z gry: inicjał na tarczy w kolorach peleryny za skill z największą liczbą XP.
+function playerCrest(name, skills) {
+  const best = skills.filter(skill => finite(skill.xp)).reduce((top, skill) => !top || skill.xp > top.xp ? skill : top, null);
+  const [main, stripe, trim] = capeColors[best?.name] ?? ['#6b5b45', '#4d4130', '#d8c08a'];
+  const box = element('span');
+  box.setAttribute('aria-hidden', 'true');
+  if (best) box.title = `Kolory peleryny ${best.name}: tu jest najwięcej XP`;
+  box.innerHTML = `<svg class="hero-shield" viewBox="0 0 48 56" focusable="false">
+    <path d="M3 5l21-3 21 3v24c0 13-10 20-21 25C13 49 3 42 3 29z" fill="${trim}" stroke="#140d08" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M7 9l17-3v43C15 45 7 39 7 29z" fill="${main}"/><path d="M41 9L24 6v43c9-4 17-10 17-20z" fill="${stripe}"/>
+    <path d="M7 9l17-3 17 3v7L24 13 7 16z" fill="#fff" opacity=".2"/><text x="24" y="36"></text></svg>`;
+  box.querySelector('text').textContent = name.trim().charAt(0).toUpperCase();
   return box;
 }
 
 let capesContext = null;
 let capeSheet;
-let portraitOf = '';
 
 function renderCapes(context) {
   capesContext = context;
@@ -127,8 +126,7 @@ function renderCapes(context) {
   panel.hidden = !earned.length && !next;
   if (panel.hidden) return;
   const name = context.player.snapshot.playerData.name;
-  if (portraitOf !== name) get('cape-portrait').replaceChildren(gamePortrait(name));
-  portraitOf = name;
+  get('cape-crest').replaceChildren(playerCrest(name, context.skills));
   get('cape-count').textContent = earned.length ? plural(earned.length, ['zdobyta', 'zdobyte', 'zdobytych']) : 'pierwsza w drodze';
   get('cape-row').replaceChildren(...earned.slice(0, 2).map(cape => capeCard(cape)), ...(next ? [capeCard(next, true)] : []));
   get('cape-all').hidden = earned.length <= 2 && !dreams.length;
