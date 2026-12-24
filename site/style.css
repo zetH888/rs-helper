@@ -149,6 +149,7 @@ nav a:hover, nav a:focus-visible { color: var(--accent); }
 .notice { padding: 13px 16px; color: #ffe0aa; border: 1px solid #8d6f3a; background: #2b2418; }
 .pagination span, .footnote { color: var(--muted); font-size: .8rem; }
 .footnote { margin-bottom: 0; }
+.footer-legal { flex-basis: 100%; margin: 0; }
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding-block: 22px 32px; color: var(--muted); font-size: .82rem; }
 
 /* Podpowiedź po dotknięciu elementu z atrybutem title (ekrany bez kursora). */
@@ -792,20 +793,29 @@ blockquote { margin: 2px 0 0; padding-left: 12px; border-left: 2px solid current
 .game-portrait { position: relative; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--frame-hi, var(--stone-hi)); background: #0d1118; color: var(--gold); font: 800 1.5rem var(--heading); }
 .game-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cape-row, .cape-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.cape-card { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px 6px; border: 1px solid var(--gold); background: var(--box); text-align: center; }
+.cape-card { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px 4px; border: 1px solid var(--gold); background: var(--box); text-align: center; }
 .cape-card[data-next] { border-color: var(--box-line); }
 .cape-text { display: grid; gap: 2px; width: 100%; line-height: 1.3; }
-.cape-text b { font-size: .88rem; overflow-wrap: anywhere; }
+.cape-text b { font-size: .84rem; overflow-wrap: anywhere; }
 .cape-text small { color: var(--positive); font-size: .78rem; }
 .cape-card[data-next] small { color: var(--muted); }
 .cape-meter { width: 100%; margin: 3px 0; }
-.cape-art { position: relative; display: grid; place-items: center; width: 64px; height: 76px; }
-.cape-art > svg:first-child, .cape-art > :first-child { grid-area: 1 / 1; }
-.cape-art > :not(:first-child) { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); filter: drop-shadow(0 1px 1px #000); }
-.cape-cloth { fill: var(--cape); stroke: var(--trim); stroke-width: 2.5; stroke-linejoin: round; }
-.cape-collar { fill: var(--trim); stroke: #000a; stroke-width: 1; }
-.cape-shade { fill: none; stroke: #0005; stroke-width: 2; }
-.cape-card:not([data-next]) .cape-art > :first-child { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--trim) 75%, transparent)); }
+.cape-art { position: relative; display: grid; place-items: center; width: 60px; height: 107px; }
+.cape-art > .skill-label { position: absolute; top: 51%; left: 50%; transform: translate(-50%, -50%); filter: drop-shadow(0 1px 1px #000); }
+.cape-art[data-shape=master] > .skill-label { top: 54%; }
+.cape-cloth, .cape-hood { fill: var(--cape); stroke: #0007; stroke-width: 1.5; stroke-linejoin: round; }
+.cape-stripe, .cape-hem { fill: var(--stripe); }
+.cape-pin { fill: var(--trim); stroke: #0007; }
+.cape-dark { fill: #0003; }
+.cape-light { fill: #ffffff1c; }
+.cape-trim, .cape-lining { fill: var(--trim); }
+.cape-band, .cape-knot { fill: none; stroke: var(--trim); stroke-width: 5; stroke-linejoin: miter; }
+.cape-knot { stroke-width: 3.5; }
+.cape-clasp { fill: #d8c4b8; stroke: #0007; }
+.cape-gold { fill: none; stroke: var(--trim); stroke-width: 3; }
+.cape-gem-frame { stroke-width: 2.5; }
+.cape-gem { fill: #d8200f; }
+.cape-card:not([data-next]) .cape-art > :first-child { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 60%, transparent)); }
 .cape-art[data-next] > :first-child { opacity: .42; filter: saturate(.5); }
 #cape-all { width: 100%; margin-top: 10px; min-height: 44px; }
 

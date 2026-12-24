@@ -825,6 +825,12 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#cape-row > [data-next]")).to_contain_text("Cooking 99")
         await p.locator("#cape-all").click()
         await expect(p.locator("dialog[open]")).to_contain_text("28 z 29 skilli")
+        # Każda peleryna ma swój krój: zwykła, master cape i Max Cape.
+        art = lambda name: p.locator("dialog[open] .cape-card").filter(has_text=name).locator(".cape-art").first
+        await expect(art("Cooking 99")).to_have_attribute("data-shape", "skill")
+        await expect(art("Thieving: master cape")).to_have_attribute("data-shape", "master")
+        await expect(art("Max Cape")).to_have_attribute("data-shape", "max")
+        self.assertEqual(await p.evaluate("skillNames.filter(name => !capeColors[name]).length"), 0)
 
     async def test_quest_cape_ignores_seasonal_quests_and_counts_zero_qp(self):
         p = self.page
@@ -1273,7 +1279,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator(".skill-open").last).to_be_in_viewport(ratio=1)
         # Okno wyboru skilla otwiera się tam, gdzie czytasz, a nie na początku strony.
         pick = p.locator("#history-pick")
-        await pick.scroll_into_view_if_needed()
+        # Na środek okna: schowany pod przyklejonym paskiem przycisk Playwright sam by przewinął przy kliknięciu.
+        await pick.evaluate("button => button.scrollIntoView({ block: 'center' })")
         before = await p.evaluate("scrollY")
         self.assertGreater(before, 100)
         await pick.click()
