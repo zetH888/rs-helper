@@ -194,6 +194,20 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#compare-status")).to_contain_text("różne nicki")
         self.assertEqual(len(self.calls), calls)
 
+    async def test_chronicle_starts_with_fresh_levels(self):
+        p = self.page
+        await p.goto(self.url)
+        # Dwa zwykłe awanse po queście nie tworzą serii, a mimo to otwierają Kronikę.
+        chapters = await p.evaluate("""() => {
+            const level = (date, name, value) => ({ date, type: 'rs_plog_levelup_count', text: `Levelled up ${name}.`,
+                details: `I levelled my ${name} skill, I am now level ${value}.` });
+            const quest = { date: '2026-12-01T10:00:00Z', type: 'rs_plog_quest', text: 'Quest complete: Temple of Ikov', details: '' };
+            const titles = events => buildChapters(events).map(chapter => [chapter.title, chapter.text]);
+            const [a, b, c] = [level('2026-12-03T10:00:00Z', 'Ranged', 91), level('2026-12-05T10:00:00Z', 'Ranged', 92), level('2026-12-05T11:00:00Z', 'Magic', 91)];
+            return [titles([quest, a, b])[0], titles([quest, a, b, c])[0], titles([a, b]).length];
+        }""")
+        self.assertEqual(chapters, [["Ranged 92", "Ostatnie awanse: 2"], ["Ostatnie awanse", "3 nowe poziomy"], 0])
+
     async def test_missing_script_reloads_once_then_explains(self):
         p = self.page
         failures = [1]
