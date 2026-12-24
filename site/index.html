@@ -38,6 +38,12 @@
     if(b==='demo')['./vicky_y.json','./data/history/vicky_y.json','./data/events/vicky_y.json'].forEach(function(u){get(u,'no-cache')});
     var names=b==='nick'?[p.get('nick')]:b==='duel'?p.get('vs').split(',').slice(0,3):[];
     names.forEach(function(n){n=n.trim();if(!/^[\w -]{1,12}$/.test(n))return;var u=new URL(document.querySelector('meta[name="rs-helper-api"]').content.trim());u.searchParams.set('nick',n);get(u.href,'no-store')})}catch(x){}})()</script>
+  <!-- Bez któregokolwiek ze skryptów strona nie działa. Gdy któryś nie dojdzie, wczytujemy ją raz od nowa, a potem mówimy wprost. -->
+  <script>(function(){var key='rs-helper:reload',failed=false;
+    addEventListener('error',function(e){var t=e.target;if(failed||!t||t.tagName!=='SCRIPT'||!t.src)return;failed=true;
+      try{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();return}}catch(x){}
+      addEventListener('DOMContentLoaded',function(){var p=document.createElement('p');p.className='notice frame';p.setAttribute('role','alert');p.textContent='Część strony się nie wczytała. Sprawdź połączenie i odśwież stronę.';document.getElementById('main').prepend(p)})},true);
+    addEventListener('load',function(){if(!failed)try{sessionStorage.removeItem(key)}catch(x){}})})()</script>
   <script src="./icons.js?v=etap3" defer></script>
   <script src="./data.js?v=etap3" defer></script>
   <script src="./history.js?v=etap3" defer></script>
