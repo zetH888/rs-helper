@@ -63,6 +63,8 @@ class SiteHandler(BaseHTTPRequestHandler):
                 route = None
         if re.fullmatch(r"/fonts/(?:alegreya|cinzel)-latin(?:-ext)?-wght-normal\.woff2", path):
             route = (SITE / path.lstrip("/"), "font/woff2")
+        if re.fullmatch(r"/capes/[a-z]+(?:-master)?\.webp", path) and (SITE / path.lstrip("/")).is_file():
+            route = (SITE / path.lstrip("/"), "image/webp")
         if route is None:
             self.send_error(HTTPStatus.NOT_FOUND)
             return

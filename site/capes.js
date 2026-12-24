@@ -1,8 +1,8 @@
 'use strict';
 
 // Gablota peleryn: najwyżej dwie zdobyte i jedna następna, bez pustych miejsc. Reszta po dotknięciu.
-// Peleryny rysujemy sami, krojem i kolorami jak w grze: zwykła za 99, master cape, Max Cape i Quest Cape.
-// Grafik z gry ani z Wiki tu nie wstawiamy: Fan Content Policy Jagex (6.1.3) nie pozwala na nie w aplikacjach pomocniczych.
+// Grafiki peleryn z gry (źródło: RuneScape Wiki) leżą zmniejszone w site/capes/. Własny rysunek poniżej
+// zastępuje grafikę, której brakuje: zwykła peleryna za 99, master cape, Max Cape i Quest Cape.
 const masterXP = name => name === 'Invention' ? 80_618_654 : 104_273_167;
 // Tkanina, pasy zwykłej peleryny i obszycie master cape.
 const capeColors = {
@@ -59,8 +59,18 @@ function capeArt({ skill, shape = 'skill', colors, next = false }) {
   box.style.setProperty('--cape', main);
   box.style.setProperty('--stripe', stripe);
   box.style.setProperty('--trim', trim);
-  box.innerHTML = `<svg viewBox="0 0 100 178" width="60" height="107" focusable="false">${capeShapes[shape]}${skill || shape !== 'skill' ? '' : questEmblem}</svg>`;
-  if (skill) box.append(skillLabel(skill));
+  const draw = () => {
+    box.innerHTML = `<svg viewBox="0 0 100 178" width="60" height="107" focusable="false">${capeShapes[shape]}${skill || shape !== 'skill' ? '' : questEmblem}</svg>`;
+    if (skill) box.append(skillLabel(skill));
+  };
+  const image = element('img');
+  image.alt = '';
+  image.width = 60;
+  image.height = 107;
+  image.decoding = 'async';
+  image.addEventListener('error', draw, { once: true });
+  image.src = `./capes/${skill ? skill.toLowerCase() + (shape === 'master' ? '-master' : '') : shape === 'max' ? 'max' : 'quest'}.webp`;
+  box.append(image);
   return box;
 }
 
