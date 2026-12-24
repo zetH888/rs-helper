@@ -15,6 +15,8 @@ ROUTES = {
     "/skin-rs3.css": (SITE / "skin-rs3.css", "text/css; charset=utf-8"),
     "/skin-classic.css": (SITE / "skin-classic.css", "text/css; charset=utf-8"),
     "/responsive.css": (SITE / "responsive.css", "text/css; charset=utf-8"),
+    "/motion.css": (SITE / "motion.css", "text/css; charset=utf-8"),
+    "/motion.js": (SITE / "motion.js", "text/javascript; charset=utf-8"),
     "/data.js": (SITE / "data.js", "text/javascript; charset=utf-8"),
     "/compare.js": (SITE / "compare.js", "text/javascript; charset=utf-8"),
     "/skill-icons.png": (SITE / "skill-icons.png", "image/png"),

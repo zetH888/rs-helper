@@ -140,6 +140,7 @@ function createHistoryView() {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     chart = null;
+    rememberChart(null);
     get('history-tip').hidden = true;
     if (width < 24 || height < 24) return;
     const pad = 14;
@@ -148,6 +149,7 @@ function createHistoryView() {
       y: range ? height - pad - (height - 2 * pad) * (point.xp - min) / range : height / 2,
     }));
     chart = { points, coords, width, height, pad, gridY: range ? [pad, height / 2, height - pad] : [height / 2] };
+    rememberChart(chart);
     drawChart(-1);
   }
 

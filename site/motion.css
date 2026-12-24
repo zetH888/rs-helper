@@ -1,0 +1,50 @@
+/* Animacje przejść i danych (motion.js). Przy ograniczeniu ruchu w systemie motion.js ich nie uruchamia. */
+
+/* Przejścia między widokami: stary odsuwa się w bok, nowy wjeżdża za nim; górny pasek stoi. */
+::view-transition-group(*) { animation-duration: .34s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+.vt-view::view-transition-old(root) { animation: vt-out .16s ease-in both; }
+.vt-view::view-transition-new(root) { animation: vt-in .34s cubic-bezier(.2, .8, .2, 1) .08s both; }
+.vt-view header.top { view-transition-name: top; }
+@keyframes vt-out { to { opacity: 0; translate: calc(var(--vt-side, 1) * -36px) 0; } }
+@keyframes vt-in { from { opacity: 0; translate: calc(var(--vt-side, 1) * 48px) 0; } }
+
+/* Zmiana stylu lub motywu rozlewa się kołem od klikniętego przycisku. */
+.vt-skin::view-transition-old(root), .vt-skin::view-transition-new(root) { mix-blend-mode: normal; }
+.vt-skin::view-transition-old(root) { animation: none; }
+.vt-skin::view-transition-new(root) { animation: vt-circle .62s cubic-bezier(.3, .7, .2, 1) both; }
+@keyframes vt-circle {
+  from { clip-path: circle(0 at var(--vt-x) var(--vt-y)); }
+  to { clip-path: circle(150vmax at var(--vt-x) var(--vt-y)); }
+}
+
+/* Kliknięty kafelek rośnie w okno, a zamknięte okno wraca do kafelka. */
+.vt-sheet::view-transition-old(root), .vt-sheet::view-transition-new(root) { animation-duration: .28s; }
+::view-transition-old(sheet), ::view-transition-new(sheet) { width: 100%; height: 100%; object-fit: fill; animation-duration: .24s; }
+.sheet[data-grown] { animation: none; }
+
+/* Teleport i iskry rysują się na jednym płótnie nad stroną. */
+#motion-stage { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; }
+#motion-stage.pixel { image-rendering: pixelated; }
+
+.xp-drops { position: absolute; z-index: 9; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none; }
+.xp-drop {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  color: #fff; font: 700 1rem var(--body); text-shadow: 0 1px 2px #000, 0 0 8px #000;
+}
+.xp-drop .skill-label { gap: 0; font-size: 0; }
+[data-style=classic] .xp-drop { color: #ff0; font-family: var(--heading); text-shadow: 1px 1px 0 #000; }
+
+.rope-side { position: relative; }
+.hitsplat {
+  position: absolute; z-index: 2; left: 50%; top: 50%; padding: 6px; pointer-events: none; text-align: center;
+  color: #fff; background: radial-gradient(#d8301c, #8a0f07); font: 700 .78rem/1.35 var(--body); text-shadow: 0 1px 1px #000;
+  clip-path: polygon(0 50%, 10% 18%, 24% 24%, 34% 0, 50% 16%, 66% 0, 76% 24%, 90% 18%, 100% 50%, 90% 82%, 76% 76%, 66% 100%, 50% 84%, 34% 100%, 24% 76%, 10% 82%);
+}
+
+.chart-spark {
+  position: absolute; z-index: 1; left: 0; top: 0; width: 12px; height: 12px; margin: -6px; border-radius: 50%; pointer-events: none;
+  background: #fff; box-shadow: 0 0 6px 2px var(--chart), 0 0 18px 6px var(--chart);
+}
+.chart-spark b { position: absolute; right: 0; bottom: 16px; color: var(--positive); font: 700 .85rem var(--body); text-shadow: 0 1px 2px #000, 0 0 6px #000; white-space: nowrap; }
+.chart-spark.early b { right: auto; left: 0; }
+[data-style=classic] .chart-spark { width: 8px; height: 8px; margin: -4px; border-radius: 0; box-shadow: 0 0 0 2px var(--chart); }

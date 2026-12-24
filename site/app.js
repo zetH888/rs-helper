@@ -411,7 +411,15 @@ function display(snapshot) {
   renderEvents(events);
   questView.update(player);
   renderMinigames(current);
+  // Cichy odczyt w tle i dane schowane za pojedynkiem niczego nie animują.
+  const reading = `${nickKey(playerData.name)} ${snapshot.updatedAtUtc}`;
+  const travelled = teleport.arrive();
+  if (reading !== shownReading && !get('profile').hidden && !document.body.classList.contains('comparing')) {
+    revealData(get('profile'), travelled ? 260 : 0);
+  }
+  shownReading = reading;
 }
+let shownReading = '';
 
 // Poziom bojowy (liczony z poziomów) i ranga ogólna (gdy Worker ją podał) obok nicku, jak nad głową w grze.
 function renderHeroBadges(current, unranked = false) {
@@ -568,6 +576,7 @@ function openRecent(name) {
   setPlayerUrl(name);
   delete get('search-status').dataset.state;
   delete get('search-status').dataset.failed;
+  teleport.depart();
   showPlayer(name, snapshot);
 }
 
@@ -622,6 +631,7 @@ function restoreFromUrl() {
   }
   pendingSearch?.abort();
   pendingSearch = undefined;
+  teleport.leave();
   get('lookup-loading').hidden = true;
   get('search-help').hidden = true;
   const status = get('search-status');
@@ -678,6 +688,8 @@ async function searchPlayer(name, background = false) {
     status.textContent = `Pobieram profil ${name}…`;
     get('lookup-loading').hidden = false;
     get('profile').hidden = get('profile-nav').hidden = true;
+    // Przy wejściu z linku strona po prostu się wczytuje; teleport jest odpowiedzią na wyszukanie.
+    if (navigator.userActivation?.hasBeenActive) teleport.depart();
   }
   const slow = setTimeout(() => {
     if (!background && pendingSearch === request) status.textContent = `Nadal czekam na dane gracza ${name}…`;
@@ -702,6 +714,7 @@ async function searchPlayer(name, background = false) {
     if (pendingSearch === request) {
       pendingSearch = undefined;
       get('lookup-loading').hidden = true;
+      teleport.leave();
     }
   }
 }
@@ -766,11 +779,14 @@ applyStyle(savedStyle === 'classic' ? 'classic' : 'rs3');
 for (const button of styleButtons) {
   button.addEventListener('click', () => {
     const style = button.dataset.styleOption;
-    applyStyle(style);
     try { localStorage.setItem('rs-helper:style', style); } catch {}
     hideTouchTip();
-    // Wykres czyta kolory ze stylu, więc rysujemy go od nowa, gdy nowy arkusz już działa.
-    if (!get('profile').hidden) requestAnimationFrame(() => { historyView.render(); measureNavOffset(); });
+    if (style === document.documentElement.dataset.style) return;
+    changeSkin(button, () => {
+      applyStyle(style);
+      // Wykres czyta kolory ze stylu, więc rysujemy go od nowa, gdy nowy arkusz już działa.
+      if (!get('profile').hidden) requestAnimationFrame(() => { historyView.render(); measureNavOffset(); });
+    });
   });
 }
 let savedTheme;
@@ -779,9 +795,12 @@ applyTheme(savedTheme === 'astral' ? 'astral' : 'gielinor');
 for (const button of themeButtons) {
   button.addEventListener('click', () => {
     const theme = button.dataset.themeOption;
-    applyTheme(theme);
     try { localStorage.setItem('rs-helper:theme', theme); } catch {}
-    if (!get('profile').hidden) historyView.render();
+    if (theme === document.documentElement.dataset.theme) return;
+    changeSkin(button, () => {
+      applyTheme(theme);
+      if (!get('profile').hidden) historyView.render();
+    });
   });
 }
 // Bladożółty dymek jak w grze. Elementy z data-tip pokazują go po najechaniu, fokusie
