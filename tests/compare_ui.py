@@ -116,7 +116,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             await self.page.locator("#compare-edit").click()
         for i in range(3):
             await self.page.locator(f"#nick-{i+1}").fill(names[i] if i < len(names) else "")
-        await self.page.locator("#compare-form button").click()
+        await self.page.locator("#compare-form button[type=submit]").click()
 
     def row(self, table, title):
         return self.page.locator(f"#compare-{table} tbody tr").filter(
@@ -699,7 +699,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         # „Wstecz” z pojedynku pokazuje profil, z którego się przyszło, a „Dalej” znów pojedynek.
         await p.locator("#profile-compare").click()
         await p.locator("#nick-2").fill(NAMES[1])
-        await p.locator("#compare-form button").click()
+        await p.locator("#compare-form button[type=submit]").click()
         await expect(p.locator(".duel")).to_have_count(1)
         await p.go_back()
         await expect(p.locator("#compare")).to_be_hidden()
@@ -1028,7 +1028,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#player")).to_have_text(NAMES[0])
         await p.locator("#profile-compare").click()
         await p.locator("#nick-2").fill(NAMES[1])
-        await p.locator("#compare-form button").click()
+        await p.locator("#compare-form button[type=submit]").click()
         await expect(p.locator(".duel-score")).to_be_visible()
         await self.compare([NAMES[0], NAMES[2]])
         await expect(picked).to_have_text(f"{NAMES[0]} vs {NAMES[2]}")
@@ -1399,6 +1399,59 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
                         await p.locator("#next").evaluate("e => e.click()")
                         places[status, sort, 2] = await p.evaluate(columns)
                 self.assertEqual(len({tuple(place) for place in places.values()}), 1, (style, side, places))
+
+    async def test_recent_players(self):
+        p = self.page
+        recent = p.locator("#recent-list a")
+        await expect(p.locator("a[href*='demo=1']")).to_have_count(0)
+        await expect(p.locator("#recent-players")).to_be_hidden()
+        for name in [NAMES[0], "Nobody", NAMES[1]]:
+            await p.goto(self.url)
+            await p.locator("#player-name").fill(name)
+            await p.locator("#lookup-submit").click()
+            if name == "Nobody":
+                await expect(p.locator("#search-status")).to_have_attribute("data-state", "error")
+            else:
+                await expect(p.locator("#player")).to_have_text(name)
+        # Lista przeżywa nową wizytę, a nieznaleziony nick na nią nie trafia.
+        await p.goto(self.url)
+        await expect(recent).to_have_text([NAMES[1], NAMES[0]])
+        await recent.nth(1).click()
+        await expect(p.locator("#player")).to_have_text(NAMES[0])
+        self.assertIn("nick=North+Knight", p.url)
+        # Przełączanie między postaciami z tej samej wizyty nie pyta serwera drugi raz.
+        await p.locator("#change-player").click()
+        await recent.filter(has_text=NAMES[1]).click()
+        await expect(p.locator("#player")).to_have_text(NAMES[1])
+        calls = len(self.calls)
+        await p.locator("#change-player").click()
+        await recent.filter(has_text=NAMES[0]).click()
+        await expect(p.locator("#player")).to_have_text(NAMES[0])
+        self.assertEqual(len(self.calls), calls)
+        await p.go_back()
+        await expect(p.locator("#player")).to_have_text(NAMES[1])
+        # W pojedynku postać z listy wypełnia pierwsze wolne pole, a drugi raz je zwalnia.
+        await p.locator("#profile-compare").click()
+        picks = p.locator("#duel-recent-list button")
+        rival = picks.filter(has_text=NAMES[0])
+        await expect(picks.filter(has_text=NAMES[1])).to_have_attribute("aria-pressed", "true")
+        await rival.click()
+        await expect(p.locator("#nick-2")).to_have_value(NAMES[0])
+        await rival.click()
+        await expect(p.locator("#nick-2")).to_have_value("")
+        await rival.click()
+        await p.locator("#compare-form button[type=submit]").click()
+        await expect(p.locator("#player-states")).to_contain_text(f"Wczytano profil {NAMES[0]}")
+        # Usuwanie po jednej i całej listy; uszkodzony zapis nie psuje strony.
+        await p.goto(self.url)
+        await p.get_by_role("button", name=f"Usuń z listy: {NAMES[0]}").click()
+        await expect(recent).to_have_text([NAMES[1]])
+        await p.locator("#recent-clear").click()
+        await expect(p.locator("#recent-players")).to_be_hidden()
+        for broken in ["{", "{}", '[1, "<b>", null]']:
+            await p.evaluate("value => localStorage.setItem('rs-helper:recent', value)", broken)
+            await p.goto(self.url)
+            await expect(p.locator("#recent-players")).to_be_hidden()
 
 
 if __name__ == "__main__":

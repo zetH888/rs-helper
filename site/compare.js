@@ -50,6 +50,7 @@ window.addEventListener('popstate', () => {
 });
 get('profile-compare').addEventListener('click', () => {
   compareInputs.forEach((input, i) => { input.value = i ? '' : get('player').textContent; });
+  markDuelists();
   prefillFocus = true;
   location.hash = 'compare';
 });
@@ -65,6 +66,7 @@ function linkedDuel() {
 const sameDuel = names => names.map(nickKey).join() === slots.map(slot => nickKey(slot.name)).join();
 function openDuel(names, addToHistory) {
   compareInputs.forEach((input, i) => { input.value = names[i] ?? ''; });
+  markDuelists();
   startDuel(addToHistory);
 }
 // Pierwszy pojedynek zastępuje pusty formularz, a każdy następny ma własny wpis, więc „Wstecz” wraca do poprzedniego.
@@ -603,6 +605,7 @@ async function loadSlot(slot, controller, refresh = false) {
       rememberSnapshot(slot.name, snapshot);
     }
     slot.player = preparePlayer(snapshot);
+    recordRecent(snapshot.playerData.name);
     useGameName(slot, snapshot.playerData.name);
     slot.status.textContent = profileStatus(snapshot);
     // Udane wczytanie widać po dacie odczytu; samo zdanie zostaje dla czytników ekranu.
@@ -709,6 +712,7 @@ if (openingDuel.length > 1) openDuel(openingDuel, false);
 else if (openingDuel.length) {
   // Link z jednym nickiem: zostaje wpisać przeciwnika.
   compareInputs[0].value = openingDuel[0];
+  markDuelists();
   editDuel(1);
 }
 // Od teraz widokami steruje skrypt, a nie wstępny stan z <head>.

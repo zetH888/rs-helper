@@ -32,6 +32,7 @@ ROUTES = {
     "/backpack.js": (SITE / "backpack.js", "text/javascript; charset=utf-8"),
     "/capes.js": (SITE / "capes.js", "text/javascript; charset=utf-8"),
     "/chronicle.js": (SITE / "chronicle.js", "text/javascript; charset=utf-8"),
+    "/recent.js": (SITE / "recent.js", "text/javascript; charset=utf-8"),
     "/rope.js": (SITE / "rope.js", "text/javascript; charset=utf-8"),
     "/insights.js": (SITE / "insights.js", "text/javascript; charset=utf-8"),
     "/planner.js": (SITE / "planner.js", "text/javascript; charset=utf-8"),
