@@ -39,14 +39,29 @@ function navigate() {
     else if (!get('profile').hidden) historyView.render();
   }
 }
-window.addEventListener('hashchange', navigate);
+// Wejście do pojedynku i wyjście z niego przesuwają widok. „Wstecz” wywołuje to dwa razy, więc drugie czeka na pierwsze.
+let moving = false;
+function moveToView() {
+  const comparing = location.hash === '#compare';
+  if (moving) return;
+  if (comparing === comparingNow) {
+    navigate();
+    return;
+  }
+  moving = true;
+  changeView(() => {
+    moving = false;
+    navigate();
+  }, comparing ? 1 : -1);
+}
+window.addEventListener('hashchange', moveToView);
 window.addEventListener('popstate', () => {
   const names = linkedDuel();
   if (location.hash === '#compare') {
     if (names && !sameDuel(names)) openDuel(names, false);
   } else if (!names) restoreFromUrl();
   // Po popstate przeglądarka sama przenosi fokus do kotwicy, więc widok zmieniamy chwilę później.
-  setTimeout(navigate);
+  setTimeout(moveToView);
 });
 get('profile-compare').addEventListener('click', () => {
   compareInputs.forEach((input, i) => { input.value = i ? '' : get('player').textContent; });
@@ -327,6 +342,7 @@ function renderMetrics() {
     slot.dates.textContent = starts.length ? `Od ${[...new Set(starts)].join(' / ')} do ${end}` : `Odczyt: ${end}`;
     if (view.days && !starts.length) slot.dates.append(' · Brak danych historycznych');
   }
+  if (slots.every(slot => !slot.loading)) revealData(get('compare-results'));
 }
 
 // Wynik pojedynku gracza odniesienia z każdym innym: liczba skilli z przewagą XP po obu stronach.

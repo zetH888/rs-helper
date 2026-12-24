@@ -41,9 +41,11 @@ function openSheet(sheet) {
   sheet.after = null;
   sheet.opener = document.activeElement;
   currentSheet = sheet;
-  window.history.pushState({ sheet: sheet.dialog.id }, '');
-  sheet.dialog.showModal();
-  sheet.body.scrollTop = 0;
+  growSheet(sheet, () => {
+    window.history.pushState({ sheet: sheet.dialog.id }, '');
+    sheet.dialog.showModal();
+    sheet.body.scrollTop = 0;
+  });
 }
 
 // after wykonuje się, gdy okna i jego wpisu w historii już nie ma, np. przewinięcie do Wyprawy.
@@ -52,8 +54,11 @@ function closeSheet(after = null) {
     after?.();
     return;
   }
+  const { dialog } = currentSheet;
   currentSheet.after = after;
-  currentSheet.dialog.close();
+  // Gdy po zamknięciu coś jeszcze się dzieje, np. przewinięcie do Wyprawy, okno znika od razu.
+  if (after) dialog.close();
+  else shrinkSheet(currentSheet, () => dialog.close());
 }
 
 function finishSheet() {

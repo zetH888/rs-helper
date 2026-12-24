@@ -653,6 +653,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         mining = p.locator('.rope-row[data-skill="Mining"]')
         await expect(mining.locator(".rope-value").first).to_contain_text("%")
         await expect(mining.locator('.rope-side[data-side="right"]')).to_have_attribute("data-winner", "")
+        # Paski rosną do swojej długości, więc mierzymy je po animacji.
+        await mining.locator(".rope-bar > span").evaluate_all("bars => Promise.all(bars.flatMap(b => b.getAnimations()).map(a => a.finished))")
         bars = await mining.locator(".rope-bar > span").evaluate_all("bars => bars.map(b => b.getBoundingClientRect().width)")
         self.assertLess(bars[0], bars[1])
         # Na telefonie wynik jest nad ustawieniami, a formularz jest zwinięty.
@@ -1381,6 +1383,34 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(await sheet.locator(".sheet-body").evaluate("e => e.scrollWidth <= e.clientWidth"), (style, opener))
                 await sheet.locator(".sheet-close").click()
                 await expect(sheet).to_have_count(0)
+
+    async def test_motion_ends_with_real_values_and_respects_reduced_motion(self):
+        leftovers = ".chart-spark"
+        for reduced in ["no-preference", "reduce"]:
+            context = await self.browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion=reduced)
+            p = await context.new_page()
+            await p.add_init_script("""window.moved = 0;
+              const animate = Element.prototype.animate;
+              Element.prototype.animate = function (...rest) { window.moved++; return animate.apply(this, rest); };""")
+            await p.goto(self.url + "?demo=1")
+            await expect(p.locator("#player")).to_have_text("Vicky_y")
+            # Liczniki kończą się dokładną wartością.
+            await p.wait_for_function("get('total-xp').textContent === formatXP(profilePlayer.current.total)")
+            values = await p.evaluate("""() => [get('total-xp').textContent, formatXP(profilePlayer.current.total),
+              get('completed').textContent, get('total-level').textContent]""")
+            self.assertEqual(values[0], values[1])
+            self.assertGreater(int(values[2]), 0)
+            self.assertGreater(int(values[3]), 0)
+            await p.locator("#history").scroll_into_view_if_needed()
+            await expect(p.locator(leftovers)).to_have_count(0)
+            await p.wait_for_function("document.getElementById('history-chart').style.clipPath === ''")
+            # Karta skilla otwiera się i zamyka tak samo z ruchem i bez niego.
+            await p.locator(".skill-open").first.click()
+            await expect(p.locator("#skill-sheet")).to_be_visible()
+            await p.locator("#skill-sheet .sheet-close").click()
+            await expect(p.locator("#skill-sheet")).to_be_hidden()
+            self.assertEqual(await p.evaluate("window.moved > 0"), reduced == "no-preference")
+            await context.close()
 
     async def test_quest_columns_stay_in_place(self):
         p = self.page
