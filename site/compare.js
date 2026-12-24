@@ -221,7 +221,8 @@ function metricCells(metric, name, unit, view, { bars = false, lower = false, pr
     if (bars && numbers.length && (lower ? best > 0 : best > 0)) {
       const share = lower ? best / value : Math.max(0, value) / best;
       const bar = meter(share, 'meter compare-meter');
-      if (value === best) bar.dataset.leader = '';
+      // Te same kolory co w wyniku i na linie: złoty gracz z lewej, niebieski rywal.
+      bar.dataset.owner = i === view.reference ? 'left' : i === view.rival ? 'right' : 'extra';
       line.append(bar);
     }
     return line;

@@ -415,8 +415,6 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .compare-table .metric { display: block; font-variant-numeric: tabular-nums; }
 .compare-table .status { white-space: normal; }
 .compare-meter { height: 5px; margin: 4px 0 2px; max-width: 220px; }
-.compare-meter > span { background: var(--chart); }
-.compare-meter[data-leader] > span { background: var(--gold); }
 .delta { display: block; color: var(--muted); font-size: .78rem; }
 .delta.positive { color: var(--positive); }
 .delta.negative { color: var(--negative); }
