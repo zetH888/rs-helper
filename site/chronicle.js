@@ -211,6 +211,19 @@ function buildChapters(events) {
   for (const row of levels.filter(({ event, level }) => !used.has(event) && (level % 10 === 0 || level === capeLevel))) {
     add('level', [row], { icon: 'target', skill: row.skill, title: `${row.skill} ${row.level}`, text: row.level === capeLevel ? 'Peleryna czeka' : row.level === skillCap(row.skill) ? 'Najwyższy poziom tego skilla' : 'Okrągły poziom' });
   }
+  // Zwykłe awanse nowsze od ostatniego rozdziału: bez nich Kronika gracza, który gra codziennie, wyglądałaby na starą.
+  const newest = Math.max(...chapters.map(chapter => chapter.to));
+  const fresh = chapters.length ? levels.filter(({ event, time }) => !used.has(event) && time > newest) : [];
+  if (fresh.length) {
+    const best = [...new Map(fresh.map(row => [row.skill, row.level]))];
+    if (best.length === 1) {
+      const [skill, level] = best[0];
+      add('level', fresh, { icon: 'target', skill, title: `${skill} ${level}`, text: fresh.length === 1 ? 'Ostatni awans' : `Ostatnie awanse: ${fresh.length}` });
+    } else {
+      add('day', fresh, { icon: 'trophy', title: 'Ostatnie awanse', text: plural(fresh.length, ['nowy poziom', 'nowe poziomy', 'nowych poziomów']),
+        tiles: best.reverse().slice(0, 5).map(([skill, level]) => [level, skill]) });
+    }
+  }
   return chapters.sort((a, b) => b.to - a.to);
 }
 
