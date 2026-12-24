@@ -247,3 +247,13 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
   /* Kapitaliki RS3 są szerokie: trzy przyciski pod nickiem mieszczą się w jednej linii. */
   html[data-style=rs3] .hero-actions button { padding-inline: 3px; font-size: .68rem; letter-spacing: 0; }
 }
+#cape-row { grid-template-columns: repeat(auto-fit, minmax(min(92px, calc((100% - 16px) / 3)), 1fr)); }
+@media (max-width: 400px) {
+  /* Na najwęższych telefonach licznik schodzi pod tytuł, żeby „Gablota” nie łamała się w środku słowa. */
+  #capes .section-head { flex-wrap: wrap; }
+  #capes .section-head h2 { flex: 1 1 60%; }
+  #capes .section-head .aside { flex-basis: 100%; }
+}
+@media (max-width: 340px) {
+  #cape-row b { font-size: .72rem; }
+}
