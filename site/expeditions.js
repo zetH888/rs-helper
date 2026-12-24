@@ -344,9 +344,9 @@ function routeMap(plan) {
   for (const line of lines) svg.append(make('polyline', { points: line.map(point => point.join()).join(' '), class: 'route-ahead' }));
   for (const [x, y] of shown.length ? [...shown, hub] : [hub]) svg.append(make('circle', { cx: x, cy: y, r: 3.4, class: 'route-star' }));
   // Bez wspólnego początku podpisy części Recipe for Disaster różnią się od siebie.
-  const short = full => {
+  const short = (full, limit = 24) => {
     const text = full.replace(/^(Recipe for|Dimension of) Disaster: /, '');
-    return text.length > 24 ? text.slice(0, 23).trimEnd() + '…' : text;
+    return text.length > limit ? text.slice(0, limit - 1).trimEnd() + '…' : text;
   };
   next.forEach((step, i) => {
     svg.append(make('circle', { cx: 240, cy: rows[i], r: 7, class: 'route-next' }),
@@ -354,7 +354,9 @@ function routeMap(plan) {
   });
   svg.append(make('path', { d: 'M318 58l4 9.5 10 .8-7.700 6.500 2.500 9.900-8.800-5.400-8.800 5.400 2.500-9.900-7.700-6.500 10-.8z', class: 'route-goal-star' }),
     make('path', { d: 'M309 63l18 18M327 63l-18 18', class: 'route-goal-cross' }),
-    make('text', { x: 346, y: 94, 'text-anchor': 'end', class: 'route-label' }, short(plan.goalLabel)));
+    make('text', { x: 346, y: 94, 'text-anchor': 'end', class: 'route-label' },
+      // Gdy przed celem nie ma innych podpisów, pełna nazwa ma dość miejsca.
+      short(plan.goalLabel, rows.length ? 24 : 40)));
   if (plan.done) svg.append(make('text', { x: 14, y: 132, class: 'route-count' }, plan.done === 1 ? '1 quest już za Tobą' : `${plural(plan.done, ['quest', 'questy', 'questów'])} już za Tobą`));
   return svg;
 }

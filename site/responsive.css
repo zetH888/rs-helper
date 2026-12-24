@@ -243,3 +243,7 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
   .gain-table th:first-child { max-width: 0; width: 36%; }
   .gain-sort { font-size: .64rem; padding-inline: 0; }
 }
+@media (max-width: 480px) {
+  /* Kapitaliki RS3 są szerokie: trzy przyciski pod nickiem mieszczą się w jednej linii. */
+  html[data-style=rs3] .hero-actions button { padding-inline: 3px; font-size: .68rem; letter-spacing: 0; }
+}
