@@ -78,7 +78,7 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
   .compare-table th, .compare-table td { padding-inline: 5px; }
   .compare-table th:first-child { width: 34%; }
   .compare-table .skill-label { flex-wrap: wrap; gap: 3px; }
-  .compare-table .skill-icon { align-self: start; }
+  .compare-table .skill-label img { align-self: start; }
   #compare .section-head { flex-wrap: wrap; align-items: start; }
   .quest-panel table { min-width: 0; }
   .quest-panel th:nth-child(n+2), .quest-panel td:nth-child(n+2) { display: none; }
