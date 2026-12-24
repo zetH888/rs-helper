@@ -156,12 +156,10 @@ function skillLabel(name) {
   const label = element('span', undefined, 'skill-label');
   const index = skillNames.indexOf(name);
   if (index >= 0) {
-    const icon = element('img');
-    icon.alt = '';
-    icon.width = icon.height = 24;
-    icon.src = './skill-icons.png';
-    icon.style.objectPosition = `-${index * 24}px 0px`;
-    icon.addEventListener('error', () => { icon.hidden = true; }, { once: true });
+    // Atlas wybiera arkusz stylu: malowany w RS3, pikselowy w OSRS (scripts/skill-icons).
+    const icon = element('span', undefined, 'skill-icon');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.style.backgroundPositionX = `${index * -24}px`;
     label.append(icon);
   }
   label.append(element('span', name, 'skill-name'));
