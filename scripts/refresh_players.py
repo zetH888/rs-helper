@@ -13,7 +13,7 @@ API = "https://secure.runescape.com/m=adventurers-log/api/v1"
 HISCORES = "https://secure.runescape.com/m=hiscore/index_lite.json?player="
 SKILL_KEYS = {"hitpoints": "constitution", "runecraft": "runecrafting"}
 # Jagex returns only the newest 20 log entries, so older ones are kept here, for these players only.
-EVENT_ARCHIVE = {"vicky_y"}
+EVENT_ARCHIVE = {"vicky_y", "xdeadmou5"}
 NICK = re.compile(r"[a-z0-9 _-]{1,12}", re.I | re.ASCII)
 
 
