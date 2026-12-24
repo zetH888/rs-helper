@@ -4,7 +4,6 @@ function createQuestView() {
   const pageSize = 12;
   let currentPage = 0;
   let quests = [];
-  let currentPlayer;
   let unlocks = null;
 
   // Najpierw to, co można robić od razu: rozpoczęte, potem gotowe do startu,
@@ -93,8 +92,6 @@ function createQuestView() {
 
   function renderQuestList() {
     get('quest-sort-main').textContent = easiestFirst() ? 'Najłatwiejsze' : 'Gotowość';
-    const open = new Set([...get('quest-list').querySelectorAll('details.quest-details[open]')]
-      .map(details => details.dataset.questId));
     const matches = matchingQuests();
     const lastPage = Math.max(0, Math.ceil(matches.length / pageSize) - 1);
     currentPage = Math.min(currentPage, lastPage);
@@ -107,32 +104,19 @@ function createQuestView() {
       state.dataset.status = quest.status;
       const statusCell = element('td');
       statusCell.append(state);
-      const nameCell = element('td', quest.title);
-      const details = element('details', undefined, 'quest-details');
-      details.dataset.questId = quest.id;
-      details.open = open.has(quest.id);
+      // Cały wiersz otwiera kartę questa; przycisk z nazwą daje to samo klawiaturze i czytnikowi ekranu.
+      const nameCell = element('td');
+      const name = element('button', quest.title, 'quest-open');
+      name.type = 'button';
+      name.setAttribute('aria-haspopup', 'dialog');
+      nameCell.append(name);
+      row.addEventListener('click', () => {
+        if (!String(getSelection())) openQuestCard(quest.id);
+      });
       const fields = [
-        ['QP', finite(quest.qp) ? number.format(quest.qp) : 'Brak danych'],
-        ['Dostęp', quest.members == null ? 'Brak danych' : quest.members ? 'Members' : 'F2P'],
+        finite(quest.qp) ? number.format(quest.qp) : 'Brak danych',
+        quest.members == null ? 'Brak danych' : quest.members ? 'Members' : 'F2P',
       ];
-      details.append(element('summary', 'Szczegóły'));
-      // Status wymagań i QP widać już w wierszu, więc szczegóły pokazują tylko to, czego tam nie ma.
-      if (quest.status !== 'COMPLETED') {
-        const { panel, load } = questBlockerPanel(quest, quest.id, currentPlayer);
-        details.append(panel);
-        if (details.open) load();
-        else {
-          function loadWhenOpened() {
-            if (!details.open) return;
-            details.removeEventListener('toggle', loadWhenOpened);
-            load();
-          }
-          details.addEventListener('toggle', loadWhenOpened);
-        }
-      } else details.append(questWikiLink(quest.title));
-      const facts = element('dl');
-      facts.append(element('dt', 'Dostęp'), element('dd', fields[1][1]));
-      details.append(facts);
       // Na wąskim ekranie kolumny wymagań i QP są ukryte, więc ich stan trafia pod nazwę.
       // Trudność i „odblokowuje N” są widoczne zawsze, wymagania i QP tylko na wąskim ekranie.
       const meta = element('div', undefined, 'quest-meta');
@@ -150,10 +134,10 @@ function createQuestView() {
       if (finite(quest.qp) && (quest.qp || !/miniquest|podquest|subquest/i.test(quest.title))) {
         meta.append(element('span', quest.qp ? `${number.format(quest.qp)} QP` : 'bez QP', 'quest-qp'));
       }
-      nameCell.append(meta, details);
+      nameCell.append(meta);
       const requirementCell = element('td');
       requirementCell.append(questRequirementBadge(quest));
-      row.append(nameCell, statusCell, requirementCell, ...fields.map(([, value]) => element('td', value)));
+      row.append(nameCell, statusCell, requirementCell, ...fields.map(value => element('td', value)));
       return row;
     });
     if (rows.length === 0) {
@@ -201,7 +185,6 @@ function createQuestView() {
 
   return {
     update(player) {
-      currentPlayer = player;
       quests = [...player.quests].map(([id, quest]) => ({ ...quest, id }))
         .sort((a, b) => alphabet.compare(a.title, b.title));
       get('quests').hidden = !quests.length;
@@ -212,21 +195,6 @@ function createQuestView() {
     setUnlocks(map) {
       unlocks = map;
       renderQuestList();
-    },
-    // Pokazuje questa na jego stronie listy. Filtry zostają, chyba że właśnie go ukrywają.
-    show(id) {
-      let index = matchingQuests().findIndex(quest => quest.id === id);
-      if (index < 0) {
-        get('quest-filters').reset();
-        index = matchingQuests().findIndex(quest => quest.id === id);
-      }
-      if (index < 0) return;
-      currentPage = Math.floor(index / pageSize);
-      renderQuestList();
-      const details = [...get('quest-list').querySelectorAll('details.quest-details')].find(item => item.dataset.questId === id);
-      details.open = true;
-      details.closest('tr').scrollIntoView({ behavior: smoothScroll(), block: 'start' });
-      details.querySelector('summary').focus({ preventScroll: true });
     },
     reset() {
       unlocks = null;

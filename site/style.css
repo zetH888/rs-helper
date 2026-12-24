@@ -363,20 +363,6 @@ td:first-child { overflow-wrap: anywhere; }
 .quest-meta { display: none; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 5px; font-size: .9em; }
 .quest-qp { color: var(--muted); font-variant-numeric: tabular-nums; }
 
-.quest-details { margin-top: 4px; padding-top: 2px; border: 0; }
-.quest-details > summary { color: var(--muted); font-size: .76rem; }
-.quest-details[open] > summary, .quest-details > summary:hover { color: var(--accent); }
-.quest-details dl { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; margin: 6px 0 0; }
-.quest-details dt { color: var(--muted); font-size: .78rem; }
-.quest-details dd { margin: 0 0 5px; }
-.quest-blockers { margin-top: 6px; }
-.quest-blockers:empty { display: none; }
-.quest-blockers :is(p, ul) { margin: 0 0 5px; }
-.quest-blockers ul { padding-inline-start: 1.15em; }
-:is(.quest-blockers, .quest-details) > a, .quest-blockers a { color: var(--accent); font-size: .85em; }
-.quest-blockers details { margin-top: 5px; border: 0; }
-.quest-prerequisite { margin-top: 6px; padding-inline-start: 9px; border-inline-start: 1px solid var(--line); }
-
 .pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; }
 .pagination button { min-height: 34px; }
 
@@ -469,8 +455,6 @@ body.comparing #lookup-loading, body.comparing .compare-link { display: none; }
 .quest-unlocks { color: var(--yellow, var(--accent)); }
 .quest-meta { display: flex; }
 .quest-meta .status { display: none; }
-.quest-details summary { width: fit-content; padding-block: 5px; }
-.quest-meta + .quest-details { margin-top: 2px; }
 
 .skill-grid[data-view=gains] { display: none; }
 #skills:has(#skill-list[data-view=gains]) .skill-hint { display: none; }
@@ -628,7 +612,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .sheet-head h2 { min-width: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
 .sheet-close { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 1.4rem; line-height: 1; }
 .sheet-body { display: grid; align-content: start; gap: 14px; padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
-.sheet-body :is(p, ul, h3) { margin: 0; }
+.sheet-body :is(p, ul, ol, h3) { margin: 0; }
 .sheet-body ul { padding: 0; list-style: none; }
 .sheet h3, .near-levels h3, .ghost h3 { margin: 0; color: var(--orange); font: 600 .84rem var(--heading); letter-spacing: .06em; }
 .sheet-lead { color: var(--muted); font-size: .9rem; }
@@ -668,7 +652,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .skill-quests small { color: var(--muted); }
 
 /* Przyciski wyglądające jak zwykły link. */
-.sheet .skill-quests .insight-link, .expedition .expedition-leave, .expedition-steps .insight-link {
+.sheet .skill-quests .insight-link, .expedition .expedition-leave, .expedition-steps .insight-link, .sheet .quest-back {
   min-height: 36px; padding: 4px 0; border: 0; background: none; box-shadow: none; color: var(--link, var(--accent));
   font: 400 .95rem var(--body, inherit); letter-spacing: 0; text-align: left; text-transform: none; text-shadow: none; text-decoration: underline; text-underline-offset: .2em;
 }
@@ -739,8 +723,21 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .expedition-steps [aria-current] { box-shadow: inset 3px 0 0 var(--positive); padding-left: 10px; }
 .expedition-done { color: var(--positive); font: 700 1.3rem var(--heading); }
 
-/* Plecak. */
-.pack-list, .pack-levels { display: grid; gap: 6px; }
+/* Karta questa. */
+#quest-list tr:has(.quest-open) { cursor: pointer; }
+.quest-open, .quest-open:hover:not(:disabled) {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; min-height: 28px; padding: 0; border: 0; background: none; box-shadow: none; filter: none;
+  color: inherit; font: inherit; letter-spacing: 0; text-align: left; text-shadow: inherit; text-transform: none; overflow-wrap: anywhere;
+}
+.quest-open::after { content: "›"; flex: none; color: var(--muted); font-size: 1.25em; line-height: 1; }
+#quest-list tr:hover .quest-open { text-decoration: underline; text-underline-offset: .2em; }
+#quest-list tr:hover .quest-open::after { color: var(--accent); }
+.quest-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: .88rem; }
+.quest-route li { flex-wrap: wrap; gap: 0 10px; }
+.quest-route small { margin-left: auto; }
+.quest-route [data-ready] small { color: var(--positive); }
+.level-note { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+.pack-list { display: grid; gap: 6px; }
 .pack-list label { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--box-line); background: var(--box); cursor: pointer; }
 .pack-list input { appearance: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0; border: 2px solid var(--frame-hi, var(--stone-hi)); background: transparent; cursor: pointer; }
 .pack-list input:checked { border-color: var(--positive); }
@@ -748,9 +745,6 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .pack-list b { font-weight: 600; overflow-wrap: anywhere; }
 .pack-list label:has(:checked) b { color: var(--muted); }
 .pack-list small { display: block; color: var(--muted); line-height: 1.35; }
-.pack-levels li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 7px 12px; border: 1px solid var(--box-line); background: var(--box); }
-.pack-levels b { color: var(--negative); font-size: .9rem; }
-.pack-levels [data-met=true] b { color: var(--positive); }
 .sheet-body .pack-checks { padding-left: 20px; list-style: disc; font-size: .92rem; line-height: 1.5; }
 .pack-awake { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; }
 

@@ -139,8 +139,7 @@ function questSteps(player, unlocks, tier, count = 3) {
 
 /* ---------- Wspólne elementy ---------- */
 
-// Quest otwiera się od razu ze szczegółami, a fokus przechodzi na niego, więc klawiatura i czytnik nie gubią miejsca.
-const questJump = quest => () => questView.show(quest.id);
+const questJump = quest => () => openQuestCard(quest.id);
 
 const smoothScroll = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 

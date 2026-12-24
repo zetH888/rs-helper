@@ -252,21 +252,75 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.goto(self.url + "?demo=1#profile")
         await expect(p.locator("#player")).to_have_text("Vicky_y")
         await p.locator("#quest-search").fill("'Phite Club")
-        details = p.locator("#quest-list .quest-details")
-        await details.locator(":scope > summary").click()
-        await expect(details.locator(".quest-blockers")).to_contain_text(
-            "Our Man in the North · Ukończ quest")
-        await details.get_by_text("Braki w questach poprzedzających", exact=True).click()
-        croc = details.locator(".quest-prerequisite").filter(
-            has=p.get_by_text("Crocodile Tears", exact=True))
-        await expect(croc).to_contain_text("Hunter 61 / 73 · brakuje 12 poziomów")
-        await expect(croc).to_contain_text("Fishing 57 / 72 · brakuje 15 poziomów")
-        await expect(croc).not_to_contain_text("Woodcutting")
-        await croc.get_by_text("Sprawdź w grze", exact=True).click()
-        await expect(croc.get_by_text("Przedmioty — Rope", exact=True)).to_be_visible()
+        await p.locator("#quest-list .quest-open").click()
+        card = p.locator("#quest-sheet")
+        # Cała droga stoi na jednym poziomie: nic się w karcie nie rozwija.
+        route = card.locator(".quest-route")
+        await expect(route.get_by_role("button", name="Our Man in the North")).to_be_visible()
+        await expect(route.get_by_role("button", name="Crocodile Tears")).to_be_visible()
+        await expect(card.locator("details")).to_have_count(0)
+        levels = card.locator(".route-level")
+        await expect(levels.filter(has_text="Hunter")).to_contain_text("→ 73")
+        await expect(levels.filter(has_text="Hunter")).to_contain_text("do Crocodile Tears")
+        await expect(levels.filter(has_text="Fishing")).to_contain_text("→ 72")
+        await expect(levels.filter(has_text="Woodcutting")).to_have_count(0)
+        self.assertTrue(await card.locator(".sheet-body").evaluate("e => e.scrollWidth <= e.clientWidth"))
+        # Quest z drogi otwiera się w tym samym oknie i ma powrót.
+        await route.get_by_role("button", name="Crocodile Tears").click()
+        await expect(card.locator("h2")).to_have_text("Crocodile Tears")
+        await expect(card.locator(".pack-list")).to_contain_text("Rope")
+        await card.get_by_role("button", name="← 'Phite Club").click()
+        await expect(card.locator("h2")).to_have_text("'Phite Club")
+        await expect(card.locator(".quest-back")).to_have_count(0)
+        # „Wstecz” zamyka kartę i zostawia listę tak, jak była.
+        await p.go_back()
+        await expect(card).to_be_hidden()
+        await expect(p.locator("#quest-search")).to_have_value("'Phite Club")
         self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-        await p.set_viewport_size({"width": 1280, "height": 900})
-        await expect(croc).to_be_visible()
+        # Klawiatura: Enter na nazwie otwiera kartę, a po zamknięciu fokus wraca na nazwę.
+        name = p.locator("#quest-list .quest-open")
+        await name.focus()
+        await p.keyboard.press("Enter")
+        await expect(card).to_be_visible()
+        await p.keyboard.press("Escape")
+        await expect(card).to_be_hidden()
+        await expect(name).to_be_focused()
+
+    async def test_quest_card_long_route_done_quest_and_failed_catalog(self):
+        p = self.page
+        snap = copy.deepcopy(SAMPLE)
+        data = snap["playerData"]
+        data["name"] = "Fresh"
+        snap["history"] = []
+        for quest in data["quests"].values():
+            quest.update(status="NOT_STARTED", eligible=False)
+            if quest["title"] == "Cook's Assistant":
+                quest["status"] = "COMPLETED"
+        data["qp"] = 1
+        self.snapshots["Fresh"] = snap
+        broken = [True]
+        async def catalog(route):
+            await (route.abort() if broken[0] else route.continue_())
+        await p.route("**/data/quest-requirements.json", catalog)
+        await p.goto(self.url + "?nick=Fresh")
+        await expect(p.locator("#player")).to_have_text("Fresh")
+        card = p.locator("#quest-sheet")
+        await p.locator("#quest-search").fill("While Guthix Sleeps")
+        await p.locator("#quest-list td").first.click()
+        await expect(card).to_contain_text("Nie udało się wczytać wymagań.")
+        broken[0] = False
+        await card.get_by_role("button", name="Spróbuj ponownie").click()
+        await expect(card.locator(".quest-route li")).to_have_count(8)
+        more = card.get_by_role("button", name="Pokaż całą drogę")
+        total = int(re.search(r"\d+", await more.text_content())[0])
+        await more.click()
+        await expect(card.locator(".quest-route li")).to_have_count(total)
+        await card.locator(".sheet-close").click()
+        await p.locator('#quest-status label:has(input[value="COMPLETED"])').click()
+        await p.locator("#quest-search").fill("Cook's Assistant")
+        await p.locator("#quest-list .quest-open").click()
+        await expect(card).to_contain_text("Masz ten quest za sobą.")
+        await expect(card.locator(".pack-list, .quest-route")).to_have_count(0)
 
     async def test_quest_log_defaults_to_ready_quests(self):
         p = self.page
@@ -342,9 +396,10 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             if best:
                 await expect(cape).to_contain_text(f"odblokowuje {best}")
                 await cape.locator("button").click()
-                shown = p.locator("#quest-list tr").filter(has=p.locator("details.quest-details[open]"))
+                shown = p.locator("#quest-sheet")
                 await expect(shown.locator(".quest-unlocks")).to_have_text(f"odblokowuje {best}")
-                await expect(shown).to_be_in_viewport()
+                await shown.locator(".sheet-close").click()
+                await expect(shown).to_be_hidden()
         # Najbliższe awanse: od 75% drogi do poziomu, wyższy poziom pierwszy, resztę dopełnia procent.
         def curve():
             points, table = 0, [0]
@@ -457,9 +512,10 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#skill-list li").first).to_contain_text("Attack")
         await p.set_viewport_size({"width": 320, "height": 844})
         self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-        details = p.locator("#quest-list .quest-details").first
-        await details.locator("summary").click()
-        await expect(details.locator("dl")).to_be_visible()
+        await p.locator("#quest-list .quest-open").first.click()
+        await expect(p.locator("#quest-sheet .quest-chips")).to_contain_text(re.compile("Members|F2P"))
+        await p.locator("#quest-sheet .sheet-close").click()
+        await expect(p.locator("#quest-sheet")).to_be_hidden()
         await p.set_viewport_size({"width": 1280, "height": 900})
         icons = p.locator("#skill-list img")
         await expect(icons).to_have_count(29)
@@ -916,9 +972,10 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(eve.locator("td").nth(2)).to_contain_text("Sezonowy")
         # Ukończony Tears of Guthix nie może wrócić jako brak w While Guthix Sleeps.
         sleeps = p.locator("#quest-list tr").filter(has_text="While Guthix Sleeps")
-        await sleeps.locator("summary").first.click()
-        await expect(sleeps.locator(".quest-blockers")).to_contain_text("RuneScape Wiki")
-        await expect(sleeps.locator(".quest-blockers")).not_to_contain_text("Tears of Guthix")
+        await sleeps.locator(".quest-open").click()
+        card = p.locator("#quest-sheet")
+        await expect(card).to_contain_text("Defender of Varrock")
+        await expect(card).not_to_contain_text("Tears of Guthix")
         snap["playerData"]["qp"] = 6
         snap["playerData"]["quests"] = {"81": quest("Tears of Guthix", "COMPLETED", 1), "534": quest("All Souls' Eve", "NOT_STARTED", 0)}
         await p.reload()
@@ -1278,14 +1335,13 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             await expect(sheet).to_contain_text("Mining")
             await sheet.locator(".sheet-close").tap()
             await expect(sheet).to_be_hidden()
-            # „Pokaż quest” zatrzymuje się na queście, pod paskiem sekcji, i nie zmienia filtrów.
+            # Quest z podpowiedzi otwiera kartę w miejscu, bez przewijania listy i zmiany filtrów.
             await expect(p.locator("#quest-cape")).to_contain_text("odblokowuje")
             await p.locator("#quest-cape button").tap()
-            row = p.locator("#quest-list tr").filter(has=p.locator("details.quest-details[open]"))
-            await expect(row).to_have_count(1)
-            top = await row.evaluate("e => e.getBoundingClientRect().top")
-            bar = await p.locator("#profile-nav").evaluate("e => e.getBoundingClientRect().bottom")
-            self.assertTrue(bar <= top < 200, (style, bar, top))
+            card = p.locator("#quest-sheet")
+            await expect(card.locator(".quest-chips")).to_contain_text("odblokowuje")
+            await p.go_back()
+            await expect(card).to_be_hidden()
             await expect(p.locator("#quest-search")).to_have_value("")
             await p.locator("#next").tap()
             await expect(p.locator("#previous")).to_be_enabled()
@@ -1318,8 +1374,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(panel.locator("h2")).to_contain_text("Prifddinas")
         await expect(panel.locator(".expedition-now strong")).to_have_text(other)
         # Plecak: odhaczone przedmioty zostają po zamknięciu i odświeżeniu.
-        await p.evaluate("openBackpack([...profilePlayer.quests.entries()].find(([, q]) => q.title === 'Catapult Construction')[0])")
-        pack = p.locator("#backpack-sheet")
+        await p.evaluate("openQuestCard([...profilePlayer.quests.entries()].find(([, q]) => q.title === 'Catapult Construction')[0])")
+        pack = p.locator("#quest-sheet")
         await expect(pack.locator(".pack-list li")).to_have_count(2)
         await pack.locator(".pack-list label").first.click()
         await expect(pack).to_contain_text("Spakowane: 1 z 2")
@@ -1329,7 +1385,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(pack).to_be_hidden()
         await p.reload()
         await expect(panel.locator("h2")).to_contain_text("Prifddinas")
-        await p.evaluate("openBackpack([...profilePlayer.quests.entries()].find(([, q]) => q.title === 'Catapult Construction')[0])")
+        await p.evaluate("openQuestCard([...profilePlayer.quests.entries()].find(([, q]) => q.title === 'Catapult Construction')[0])")
         await expect(pack).to_contain_text("Spakowane: 1 z 2")
         await pack.locator(".pack-list label").nth(1).click()
         await expect(pack).to_contain_text("Plecak gotowy")
@@ -1443,7 +1499,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
             await p.locator(".expedition-choice, .expedition-leave").first.click()
             await p.locator("#chat-log > summary").click()
             self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"), style)
-            for opener in ["#cape-all", "#skill-list li:nth-child(8) .skill-open", "#skill-list li:nth-child(16) .skill-open"]:
+            for opener in ["#cape-all", "#skill-list li:nth-child(8) .skill-open", "#skill-list li:nth-child(16) .skill-open", "#quest-list tr:nth-child(5) .quest-open"]:
                 await p.locator(opener).click()
                 sheet = p.locator("dialog[open]")
                 self.assertTrue(await sheet.locator(".sheet-body").evaluate("e => e.scrollWidth <= e.clientWidth"), (style, opener))

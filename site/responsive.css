@@ -30,7 +30,6 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 @media (pointer: coarse) {
   input:is([type=search], [type=date], [type=number]), select { font-size: 16px !important; }
   .quest-cape .insight-link, .quest-cape .insight-link:hover:not(:disabled) { min-height: 36px; }
-  .quest-details > summary { padding-block: 9px !important; }
   .back-link { padding-block: 9px; margin: -9px 0 7px; }
   .recent-list a, .recent-list button { min-height: 44px !important; }
   .recent-list li button { min-width: 38px; }
@@ -38,9 +37,9 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 }
 
 @media (min-width: 701px) {
-  /* Wymagania, QP i dostęp są w osobnych kolumnach tabeli. */
-  .quest-details > dl { display: none; }
+  /* Wymagania i QP są w osobnych kolumnach tabeli. */
   .quest-meta :is(.quest-requirement, .quest-qp) { display: none; }
+  .quest-open, .quest-open:hover:not(:disabled) { justify-content: start; }
 }
 
 @media (max-width: 899px) {
@@ -168,7 +167,6 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
 :is(.quest-difficulty, .quest-unlocks) { font-size: .75rem; }
 .quest-meta :is(.status, .quest-requirement) { font-size: .75rem; }
 .skill-near { font-size: .72rem; }
-.quest-blockers a { display: inline-block; padding-block: 5px; }
 .event-story > summary { padding-block: 2px; }
 .compare-quest-search { margin-top: 14px; }
 
@@ -176,9 +174,6 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
   /* „Nierozpoczęty” mieści się w swojej kolumnie, a przy bardzo dużej czcionce łamie się, zamiast wchodzić na sąsiednią. */
   .compare-table th:first-child { width: 30%; }
   .compare-table .status { gap: 4px; font-size: .75rem; min-width: 0; overflow-wrap: anywhere; }
-}
-@media (pointer: coarse) {
-  .quest-blockers a { padding-block: 9px; }
 }
 /* Przy dużej czcionce odznaki pod nickiem zawijają się zamiast poszerzać stronę. */
 .hero-badge { flex-wrap: wrap; min-width: 0; }

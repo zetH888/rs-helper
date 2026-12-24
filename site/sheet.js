@@ -1,6 +1,6 @@
 'use strict';
 
-// Okno na wierzchu strony (karta umiejętności, Plecak, Gablota). Na telefonie wysuwa się od dołu.
+// Okno na wierzchu strony (karta skilla, karta questa, Gablota). Na telefonie wysuwa się od dołu.
 // Zamyka je przycisk, Esc, dotknięcie tła i „Wstecz”: otwarte okno ma własny wpis w historii przeglądarki,
 // więc „Wstecz” zdejmuje okno, a nie profil.
 let currentSheet = null;

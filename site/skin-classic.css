@@ -382,8 +382,7 @@ body { min-height: 100vh; }
 #quest-list tr[data-status=NOT_STARTED] > td:first-child { color: var(--idle); }
 #quest-list tr[data-status=STARTED] > td:first-child { color: var(--started); }
 #quest-list tr[data-status=COMPLETED] > td:first-child { color: var(--done); }
-#quest-list :is(.quest-meta, .quest-blockers, .quest-details dl) { color: var(--ink); font-weight: 400; text-shadow: none; }
-#quest-list .quest-details > summary { text-shadow: none; font-weight: 400; }
+#quest-list .quest-meta { color: var(--ink); font-weight: 400; text-shadow: none; }
 
 /* Status czytelny bez kolorów: pusty, przepołowiony i pełny kwadrat plus słowo. */
 .status { display: inline-flex; align-items: center; gap: 6px; padding: 0; border-radius: 0; background: none; color: var(--idle); font-size: .82rem; }
