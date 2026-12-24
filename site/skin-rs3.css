@@ -352,7 +352,7 @@ input[type=search], input[type=date] {
 #quest-list tr[data-status=NOT_STARTED] > td:first-child { color: var(--idle); }
 #quest-list tr[data-status=STARTED] > td:first-child { color: var(--started); }
 #quest-list tr[data-status=COMPLETED] > td:first-child { color: var(--done); }
-#quest-list :is(.quest-meta, .quest-details dl) { color: var(--ink); font-weight: 400; text-shadow: none; }
+#quest-list :is(.quest-meta, .quest-blockers, .quest-details dl) { color: var(--ink); font-weight: 400; text-shadow: none; }
 #quest-list .quest-details > summary { text-shadow: none; font-weight: 400; }
 
 /* Status czytelny bez kolorów: pusty, przepołowiony i pełny kwadrat plus słowo. */

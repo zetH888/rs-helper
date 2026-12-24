@@ -366,14 +366,14 @@ td:first-child { overflow-wrap: anywhere; }
 .quest-details { margin-top: 4px; padding-top: 2px; border: 0; }
 .quest-details > summary { color: var(--muted); font-size: .76rem; }
 .quest-details[open] > summary, .quest-details > summary:hover { color: var(--accent); }
-.quest-details dl { margin: 6px 0 0; }
+.quest-details dl { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; margin: 6px 0 0; }
 .quest-details dt { color: var(--muted); font-size: .78rem; }
 .quest-details dd { margin: 0 0 5px; }
 .quest-blockers { margin-top: 6px; }
 .quest-blockers:empty { display: none; }
 .quest-blockers :is(p, ul) { margin: 0 0 5px; }
 .quest-blockers ul { padding-inline-start: 1.15em; }
-.quest-blockers a { color: var(--accent); font-size: .85em; }
+:is(.quest-blockers, .quest-details) > a, .quest-blockers a { color: var(--accent); font-size: .85em; }
 .quest-blockers details { margin-top: 5px; border: 0; }
 .quest-prerequisite { margin-top: 6px; padding-inline-start: 9px; border-inline-start: 1px solid var(--line); }
 

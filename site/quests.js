@@ -116,13 +116,10 @@ function createQuestView() {
         ['Dostęp', quest.members == null ? 'Brak danych' : quest.members ? 'Members' : 'F2P'],
       ];
       details.append(element('summary', 'Szczegóły'));
-      const facts = element('dl');
-      const requirementDetail = element('dd');
-      requirementDetail.append(questRequirementBadge(quest));
-      facts.append(element('dt', 'Wymagania'), requirementDetail);
+      // Status wymagań i QP widać już w wierszu, więc szczegóły pokazują tylko to, czego tam nie ma.
       if (quest.status !== 'COMPLETED') {
         const { panel, load } = questBlockerPanel(quest, quest.id, currentPlayer);
-        requirementDetail.append(panel);
+        details.append(panel);
         if (details.open) load();
         else {
           function loadWhenOpened() {
@@ -132,8 +129,9 @@ function createQuestView() {
           }
           details.addEventListener('toggle', loadWhenOpened);
         }
-      }
-      for (const [label, value] of fields) facts.append(element('dt', label), element('dd', value));
+      } else details.append(questWikiLink(quest.title));
+      const facts = element('dl');
+      facts.append(element('dt', 'Dostęp'), element('dd', fields[1][1]));
       details.append(facts);
       // Na wąskim ekranie kolumny wymagań i QP są ukryte, więc ich stan trafia pod nazwę.
       // Trudność i „odblokowuje N” są widoczne zawsze, wymagania i QP tylko na wąskim ekranie.

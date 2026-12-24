@@ -39,7 +39,7 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 
 @media (min-width: 701px) {
   /* Wymagania, QP i dostęp są w osobnych kolumnach tabeli. */
-  .quest-details > dl > :not(:nth-child(-n+2)) { display: none; }
+  .quest-details > dl { display: none; }
   .quest-meta :is(.quest-requirement, .quest-qp) { display: none; }
 }
 
@@ -221,4 +221,25 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
 #compare-summary th.rival-column { color: var(--rival, #8cc4ee); }
 @media (max-width: 480px) {
   .profile-hero .eyebrow { letter-spacing: .05em; }
+}
+
+/* „Przyrosty” w wąskim panelu: pełne nazwy skilli mają pierwszeństwo przed odstępami. */
+#skill-gains { container-type: inline-size; }
+@container (max-width: 25rem) {
+  .gain-table { font-size: .8rem; }
+  .gain-table :is(th, td) { padding-inline: 2px; }
+  .gain-table th:first-child { width: auto; max-width: none; }
+  .gain-table .skill-label { gap: 3px; }
+  .gain-sort { padding-inline: 2px; }
+}
+@container (max-width: 20rem) {
+  .gain-table { font-size: .77rem; }
+  .gain-sort { font-size: .7rem; letter-spacing: 0; }
+}
+@container (max-width: 17rem) {
+  .gain-table { font-size: .74rem; }
+  .gain-table :is(th, td) { padding-inline: 1px; }
+  .gain-table .skill-label img { display: none; }
+  .gain-table th:first-child { max-width: 0; width: 36%; }
+  .gain-sort { font-size: .64rem; padding-inline: 0; }
 }
