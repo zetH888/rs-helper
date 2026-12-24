@@ -4,7 +4,7 @@
 // na całej drodze, potem rzeczy do zabrania, odhaczane ręcznie, bo strona nie widzi banku.
 // Zaznaczenia zostają w tej przeglądarce.
 let questSheet;
-// trail: questy, przez które gracz przeszedł w tym oknie; all: czy widać całą drogę.
+// trail: questy, przez które gracz przeszedł w tym oknie; pick: gwiazda wybrana na mapie.
 let questCardState = null;
 let screenLock = null;
 
@@ -120,7 +120,7 @@ function openQuestCard(id, expedition = '') {
     questSheet = createSheet('quest-sheet', 'Zamknij kartę questa');
     questSheet.onClose = () => { wantAwake = false; keepAwake(false); };
   }
-  showQuestCard({ id, expedition, trail: [], all: false });
+  showQuestCard({ id, expedition, trail: [], pick: null });
   openSheet(questSheet);
 }
 
@@ -140,7 +140,7 @@ function followQuest(id) {
   const { id: from, expedition, trail } = questCardState;
   const path = [...trail, from];
   const seen = path.indexOf(id);
-  showQuestCard({ id, expedition, trail: seen < 0 ? path : path.slice(0, seen), all: false });
+  showQuestCard({ id, expedition, trail: seen < 0 ? path : path.slice(0, seen), pick: null });
   questSheet.body.scrollTop = 0;
   questSheet.dialog.querySelector('.sheet-close').focus({ preventScroll: true });
 }
@@ -169,7 +169,7 @@ function routeLevels(route, player) {
     if (source.title !== route.root) notes.push(`do ${source.record.title}`);
     if (options.length > 1) notes.push(`albo ${options.filter(([skill]) => skill !== name).map(([skill, level]) => `${skill} ${level}`).join(', ')}`);
     if (options.find(([skill]) => skill === name)[2]) notes.push('możliwy boost');
-    return { step: stepLevel(player, name, target), note: notes.join(' · ') };
+    return { step: stepLevel(player, name, target), note: notes.join(' · '), own: source.title === route.root };
   }).sort((a, b) => (a.step.remaining ?? Infinity) - (b.step.remaining ?? Infinity));
 }
 
@@ -184,7 +184,7 @@ function questVerdict(quest, quests, levels) {
 
 // catalog: undefined podczas wczytywania, null, gdy się nie udało.
 function renderQuestCard(player, catalog) {
-  const { id, expedition, trail, all } = questCardState;
+  const { id, expedition, trail } = questCardState;
   const quest = player.quests.get(id);
   const { title: heading, body } = questSheet;
   heading.textContent = quest.title;
@@ -204,7 +204,7 @@ function renderQuestCard(player, catalog) {
   else if (!catalog) {
     nodes.push(element('p', 'Nie udało się wczytać wymagań.'), actionButton('Spróbuj ponownie', () => showQuestCard({ ...questCardState }), ''));
   } else if (!entry) nodes.push(element('p', 'Tego questa nie ma w katalogu. Sprawdź go na Wiki.'));
-  else nodes.push(...questNeeds(title, entry, quest, player, catalog));
+  else nodes.push(...questNeeds(quest, id, player, catalog));
 
   if (todo && entry) {
     const { items, checks } = packList(title, entry);
@@ -236,44 +236,155 @@ function renderQuestCard(player, catalog) {
 }
 
 const ownLevel = (name, player) => name === 'QP' ? player.snapshot.playerData.qp : player.current.levels[name];
-// Długą drogę (nowa postać ma nawet kilkadziesiąt questów) pokazujemy najpierw w skrócie.
-const shownSteps = 8;
+const svgNode = (tag, attributes) => {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
+};
 
-// Cała droga na jednym poziomie: brakujące questy w kolejności robienia i brakujące poziomy.
-function questNeeds(title, entry, quest, player, catalog) {
+// Czego brakuje do questa na całej drodze: questy (bez niego samego) i poziomy. Bez wpisu w katalogu: null.
+function questPath(quest, player, catalog) {
+  const title = catalogTitle(catalog, quest.id, quest.title);
+  if (!Object.hasOwn(catalog.quests, title ?? '')) return null;
   const route = questRoute(title, player, catalog);
   const steps = route.left.filter(item => item.title !== title).map(item => questStep(item, player, route));
-  const levels = routeLevels(route, player);
-  const nodes = [element('p', questVerdict(quest, steps.length, levels.length), 'skill-sentence')];
-  if (steps.length) {
-    // Najpierw to, co można robić od razu, potem najgłębsze zablokowane, a na końcu te tuż przed celem.
-    const order = [...steps.filter(step => step.ready).sort((a, b) => b.started - a.started), ...steps.filter(step => !step.ready).reverse()];
-    const visible = questCardState.all || order.length <= shownSteps + 2 ? order : order.slice(0, shownSteps);
-    const list = element('ol', undefined, 'expedition-steps quest-route');
-    list.append(...visible.map(step => {
-      const row = element('li');
-      if (step.ready) row.dataset.ready = '';
-      row.append(actionButton(step.title, () => followQuest(step.id)), element('small', stepHint(step)));
-      return row;
-    }));
-    nodes.push(element('h3', 'Najpierw zrób'), list);
-    if (visible.length < order.length) nodes.push(actionButton(`Pokaż całą drogę (${number.format(order.length)})`, () => {
-      questCardState.all = true;
-      renderQuestCard(player, catalog);
-      questSheet.body.querySelectorAll('.quest-route button')[shownSteps]?.focus();
-    }, ''));
+  return { title, route, steps, levels: routeLevels(route, player) };
+}
+
+// Najpierw to, co można robić od razu, potem najgłębsze zablokowane, a na końcu te tuż przed celem.
+const routeOrder = steps => [...steps.filter(step => step.ready).sort((a, b) => b.started - a.started), ...steps.filter(step => !step.ready).reverse()];
+
+function questNeeds(quest, id, player, catalog) {
+  const path = questPath({ ...quest, id }, player, catalog);
+  const { steps, levels, title } = path;
+  const verdict = element('p', questVerdict(quest, steps.length, levels.length), 'skill-sentence');
+  if (!steps.some(step => step.id === questCardState.pick)) questCardState.pick = routeOrder(steps)[0]?.id ?? null;
+  const nodes = [verdict];
+  if (steps.length || levels.length) {
+    const pick = element('div', undefined, 'route-pick');
+    pick.setAttribute('aria-live', 'polite');
+    nodes.push(routeSky(path, quest, catalog, () => renderPick(pick, steps)));
+    if (steps.length) nodes.push(pick);
+    renderPick(pick, steps);
   }
   if (levels.length) {
-    const list = element('div', undefined, 'route-levels');
-    list.append(...levels.map(({ step, note }) => {
-      const row = levelRow(step);
-      if (note) row.append(element('small', note, 'level-note'));
-      return row;
-    }));
-    nodes.push(element('h3', 'Wbij'), list);
-    if (entry.levels?.some(options => options.some(([name, target]) => ownLevel(name, player) >= target))) nodes.push(element('p', 'Pozostałe poziomy do tego questa już masz.', 'footnote'));
+    nodes.push(element('h3', 'Brakujące poziomy'), levelRings(levels));
+    if (catalog.quests[title].levels?.some(options => options.some(([name, target]) => ownLevel(name, player) >= target))) nodes.push(element('p', 'Pozostałe poziomy do tego questa już masz.', 'footnote'));
   }
   return nodes;
+}
+
+/* ---------- Mapa drogi: w RS3 gwiazdozbiór, w Old School mapa skarbów ---------- */
+
+// Układ drogi od dołu (gotowe do startu) do celu na górze. edges: tylko najkrótsze połączenia, bo resztę widać po drodze.
+function routeLayout({ title: root, steps }, name, catalog, perRow) {
+  const all = [...steps, { title: name, catalogTitle: root, goal: true }];
+  const titles = new Set(all.map(step => step.catalogTitle));
+  // Cel zależy od wszystkiego, więc zostaje na górze także wtedy, gdy katalog ma w danych pętlę.
+  const needs = new Map(all.map(({ catalogTitle: title }) => [title, (catalog.quests[title]?.requires ?? []).filter(next => titles.has(next) && next !== title && next !== root)]));
+  const depth = new Map();
+  const measure = (title, path) => {
+    if (depth.has(title)) return depth.get(title);
+    if (path.includes(title)) return 0;
+    const value = Math.max(-1, ...needs.get(title).map(next => measure(next, [...path, title]))) + 1;
+    depth.set(title, value);
+    return value;
+  };
+  for (const title of titles) measure(title, []);
+  const rows = [];
+  for (let level = 0; level <= Math.max(...depth.values()); level++) {
+    const layer = all.filter(step => !step.goal && depth.get(step.catalogTitle) === level);
+    // Szeroka warstwa dzieli się na równe rzędy, żeby nazwy na siebie nie wchodziły.
+    const count = Math.ceil(layer.length / perRow);
+    for (let i = 0; i < count; i++) rows.push(layer.filter((_, n) => n % count === i));
+  }
+  rows.push([all.at(-1)]);
+  const reaches = (from, to, seen = new Set()) => needs.get(from).some(next => next === to || !seen.has(next) && seen.add(next) && reaches(next, to, seen));
+  const edges = [...needs].flatMap(([title, list]) => list.filter(next => !list.some(other => other !== next && reaches(other, next))).map(next => [next, title]));
+  return { rows, edges, roots: all.filter(step => !needs.get(step.catalogTitle).length) };
+}
+
+function routeSky(path, quest, catalog, onPick) {
+  const { rows, edges, roots } = routeLayout(path, quest.title, catalog, innerWidth > 600 ? 4 : 3);
+  const gap = 96;
+  const height = rows.length * gap + 84;
+  const sky = element('div', undefined, 'route-sky');
+  sky.style.height = `${height}px`;
+  const spots = new Map();
+  rows.forEach((row, r) => row.forEach((step, i) => {
+    // Pojedyncze gwiazdy lekko falują, a sąsiednie w rzędzie stoją na przemian wyżej i niżej.
+    const wave = row.length === 1 && !step.goal ? Math.sin(r * 2.2) * 18 : 0;
+    spots.set(step.catalogTitle, [(i + .5) / row.length * 100 + wave, height - 108 - r * gap - (row.length > 1 && i % 2 ? 16 : 0)]);
+  }));
+  const start = [50, height - 24];
+  const lines = svgNode('svg', { viewBox: `0 0 100 ${height}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  const line = (from, to, name) => {
+    const middle = (from[1] + to[1]) / 2;
+    lines.append(svgNode('path', { d: `M${from}C${from[0]},${middle} ${to[0]},${middle} ${to}`, class: name, 'vector-effect': 'non-scaling-stroke' }));
+  };
+  const ready = new Set(path.steps.filter(step => step.ready).map(step => step.catalogTitle));
+  roots.forEach(step => line(start, spots.get(step.catalogTitle), 'near'));
+  edges.forEach(([from, to]) => line(spots.get(from), spots.get(to), ready.has(from) ? 'mid' : 'far'));
+  sky.append(lines);
+  rows.flat().forEach((step, i) => {
+    const [x, y] = spots.get(step.catalogTitle);
+    const name = step.title.replace(/^(Recipe for|Dimension of) Disaster: /, '');
+    const star = step.goal ? element('div') : actionButton('', () => {
+      questCardState.pick = step.id;
+      for (const other of sky.querySelectorAll('button')) other.setAttribute('aria-pressed', String(other === star));
+      onPick();
+    });
+    star.className = 'route-orb';
+    star.dataset.kind = step.goal ? 'goal' : step.ready ? 'ready' : 'blocked';
+    star.style.cssText = `left:${x}%;top:${y}px;width:${Math.min(96 / rows.find(row => row.includes(step)).length, 44)}%;animation-delay:${Math.min(i * 45, 600)}ms`;
+    const orb = element('i');
+    orb.setAttribute('aria-hidden', 'true');
+    // Liczba przy gwieździe: ile poziomów brakuje do tego questa.
+    const count = step.goal ? path.levels.filter(({ own }) => own).length : step.levels.length;
+    if (count) orb.append(element('em', String(count)));
+    star.append(orb, element('span', name));
+    if (!step.goal) {
+      star.setAttribute('aria-pressed', String(step.id === questCardState.pick));
+      star.setAttribute('aria-label', `${step.title}, ${stepHint(step)}`);
+    }
+    sky.append(star);
+  });
+  const { done } = path.route;
+  const you = element('p', done ? `Jesteś tutaj, ${plural(done, ['quest', 'questy', 'questów'])} tej drogi za Tobą` : 'Jesteś tutaj', 'route-you');
+  you.style.top = `${start[1]}px`;
+  sky.append(you);
+  return sky;
+}
+
+function renderPick(slot, steps) {
+  const step = steps.find(item => item.id === questCardState.pick);
+  if (!step) return;
+  const words = element('div');
+  const opened = plannerState?.unlocks?.get(step.id);
+  words.append(element('small', step.ready ? step.started ? 'Dokończ' : 'Możesz robić teraz' : 'Jeszcze zablokowany'), element('b', step.title));
+  const hint = !step.ready ? stepHint(step) : opened ? `odblokowuje ${number.format(opened)}` : '';
+  if (hint) words.append(element('span', hint));
+  slot.toggleAttribute('data-ready', step.ready);
+  slot.replaceChildren(words, actionButton('Otwórz', () => followQuest(step.id), 'primary'));
+}
+
+function levelRings(levels) {
+  const list = element('ul', undefined, 'level-rings');
+  list.append(...levels.map(({ step, note }) => {
+    const item = element('li');
+    const skill = step.kind === 'level';
+    const ring = skill ? actionButton('', () => openSkillCard(step.name, step.target), 'level-ring') : element('div', undefined, 'level-ring');
+    const dial = element('span', undefined, 'level-dial');
+    dial.style.setProperty('--part', `${Math.round(step.fraction * 100)}%`);
+    if (skill) dial.append(skillLabel(step.name));
+    else dial.append(element('b', 'QP'));
+    ring.append(dial, element('b', `${step.from} → ${step.target}`), element('span', skill ? step.name : 'Quest Points'));
+    if (skill) ring.append(element('span', `${formatXP(step.remaining)} XP`));
+    if (note) ring.append(element('small', note));
+    item.append(ring);
+    return item;
+  }));
+  return list;
 }
 
 function packNodes(items, questId, name) {

@@ -375,14 +375,6 @@ body { min-height: 100vh; }
    12c. Lista questów w kolorach dziennika z gry
    ========================================================================== */
 .table-scroll { padding: 2px 4px; }
-#quests th { background: transparent; color: var(--muted); border-bottom: 2px solid var(--well-hi); }
-#quests td { border-bottom: 1px solid color-mix(in srgb, var(--well-hi) 45%, transparent); }
-#quests tbody tr:hover { background: color-mix(in srgb, var(--well-hi) 25%, transparent); }
-#quest-list tr[data-status] > td:first-child { font-weight: 650; text-shadow: 1px 1px 0 #000; }
-#quest-list tr[data-status=NOT_STARTED] > td:first-child { color: var(--idle); }
-#quest-list tr[data-status=STARTED] > td:first-child { color: var(--started); }
-#quest-list tr[data-status=COMPLETED] > td:first-child { color: var(--done); }
-#quest-list .quest-meta { color: var(--ink); font-weight: 400; text-shadow: none; }
 
 /* Status czytelny bez kolorów: pusty, przepołowiony i pełny kwadrat plus słowo. */
 .status { display: inline-flex; align-items: center; gap: 6px; padding: 0; border-radius: 0; background: none; color: var(--idle); font-size: .82rem; }
@@ -398,7 +390,6 @@ body { min-height: 100vh; }
 .quest-strip > span[data-status=STARTED]::before { border-color: var(--started); background: linear-gradient(135deg, var(--started) 50%, transparent 50%); }
 .quest-strip > span[data-status=COMPLETED]::before { border-color: var(--done); background: var(--done); }
 .quest-strip > span[data-status=READY]::before { border: 2px dashed var(--positive); background: transparent; box-shadow: none; }
-.quest-requirement { border-radius: 0; background: var(--well); }
 .verdict-split { border-radius: 0; }
 .verdict-split [data-state=tied] { background: var(--tied); }
 .verdict h3 { color: var(--gold); }
@@ -431,3 +422,11 @@ body { min-height: 100vh; }
 .now-mark { border-radius: 0; }
 .cape-art svg { shape-rendering: crispEdges; }
 #player-card[data-metal] { border-color: var(--metal-hi) var(--metal-lo) var(--metal-lo) var(--metal-hi); }
+
+/* Questy na mapie skarbów. */
+:root { --sky-1: var(--parch-1); --sky-2: var(--parch-3); --sky-label: var(--parch-1); --sky-ink: var(--parch-ink); --star: var(--parch-red); --go: #1b5e1a; --dim: var(--parch-muted); --goal-shape: polygon(18% 0, 50% 34%, 82% 0, 100% 18%, 66% 50%, 100% 82%, 82% 100%, 50% 66%, 18% 100%, 0 82%, 34% 50%, 0 18%); }
+.route-sky { background: radial-gradient(90% 70% at 40% 20%, var(--sky-1), var(--sky-2)); box-shadow: inset 0 0 40px var(--parch-shade); }
+.route-sky path { stroke-width: 2.4; stroke-dasharray: 7 6; }
+.quest-sigil polyline { stroke-width: 1.6; stroke-dasharray: 4 3; }
+.route-orb { animation-timing-function: steps(4, end); }
+.route-orb[data-kind=goal] i::before { inset: 7px; }

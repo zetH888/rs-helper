@@ -295,12 +295,7 @@
         <fieldset class="choices" id="quest-status"><legend>Pokaż</legend><div class="choice-items"><label><input type="radio" name="quest-status" value="TODO" checked><span>Do zrobienia</span></label><label><input type="radio" name="quest-status" value="READY"><span>Gotowe do startu</span></label><label><input type="radio" name="quest-status" value="STARTED"><span>W toku</span></label><label><input type="radio" name="quest-status" value="COMPLETED"><span>Ukończone</span></label><label><input type="radio" name="quest-status" value="all"><span>Wszystkie</span></label></div></fieldset>
         <fieldset class="choices" id="quest-sort"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="quest-sort" value="readiness" checked><span id="quest-sort-main">Gotowość</span></label><label><input type="radio" name="quest-sort" value="unlocks"><span>Odblokowuje</span></label><label><input type="radio" name="quest-sort" value="name"><span>A–Z</span></label></div></fieldset>
       </form>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Wyniki filtrowania questów">
-        <table><thead><tr><th scope="col">Nazwa</th><th scope="col">Status</th>
-          <th scope="col">Wymagania</th><th scope="col">QP</th><th scope="col">Dostęp</th></tr></thead>
-          <tbody id="quest-list"></tbody>
-        </table>
-      </div>
+      <ul id="quest-list" class="quest-list" tabindex="-1" aria-label="Questy"></ul>
       <div class="pagination">
         <span id="result-count" role="status"></span>
         <div><button type="button" id="previous" disabled>Poprzednie</button>

@@ -4,7 +4,9 @@ function createQuestView() {
   const pageSize = 12;
   let currentPage = 0;
   let quests = [];
+  let currentPlayer;
   let unlocks = null;
+  let catalog = null;
 
   // Najpierw to, co można robić od razu: rozpoczęte, potem gotowe do startu,
   // nierozpoczęte bez danych o wymaganiach, zablokowane, a na końcu ukończone.
@@ -54,22 +56,52 @@ function createQuestView() {
     get('quest-strip').replaceChildren(...(quests.length ? [bar] : []), ...legend);
   }
 
-  function questRequirementBadge({ eligible, title, status }) {
-    const state = questKind(title) === 'seasonal' && status === 'NOT_STARTED' ? 'seasonal'
-      : eligible === true ? 'met' : eligible === false ? 'unmet' : 'unknown';
-    const [icon, label] = {
-      met: ['✓', 'Spełnione'],
-      unmet: ['!', 'Niespełnione'],
-      unknown: ['?', 'Brak danych'],
-      seasonal: ['*', 'Sezonowy'],
-    }[state];
-    const badge = element('span', undefined, 'quest-requirement');
-    badge.dataset.requirement = state;
-    const marker = element('span', icon, 'quest-requirement-icon');
-    marker.setAttribute('aria-hidden', 'true');
-    badge.append(marker, document.createTextNode(label));
-    if (state === 'seasonal') badge.title = 'Można go zacząć tylko w czasie jego wydarzenia (Wielkanoc, Halloween albo Boże Narodzenie). Quest Cape go nie wymaga.';
-    return badge;
+  // Jedno zdanie o tym, co dzieli gracza od questa. Zanim dojdzie katalog, wie tylko tyle, co Jagex.
+  function questNeed(quest) {
+    if (quest.status === 'COMPLETED') return { state: 'done', text: 'Ukończony' };
+    if (quest.status !== 'STARTED' && questKind(quest.title) === 'seasonal') return { state: 'blocked', text: 'Sezonowy, tylko w czasie wydarzenia' };
+    const { steps = [], levels = [] } = catalog ? questPath(quest, currentPlayer, catalog) ?? {} : {};
+    const open = quest.eligible !== false;
+    const parts = [steps.length && plural(steps.length, ['quest', 'questy', 'questów']),
+      levels.length === 1 ? `${levels[0].step.name} ${levels[0].step.target}` : levels.length && plural(levels.length, ['poziom', 'poziomy', 'poziomów'])].filter(Boolean);
+    if (quest.status === 'STARTED') {
+      return parts.length ? { state: 'blocked', text: `W toku, brakuje: ${parts.join(' i ')}`, steps } : { state: 'started', text: 'W toku' };
+    }
+    if (quest.eligible === true) return { state: 'ready', text: 'Możesz zacząć' };
+    if (parts.length) return { state: 'blocked', text: `Najpierw ${parts.join(' i ')}`, steps };
+    return { state: 'blocked', text: open ? 'Brak danych o wymaganiach' : catalog ? 'Sprawdź warunki w grze' : 'Wymagania niespełnione' };
+  }
+
+  // Znak questa: tyle gwiazd, ile questów zostało do celu (najwyżej sześć). Zielone można robić od razu.
+  function questSigil(steps = [], seed) {
+    const dots = routeOrder(steps).slice(0, 6);
+    const points = dots.map((_, i) => [8 + i * 62 / dots.length, 28 + Math.sin(i * 2.1 + seed * 1.7) * 13]);
+    const goal = [points.length ? 80 : 48, 26];
+    const svg = svgNode('svg', { viewBox: '0 0 96 52', class: 'quest-sigil', 'aria-hidden': 'true' });
+    if (points.length) svg.append(svgNode('polyline', { points: [...points, goal].join(' ') }));
+    svg.append(...points.map(([cx, cy], i) => svgNode('circle', { cx, cy, r: dots[i].ready ? 3.6 : 2.8, class: dots[i].ready ? 'on' : 'off' })),
+      svgNode('path', { d: `M${goal[0]} 13l3.4 9.6 9.6 3.4-9.6 3.4-3.4 9.6-3.4-9.6-9.6-3.4 9.6-3.4z`, class: 'goal' }));
+    return svg;
+  }
+
+  function questRow(quest, index) {
+    const need = questNeed(quest);
+    const row = element('li');
+    row.dataset.state = need.state;
+    const button = actionButton('', () => openQuestCard(quest.id), 'quest-open');
+    button.setAttribute('aria-haspopup', 'dialog');
+    const words = element('span', undefined, 'quest-words');
+    words.append(element('b', quest.title), element('span', need.text, 'quest-need'));
+    const meta = element('span', undefined, 'quest-meta');
+    // Miniquest albo podquest nie ma QP; nie powtarzamy tego, gdy tytuł już to mówi.
+    const qp = finite(quest.qp) && (quest.qp || !/miniquest|podquest|subquest/i.test(quest.title));
+    const opened = quest.status === 'COMPLETED' ? 0 : unlocks?.get(quest.id);
+    meta.append(...[[difficultyNames.get(quest.difficulty), 'quest-difficulty'], [qp && (quest.qp ? `${number.format(quest.qp)} QP` : 'bez QP'), 'quest-qp'],
+      [quest.members != null && (quest.members ? 'Members' : 'F2P'), 'quest-access'], [opened && `odblokowuje ${number.format(opened)}`, 'quest-unlocks']]
+      .filter(([text]) => text).flatMap(([text, name]) => [element('span', text, name), ' ']));
+    button.append(questSigil(need.steps, index), words, meta);
+    row.append(button);
+    return row;
   }
 
   const easiestFirst = () => choice('quest-status') === 'READY';
@@ -96,56 +128,13 @@ function createQuestView() {
     const lastPage = Math.max(0, Math.ceil(matches.length / pageSize) - 1);
     currentPage = Math.min(currentPage, lastPage);
     const start = pageSize * currentPage;
-    const rows = matches.slice(start, start + pageSize).map(quest => {
-      const row = element('tr');
-      // Kolor nazwy jak w dzienniku questów w grze: czerwony, żółty, zielony.
-      row.dataset.status = quest.status;
-      const state = element('span', labels[quest.status] ?? 'Brak danych', 'status');
-      state.dataset.status = quest.status;
-      const statusCell = element('td');
-      statusCell.append(state);
-      // Cały wiersz otwiera kartę questa; przycisk z nazwą daje to samo klawiaturze i czytnikowi ekranu.
-      const nameCell = element('td');
-      const name = element('button', quest.title, 'quest-open');
-      name.type = 'button';
-      name.setAttribute('aria-haspopup', 'dialog');
-      nameCell.append(name);
-      row.addEventListener('click', () => {
-        if (!String(getSelection())) openQuestCard(quest.id);
-      });
-      const fields = [
-        finite(quest.qp) ? number.format(quest.qp) : 'Brak danych',
-        quest.members == null ? 'Brak danych' : quest.members ? 'Members' : 'F2P',
-      ];
-      // Na wąskim ekranie kolumny wymagań i QP są ukryte, więc ich stan trafia pod nazwę.
-      // Trudność i „odblokowuje N” są widoczne zawsze, wymagania i QP tylko na wąskim ekranie.
-      const meta = element('div', undefined, 'quest-meta');
-      const inlineStatus = element('span', labels[quest.status] ?? 'Brak danych', 'status');
-      inlineStatus.dataset.status = quest.status;
-      meta.append(inlineStatus);
-      const difficulty = difficultyBadge(quest.difficulty);
-      if (difficulty) meta.append(difficulty);
-      if (quest.status !== 'COMPLETED') {
-        const opened = unlockBadge(unlocks?.get(quest.id));
-        if (opened) meta.append(opened);
-        meta.append(questRequirementBadge(quest));
-      }
-      // Pozycja bez QP to miniquest albo podquest; nie powtarzamy tego, gdy tytuł już to mówi.
-      if (finite(quest.qp) && (quest.qp || !/miniquest|podquest|subquest/i.test(quest.title))) {
-        meta.append(element('span', quest.qp ? `${number.format(quest.qp)} QP` : 'bez QP', 'quest-qp'));
-      }
-      nameCell.append(meta);
-      const requirementCell = element('td');
-      requirementCell.append(questRequirementBadge(quest));
-      row.append(nameCell, statusCell, requirementCell, ...fields.map(value => element('td', value)));
-      return row;
-    });
+    const rows = matches.slice(start, start + pageSize).map(questRow);
     if (rows.length === 0) {
-      const row = element('tr');
+      const cell = element('li', undefined, 'quest-empty');
       const query = searchKey(get('quest-search').value);
       const elsewhere = query ? quests.filter(quest => searchKey(quest.title).includes(query)).length : 0;
       const active = document.querySelector('#quest-status input:checked');
-      const cell = element('td', elsewhere ? `Nic w filtrze „${active.nextElementSibling.textContent}”.` : 'Brak questów pasujących do filtrów.');
+      cell.append(elsewhere ? `Nic w filtrze „${active.nextElementSibling.textContent}”.` : 'Brak questów pasujących do filtrów.');
       // Szukany quest bywa już ukończony, a lista domyślnie takie chowa.
       if (elsewhere) cell.append(document.createElement('br'), actionButton(`Pokaż ${plural(elsewhere, ['wynik', 'wyniki', 'wyników'])} ze wszystkich questów`, () => {
         document.querySelector('#quest-status input[value=all]').checked = true;
@@ -153,9 +142,7 @@ function createQuestView() {
         renderQuestList();
         get('quest-search').focus({ preventScroll: true });
       }, 'quest-elsewhere'));
-      cell.colSpan = 5;
-      row.append(cell);
-      rows.push(row);
+      rows.push(cell);
     }
     get('quest-list').replaceChildren(...rows);
     get('result-count').textContent = matches.length
@@ -177,7 +164,7 @@ function createQuestView() {
       currentPage += direction;
       renderQuestList();
       // Nowa strona czyta się od góry, więc wracamy do początku listy razem z fokusem.
-      const list = document.querySelector('#quests .table-scroll');
+      const list = get('quest-list');
       list.scrollIntoView({ behavior: smoothScroll(), block: 'start' });
       list.focus({ preventScroll: true });
     });
@@ -185,6 +172,8 @@ function createQuestView() {
 
   return {
     update(player) {
+      // Katalog i licznik odblokowań dotyczą poprzedniego odczytu tylko do czasu, aż planner poda nowe.
+      currentPlayer = player;
       quests = [...player.quests].map(([id, quest]) => ({ ...quest, id }))
         .sort((a, b) => alphabet.compare(a.title, b.title));
       get('quests').hidden = !quests.length;
@@ -192,12 +181,14 @@ function createQuestView() {
       if (!finite(player.current.completed)) get('completed').textContent = 'Brak danych';
       renderQuestList();
     },
-    setUnlocks(map) {
+    setUnlocks(map, questCatalog) {
       unlocks = map;
+      catalog = questCatalog;
       renderQuestList();
     },
     reset() {
       unlocks = null;
+      catalog = null;
       get('quest-list').replaceChildren();
       currentPage = 0;
       get('quest-filters').reset();

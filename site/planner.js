@@ -276,7 +276,7 @@ function updatePlanner(player, skills) {
     if (plannerState?.player !== player) return;
     plannerState.catalog = catalog;
     plannerState.unlocks = questUnlocks(player, catalog);
-    questView.setUnlocks(plannerState.unlocks);
+    questView.setUnlocks(plannerState.unlocks, catalog);
     renderPlanner();
   }).catch(() => {
     // Bez katalogu zostają wyprawy po poziomy i peleryny.
