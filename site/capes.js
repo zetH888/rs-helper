@@ -1,33 +1,66 @@
 'use strict';
 
 // Gablota peleryn: najwyżej dwie zdobyte i jedna następna, bez pustych miejsc. Reszta po dotknięciu.
-// Kształt rysujemy sami; umiejętność rozpoznaje się po jej ikonie, a nie po samym kolorze.
+// Peleryny rysujemy sami, krojem i kolorami jak w grze: zwykła za 99, master cape, Max Cape i Quest Cape.
+// Grafik z gry ani z Wiki tu nie wstawiamy: Fan Content Policy Jagex (6.1.3) nie pozwala na nie w aplikacjach pomocniczych.
 const masterXP = name => name === 'Invention' ? 80_618_654 : 104_273_167;
+// Tkanina, pasy zwykłej peleryny i obszycie master cape.
 const capeColors = {
-  Attack: ['#8f1d1d', '#f0c34a'], Constitution: ['#b9b9b9', '#c62f2f'], Mining: ['#4d5a68', '#9fc3d8'], Strength: ['#1f7a3d', '#d8372a'],
-  Agility: ['#23307a', '#c9402f'], Smithing: ['#5b5148', '#f0c34a'], Defence: ['#3f5fb5', '#e8e8e8'], Herblore: ['#1f6b35', '#d9c24a'],
-  Fishing: ['#5d8fb5', '#f0d890'], Ranged: ['#2d6b2a', '#b98a45'], Thieving: ['#4b2a6b', '#1c1c1c'], Cooking: ['#6a2a5c', '#e0803a'],
-  Prayer: ['#e6e2d2', '#c9a83c'], Crafting: ['#7a5a35', '#d8c08a'], Firemaking: ['#c96a1f', '#f2d04a'], Magic: ['#2a2f86', '#9fd0f0'],
-  Fletching: ['#1e6262', '#c9a53c'], Woodcutting: ['#3f5a28', '#a9713a'], Runecrafting: ['#b9a45a', '#5c3a86'], Slayer: ['#2a2a2a', '#b3261e'],
-  Farming: ['#2f6b2f', '#d9a83c'], Construction: ['#9c8a6a', '#6a3f1f'], Hunter: ['#6b5232', '#c9b08a'], Summoning: ['#35629a', '#a8d8f0'],
-  Dungeoneering: ['#3a2a22', '#c98a3a'], Divination: ['#6d5ac0', '#c9f0f0'], Invention: ['#c98a1f', '#3a6a8a'], Archaeology: ['#a8783f', '#4a8a7a'],
-  Necromancy: ['#1f5a50', '#7fe0c0'],
+  Attack: ['#a01c1c', '#7d0f0f', '#f2cf1d'], Constitution: ['#c4c4c8', '#a3a3a8', '#d23a3a'], Mining: ['#74756a', '#55543f', '#9cc6d8'],
+  Strength: ['#129068', '#0c6547', '#c41414'], Agility: ['#4b4c93', '#37386f', '#bd4c4c'], Smithing: ['#74756a', '#55543f', '#e6c414'],
+  Defence: ['#8c98c4', '#6d7bac', '#e2e2d8'], Herblore: ['#128212', '#0b5f0b', '#ecd21a'], Fishing: ['#8ba0b6', '#6c859e', '#ecd21a'],
+  Ranged: ['#72902a', '#566f1e', '#c4763f'], Thieving: ['#87566f', '#643e51', '#2b2b2e'], Cooking: ['#7b3a8a', '#592a68', '#b01414'],
+  Prayer: ['#d0d0d4', '#aeaeb3', '#ecd670'], Crafting: ['#94785f', '#6e533b', '#e8d01a'], Firemaking: ['#cc7a12', '#a35a0b', '#f2d21d'],
+  Magic: ['#ada79f', '#8a837a', '#5557c4'], Fletching: ['#12777d', '#0d5054', '#e8b414'], Woodcutting: ['#a68c5c', '#7a6540', '#4b8d66'],
+  Runecrafting: ['#b8b8bc', '#96969a', '#ecd21a'], Slayer: ['#55565a', '#1c1c1e', '#9c1212'], Farming: ['#437c49', '#155e15', '#b8cb8a'],
+  Construction: ['#a49e94', '#7f786c', '#dca01a'], Hunter: ['#868068', '#625d48', '#4a3c22'], Summoning: ['#b6b7bb', '#94959a', '#ecba1a'],
+  Dungeoneering: ['#94501a', '#c69c88', '#c9bfc4'], Divination: ['#6c4fb4', '#9280cc', '#49a59b'], Invention: ['#c4a53e', '#94762a', '#8fb8e8'],
+  Archaeology: ['#bdbdc0', '#9a9a9d', '#55555a'], Necromancy: ['#55565a', '#1c1c1e', '#a516e4'],
 };
 
-function capeArt({ skill, icon, colors, next = false }) {
-  const [main, trim] = colors ?? capeColors[skill] ?? ['#6b5b45', '#d8c08a'];
+// Rysunki są stałe, a kolory pochodzą z tabeli powyżej (zmienne --cape, --stripe i --trim).
+const capeShapes = {
+  skill: `<path class="cape-pin" d="M3 2l25 9-3 8zM97 2l-25 9 3 8z"/>
+    <path class="cape-cloth" d="M27 11h46l10 13 15 138-9 5-39 8-39-8-9-5 15-138z"/>
+    <path class="cape-stripe" d="M20 24l5-5-12 146-8-2zM80 24l-5-5 12 146 8-2z"/>
+    <path class="cape-dark" d="M29 40l-9 126 12 3 6-125zM71 40l9 126-12 3-6-125z"/>
+    <path class="cape-light" d="M43 48h9l3 118H40z"/>
+    <path class="cape-hem" d="M11 158l39 8 39-8v9l-39 8-39-8z"/>
+    <path class="cape-hood" d="M27 9l8-6 5 9h20l5-9 8 6c4 18-8 33-23 33S23 27 27 9z"/>
+    <path class="cape-dark" d="M33 11l7 6h20l7-6c-1 11-8 17-17 17s-16-6-17-17z"/>`,
+  master: `<path class="cape-cloth" d="M20 11h60l4 58 15 79-49 26-49-26 15-79z"/>
+    <path class="cape-dark" d="M20 40l-3 32-14 75 13 7 12-88zM80 40l3 32 14 75-13 7-12-88zM38 50l-3 92 6 6 3-98zM62 50l3 92-6 6-3-98z"/>
+    <path class="cape-light" d="M46 50h7l2 82H45z"/>
+    <path class="cape-band" d="M30 34l-1 32-7 75 28 24 28-24-7-75-1-32"/>
+    <path class="cape-knot" d="M25 133l16 15 9-10 9 10 16-15M41 148l9 9 9-9"/>
+    <path class="cape-hem cape-trim" d="M1 143l49 24 49-24v6l-49 26-49-26z"/>
+    <path class="cape-lining" d="M19 8c9 13 53 13 62 0l-6 18c-9 10-41 10-50 0z"/>
+    <path class="cape-hood" d="M18 9c6 16 18 21 32 21s26-5 32-21c3 24-13 42-32 42S15 33 18 9z"/>
+    <path class="cape-dark" d="M20 20c8 17 18 21 30 21s22-4 30-21c-3 16-15 27-30 27S23 36 20 20z"/>
+    <path class="cape-clasp" d="M15 6l6-5 5 6-5 7zM85 6l-6-5-5 6 5 7z"/>`,
+  max: `<path class="cape-cloth" d="M24 4h52l22 144-17-3-3-61 5 74-14 2 1 8-20 6-20-6 1-8-14-2 5-74-3 61-17 3z"/>
+    <path class="cape-dark" d="M24 30L8 142l9-2 8-58zM76 30l16 112-9-2-8-58zM35 40l-3 116 8 2 4-108zM65 40l3 116-8 2-4-108z"/>
+    <path class="cape-light" d="M50 44l7 118H46z"/>
+    <path class="cape-lining" d="M25 4h50l-7 12H32z"/>
+    <path class="cape-gold" d="M24 5l16 20 10-9 10 9L76 5M19 81l7-9-4 73M81 81l-7-9 4 73M3 147l16-2M97 147l-16-2M33 164l3-34h7l-2 40 9 3 9-3-2-40h7l3 34"/>
+    <path class="cape-gold cape-gem-frame" d="M50 28l5 8v24H45V36zM24 22l5 7-2 20h-8l1-20zM76 22l-5 7 2 20h8l-1-20z"/>
+    <path class="cape-gem" d="M50 32l4 6-4 5-4-5zM24 25l4 5-4 5-4-5zM76 25l4 5-4 5-4-5z"/>`,
+};
+// Godło Quest Cape: ośmiokątny kompas.
+const questEmblem = `<path fill="#5468c4" d="M43 68h14l10 10v14L57 102H43L33 92V78z"/><path fill="#d8de84" d="M44.5 71.5h11l8 8v11l-8 8h-11l-8-8v-11z"/>
+    <path fill="#38c4dc" d="M45.5 74h9l6.5 6.5v9L54.500 96h-9L39 89.5v-9z"/><path fill="none" stroke="#2c3fae" stroke-width="2.6" d="M50 73v24M38 85h24M42 77l16 16M58 77L42 93"/>`;
+
+function capeArt({ skill, shape = 'skill', colors, next = false }) {
+  const [main, stripe, trim] = colors ?? capeColors[skill] ?? ['#6b5b45', '#4d4130', '#d8c08a'];
   const box = element('span', undefined, 'cape-art');
+  box.dataset.shape = shape;
   if (next) box.dataset.next = '';
   box.setAttribute('aria-hidden', 'true');
   box.style.setProperty('--cape', main);
+  box.style.setProperty('--stripe', stripe);
   box.style.setProperty('--trim', trim);
-  // Rysunek jest stały, a kolory pochodzą z tabeli powyżej.
-  box.innerHTML = `<svg viewBox="0 0 64 76" width="64" height="76" focusable="false">
-    <path class="cape-cloth" d="M20 8h24l5 8 9 52-11-4-7 6-8-5-8 5-7-6-11 4 9-52z"/>
-    <path class="cape-shade" d="M24 20l-6 44M40 20l6 44M32 22v45"/>
-    <path class="cape-collar" d="M18 6h28l4 10c-10 6-26 6-36 0z"/></svg>`;
+  box.innerHTML = `<svg viewBox="0 0 100 178" width="60" height="107" focusable="false">${capeShapes[shape]}${skill || shape !== 'skill' ? '' : questEmblem}</svg>`;
   if (skill) box.append(skillLabel(skill));
-  else box.append(gameIcon(icon, 24));
   return box;
 }
 
@@ -37,8 +70,8 @@ function capeCollection({ player, skills }) {
   const quest = questCape(player);
   const known = skills.filter(skill => finite(skill.xp));
   const missing99 = known.filter(skill => !hasCape(skill));
-  const max = { id: 'max', name: 'Max Cape', icon: 'trophy', colors: ['#3a1f1f', '#e8b84a'], note: '99 w każdym skillu' };
-  const quests = { id: 'quest', name: 'Quest Cape', icon: 'scroll', colors: ['#c8d8e8', '#3fb8d8'], note: 'wszystkie questy' };
+  const max = { id: 'max', name: 'Max Cape', shape: 'max', colors: ['#8c3157', '#5c1c38', '#dba850'], note: '99 w każdym skillu' };
+  const quests = { id: 'quest', name: 'Quest Cape', colors: ['#c9c9cd', '#a9a9ae', '#8fb4c6'], note: 'wszystkie questy' };
   if (skills.length === skillNames.length && skills.every(hasCape)) earned.push(max);
   else if (known.length === skillNames.length) next.push({ ...max, fraction: (known.length - missing99.length) / known.length, left: `${known.length - missing99.length} z ${known.length} skilli` });
   if (quest.done) earned.push(quests);
@@ -47,9 +80,9 @@ function capeCollection({ player, skills }) {
     next.push({ ...quests, fraction: main ? 1 - quest.left.length / main : 0, left: `jeszcze ${plural(quest.left.length, ['quest', 'questy', 'questów'])}` });
   }
   const byXP = [...known].sort((a, b) => b.xp - a.xp);
-  for (const skill of byXP.filter(item => item.xp >= masterXP(item.name))) earned.push({ id: `master:${skill.name}`, skill: skill.name, name: `${skill.name}: master cape`, note: `${formatXP(masterXP(skill.name))} XP` });
+  for (const skill of byXP.filter(item => item.xp >= masterXP(item.name))) earned.push({ id: `master:${skill.name}`, skill: skill.name, shape: 'master', name: `${skill.name}: master cape`, note: `${formatXP(masterXP(skill.name))} XP` });
   for (const skill of byXP.filter(hasCape)) if (skill.xp < masterXP(skill.name)) earned.push({ id: skill.name, skill: skill.name, name: `${skill.name} ${capeLevel}`, note: 'Zdobyta' });
-  const road = (skill, target, name, level) => ({ id: name, skill: skill.name, name, level, remaining: target - skill.xp, fraction: skill.xp / target, left: `Brakuje ${formatXP(target - skill.xp)} XP` });
+  const road = (skill, target, name, level) => ({ id: name, skill: skill.name, shape: level === 120 ? 'master' : 'skill', name, level, remaining: target - skill.xp, fraction: skill.xp / target, left: `Brakuje ${formatXP(target - skill.xp)} XP` });
   const capes = missing99.map(skill => road(skill, capeTarget(skill.name), `${skill.name} ${capeLevel}`, capeLevel)).sort((a, b) => a.remaining - b.remaining);
   const masters = known.filter(skill => hasCape(skill) && skill.xp < masterXP(skill.name))
     .map(skill => road(skill, masterXP(skill.name), `${skill.name}: master cape`, 120)).sort((a, b) => a.remaining - b.remaining);
