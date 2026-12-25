@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-24T19:26:45.630087+00:00",
+  "updatedAtUtc": "2026-12-25T00:17:22.468068+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/xdeadmou5?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/xdeadmou5"
@@ -9,137 +9,137 @@
       "magic": {
         "level": 75,
         "fine_xp": 13019888,
-        "rank": 491420
+        "rank": 491582
       },
       "divination": {
         "level": 80,
         "fine_xp": 19878116,
-        "rank": 359878
+        "rank": 360007
       },
       "strength": {
         "level": 90,
         "fine_xp": 54960481,
-        "rank": 345458
+        "rank": 345550
       },
       "defence": {
         "level": 90,
         "fine_xp": 55927437,
-        "rank": 341230
+        "rank": 341348
       },
       "herblore": {
         "level": 94,
         "fine_xp": 80434702,
-        "rank": 284094
+        "rank": 284173
       },
       "hitpoints": {
         "level": 94,
         "fine_xp": 87292134,
-        "rank": 333401
+        "rank": 333497
       },
       "smithing": {
         "level": 80,
         "fine_xp": 21868023,
-        "rank": 375922
+        "rank": 376042
       },
       "dungeoneering": {
         "level": 65,
         "fine_xp": 4510549,
-        "rank": 424781
+        "rank": 424923
       },
       "ranged": {
         "level": 81,
         "fine_xp": 22179246,
-        "rank": 393607
+        "rank": 393732
       },
       "attack": {
         "level": 91,
         "fine_xp": 59096661,
-        "rank": 316235
+        "rank": 316326
       },
       "farming": {
         "level": 60,
         "fine_xp": 2842917,
-        "rank": 397997
+        "rank": 398130
       },
       "firemaking": {
         "level": 75,
         "fine_xp": 12221307,
-        "rank": 434267
+        "rank": 434408
       },
       "archaeology": {
         "level": 58,
         "fine_xp": 2277466,
-        "rank": 295387
+        "rank": 295482
       },
       "construction": {
         "level": 75,
         "fine_xp": 12933707,
-        "rank": 347398
+        "rank": 347519
       },
       "cooking": {
         "level": 75,
         "fine_xp": 12116699,
-        "rank": 424232
+        "rank": 424371
       },
       "hunter": {
         "level": 60,
         "fine_xp": 2848919,
-        "rank": 432629
+        "rank": 432766
       },
       "summoning": {
         "level": 74,
         "fine_xp": 11712179,
-        "rank": 350905
+        "rank": 351016
       },
       "slayer": {
         "level": 78,
         "fine_xp": 17035012,
-        "rank": 360406
+        "rank": 360524
       },
       "fletching": {
         "level": 66,
         "fine_xp": 4972862,
-        "rank": 528806
+        "rank": 528990
       },
       "fishing": {
         "level": 68,
         "fine_xp": 6502690,
-        "rank": 497366
+        "rank": 497529
       },
       "necromancy": {
         "level": 99,
         "fine_xp": 131760837,
-        "rank": 156166
+        "rank": 156219
       },
       "mining": {
         "level": 75,
         "fine_xp": 12411059,
-        "rank": 440676
+        "rank": 440835
       },
       "woodcutting": {
         "level": 76,
         "fine_xp": 13465943,
-        "rank": 499631
+        "rank": 499793
       },
       "prayer": {
         "level": 78,
         "fine_xp": 16979890,
-        "rank": 376316
+        "rank": 376444
       },
       "runecraft": {
         "level": 66,
         "fine_xp": 5128504,
-        "rank": 370690
+        "rank": 370812
       },
       "crafting": {
         "level": 80,
         "fine_xp": 20175504,
-        "rank": 386365
+        "rank": 386484
       },
       "agility": {
         "level": 80,
         "fine_xp": 21636383,
-        "rank": 311455
+        "rank": 311541
       },
       "invention": {
         "level": 5,
@@ -148,7 +148,7 @@
       "thieving": {
         "level": 116,
         "fine_xp": 745606709,
-        "rank": 75014
+        "rank": 75026
       }
     },
     "quests": {
@@ -3228,7 +3228,7 @@
   },
   "hiscores": {
     "overall": {
-      "rank": 317383,
+      "rank": 317490,
       "level": 2204,
       "xp": 147183617
     },
@@ -3380,7 +3380,7 @@
       {
         "id": 26,
         "name": "RuneScore",
-        "rank": 313101,
+        "rank": 313217,
         "score": 3405
       },
       {
