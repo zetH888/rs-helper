@@ -155,7 +155,7 @@ function skillPlan({ skill, level }, player, catalog = null) {
   let note = skill === 'Invention' && !xp ? inventionLock(player.current.levels) : '';
   if (forecast.eta) note = `Ostatnio ${formatXP(forecast.pace.perDay)} XP dziennie. W tym tempie około ${longDate.format(forecast.eta)}.`;
   return { id: 'skill', skill, level, title: `Wbij ${goalName({ skill, level })}`, goalLabel: goalName({ skill, level }),
-    reward: level === capeLevel ? `Peleryna ${skill}.` : level && level === skillCap(skill) ? 'Prawdziwy limit tego skilla.' : level ? skillReward(skill, level, player, catalog) : 'Limit XP jednego skilla.',
+    reward: level === capeLevel ? `Peleryna ${skill}.` : level === 120 ? `Master cape ${skill}.` : level && level === skillCap(skill) ? 'Prawdziwy limit tego skilla.' : level ? skillReward(skill, level, player, catalog) : 'Limit XP jednego skilla.',
     ready: [], levels: [step], steps: [step], left: 0, done: 0, checks: [], finished: forecast.remaining <= 0, note };
 }
 
@@ -426,7 +426,7 @@ function renderActive(context, plan, choice, body) {
   else if (step?.kind === 'level') nodes.push(actionButton(`Pokaż drogę do ${step.target || '200m XP'}`, () => openSkillCard(step.name, step.target), 'primary'));
   const actions = element('div', undefined, 'expedition-actions');
   if (plan.steps.length > 1) {
-    const toggle = actionButton('Inny krok', () => { expeditionSteps = !expeditionSteps; renderPlanner(); get('expedition-steps-toggle')?.focus(); }, '');
+    const toggle = actionButton('Wszystkie kroki', () => { expeditionSteps = !expeditionSteps; renderPlanner(); get('expedition-steps-toggle')?.focus(); }, '');
     toggle.id = 'expedition-steps-toggle';
     toggle.setAttribute('aria-expanded', String(expeditionSteps));
     actions.append(toggle);
@@ -454,7 +454,7 @@ function renderActive(context, plan, choice, body) {
     if (rest > 0) list.append(element('li', `i jeszcze ${number.format(rest)}`, 'steps-done'));
     nodes.push(list);
   }
-  nodes.push(actionButton('Odłóż wyprawę', () => { startExpedition(null); showExpedition(); }, 'insight-link expedition-leave'));
+  nodes.push(actionButton('Porzuć wyprawę', () => { startExpedition(null); showExpedition(); }, 'insight-link expedition-leave'));
   body.replaceChildren(...nodes);
 }
 
@@ -463,6 +463,7 @@ function renderExpedition(context) {
   const { player, skills } = context;
   const panel = get('expedition');
   panel.hidden = !skills.length && !player.quests.size;
+  document.querySelector('#profile-nav a[href="#expedition"]').hidden = panel.hidden;
   const choice = savedExpedition(player.snapshot.playerData.name);
   const plan = choice && !expeditionList ? planFor(choice, context) : null;
   const body = get('expedition-body');

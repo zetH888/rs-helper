@@ -43,6 +43,10 @@ Katalog powstał z szablonów `Quest details` na stronach questów i z [Module:Q
 
 Jagex cofa status Dimension of Disaster, gdy gracz ją powtarza. Strona rozpoznaje to po nadwyżce Quest Points nad sumą z ukończonych questów (`playerQuests` w `site/data.js`). W katalogu stosujemy ID Jagex oraz warianty tytułów dla pozycji bez ID.
 
+## Menu i wygląd
+
+Zakładki profilu i sekcje na stronie mają tę samą kolejność: Profil, Wyprawa, Questy, Skille, Historia XP, Kronika, Minigry. Nowa sekcja musi trafić w to samo miejsce w `index.html` (menu i treść) i w `order` w `skin-rs3.css`. Przycisk „Wygląd” otwiera okno z motywem kolorów i ramą karty postaci (`openLook` w `app.js`).
+
 ## Wyprawa, karty umiejętności, Kronika i Gablota
 
 Wszystko poniżej jest liczone w przeglądarce z odczytu postaci, z historii odczytów i z katalogu questów.
@@ -53,7 +57,7 @@ Wszystko poniżej jest liczone w przeglądarce z odczytu postaci, z historii odc
 - **Animacje** (`site/motion.js`, `site/motion.css`): płynne przejścia między widokami, liczby i paski rosnące od zera oraz rysowany wykres. Każdą część wyłącza się osobno w `motionParts`. Przy systemowym ograniczeniu ruchu strona ich nie uruchamia.
 - **Kronika** (`site/chronicle.js`): „Gdy Cię nie było…” porównuje odczyt z ostatnią wizytą w tej przeglądarce (przerwa co najmniej 30 minut). Rozdziały powstają z wpisów dziennika: polowania, Daemonheim, questy, serie i okrągłe poziomy. Dla Vicky_y dochodzą wpisy z `data/events/`. Pełny dziennik jest pod spodem.
 - **Gablota peleryn i metal** (`site/capes.js`): zdobyte peleryny i jedna następna. Peleryny (99, master cape, Max Cape, Quest Cape) mają grafiki z gry pobrane z [RuneScape Wiki](https://runescape.wiki/w/Cape_of_Accomplishment) i zmniejszone do `site/capes/`; należą do Jagex. Gdy grafiki brakuje, strona pokazuje własny rysunek SVG. Max Cape to 99 w każdej umiejętności, także w Invention ([wymagania](https://runescape.wiki/w/Max_cape)). Rama karty postaci ma metal według średniego poziomu umiejętności; przycisk na karcie ją wyłącza. Portret postaci pochodzi z serwera Jagex, a gdy się nie wczyta, zostaje inicjał.
-- **Duch i lina** (`site/rope.js`): Duch porównuje XP z ostatnich 7 albo 30 dni z poprzednim, równie długim okresem tej samej postaci. Przycisk pojawia się, gdy historia obejmuje oba okresy. Tak samo narysowany jest pojedynek graczy: jeden wiersz na umiejętność, dokładne liczby po dotknięciu.
+- **Ty kontra Ty i lina** (`site/rope.js`): „Ty kontra Ty” porównuje XP z ostatnich 7 albo 30 dni z poprzednim, równie długim okresem tej samej postaci. Przycisk pojawia się, gdy historia obejmuje oba okresy. Tak samo narysowany jest pojedynek graczy: jeden wiersz na umiejętność, dokładne liczby po dotknięciu.
 - **Najbliższe awanse**: najpierw umiejętności z co najmniej 75% drogi do następnego poziomu, od najwyższego poziomu. Resztę miejsc dopełnia najwyższy procent. Umiejętności na prawdziwym limicie są pominięte.
 - **Szlak do Quest Cape** liczy brakujące QP i wszystkie questy, także te za 0 QP. Miniquesty i questy sezonowe nie są wymagane (`questKind` w `site/data.js`; nowy quest sezonowy trzeba tam dopisać). „Odblokowuje N” to liczba nieukończonych questów, które wymagają danego questa bezpośrednio lub przez inne questy.
 - **Przyrosty** to drugi widok umiejętności: XP dziś (od ostatniego odczytu sprzed północy czasu polskiego), w 7 i w 30 dni. Gdy historia jest krótsza od okresu, tabela podaje datę początku.

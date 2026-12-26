@@ -144,7 +144,29 @@ function renderCapes(context) {
   const shown = earned.slice(0, 2);
   const ahead = (next ? [next, ...dreams] : []).slice(0, 3 - shown.length);
   get('cape-row').replaceChildren(...shown.map(cape => capeCard(cape)), ...ahead.map(cape => capeCard(cape, true)));
-  get('cape-all').hidden = earned.length <= shown.length && dreams.length < Math.max(1, ahead.length);
+}
+
+// Peleryna jako cel: ta sama wyprawa, którą można wybrać na karcie skilla albo w „Dokąd teraz?”.
+function capeExpedition(cape) {
+  if (cape.id === 'quest') return { id: 'quest-cape' };
+  if (cape.id === 'max') return { id: 'max-cape' };
+  return { id: 'skill', skill: cape.skill, level: cape.level };
+}
+function capeGoalCard(cape) {
+  const card = capeCard(cape, true);
+  const choice = capeExpedition(cape);
+  const current = savedExpedition(capesContext.player.snapshot.playerData.name);
+  if (current && ['id', 'skill', 'level'].every(key => current[key] === choice[key])) {
+    card.append(element('span', 'Twoja wyprawa', 'cape-current'));
+    return card;
+  }
+  const button = actionButton('Ustaw jako wyprawę', () => {
+    startExpedition(choice);
+    closeSheet(showExpedition);
+  }, 'cape-goal');
+  button.setAttribute('aria-label', `Ustaw jako wyprawę: ${cape.name}`);
+  card.append(button);
+  return card;
 }
 
 function openCapes() {
@@ -154,7 +176,8 @@ function openCapes() {
   const nodes = [];
   const list = (cards, soon) => {
     const row = element('ul', undefined, 'cape-list');
-    row.append(...cards.map(cape => capeCard(cape, soon)));
+    if (soon) row.dataset.goals = '';
+    row.append(...cards.map(cape => soon ? capeGoalCard(cape) : capeCard(cape)));
     return row;
   };
   if (earned.length) nodes.push(element('h3', `Zdobyte (${earned.length})`), list(earned, false));
@@ -189,23 +212,22 @@ let metalOff = false;
 
 function renderMetal(player, before = null) {
   const card = get('player-card');
-  const button = get('metal-toggle');
+  const button = get('metal-info');
   const metal = metalFor(player.current.levels);
   const on = metal && metalOn();
-  button.hidden = !metal;
+  button.hidden = !on;
   if (on) {
     card.dataset.metal = metal.name.toLowerCase().replace(' ', '-');
     card.style.setProperty('--metal-hi', metal.hi);
     card.style.setProperty('--metal-lo', metal.lo);
   } else delete card.dataset.metal;
-  if (!metal) return;
-  button.setAttribute('aria-pressed', String(Boolean(on)));
+  if (!on) return;
   const missing = metal.next ? `${plural(metal.missing, ['poziom', 'poziomy', 'poziomów'])} do ramy ${metal.next.name}` : 'najwyższy metal';
-  button.replaceChildren(element('b', metal.name), document.createTextNode(on ? ` · ${missing}` : ' · rama wyłączona'));
-  button.title = `Rama z metalu Twojej postaci: średni poziom skilli od ${metal.level}. Kliknij, aby ją ${on ? 'wyłączyć' : 'włączyć'}.`;
+  button.replaceChildren(element('b', metal.name), document.createTextNode(` · ${missing}`));
+  button.title = 'Rama z metalu Twojej postaci. Kliknij, aby zobaczyć, skąd się bierze.';
   // Przekucie: jednorazowa animacja, gdy od ostatniej wizyty przybył metal.
   const old = before && metalFor(before);
-  if (on && old && old.index < metal.index) {
+  if (old && old.index < metal.index) {
     card.classList.add('reforged');
     card.addEventListener('animationend', () => card.classList.remove('reforged'), { once: true });
   }
@@ -217,4 +239,20 @@ function toggleMetal() {
     else localStorage.removeItem('rs-helper:metal');
   } catch { /* Wybór działa do końca wizyty. */ }
   renderMetal(profilePlayer);
+}
+
+// Część okna „Wygląd”: skąd bierze się rama i czy ją pokazywać.
+function metalSettings(player) {
+  const metal = metalFor(player.current.levels);
+  if (!metal) return [];
+  const on = metalOn();
+  const next = metal.next ? ` Do ramy ${metal.next.name} brakuje ${plural(metal.missing, ['poziomu', 'poziomów', 'poziomów'])}.` : ' To najwyższy metal.';
+  const button = actionButton(on ? 'Wyłącz ramę' : 'Włącz ramę', () => {
+    toggleMetal();
+    renderLook();
+    get('metal-toggle').focus();
+  }, '');
+  button.id = 'metal-toggle';
+  return [element('h3', 'Rama karty postaci'),
+    element('p', `Metal ramy zależy od średniego poziomu skilli. Teraz to ${metal.name}, od średniej ${metal.level}.${next}`, 'sheet-lead'), button];
 }

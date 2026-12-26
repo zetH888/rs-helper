@@ -185,15 +185,16 @@ nav { gap: 4px; }
 .compare-link { padding-inline: 12px; }
 body.comparing .compare-link { display: inline-flex; }
 /* Wybór motywu: okrągłe kule ze stalowym pierścieniem, jak przy minimapie. */
-.theme-picker { gap: 2px; padding: 0; border: 0; background: none; }
-.theme-picker button { width: 44px; min-height: 44px; border: 0; background: none; box-shadow: none; }
-.theme-picker button[aria-pressed="true"] { background: none; }
+.theme-picker button { color: var(--ink); background: var(--inset); border-color: var(--inset-line); text-transform: none; }
+.theme-picker button[aria-pressed="true"] { border-color: var(--gold); }
+.look-open { text-transform: none; }
+.look-open .gem { flex: none; width: 16px; height: 16px; margin-inline: 4px 2px; opacity: 1; }
 .gem {
   display: block; width: 28px; height: 28px; border-radius: 50%; opacity: .6;
   background: radial-gradient(circle at 35% 30%, #c8ffb0, #3fa52c 45%, #0f3d0a 80%);
   box-shadow: 0 0 0 2px #111, 0 0 0 4px #b9bfc5, 0 0 0 5px #000;
 }
-[data-theme-option=astral] .gem { background: radial-gradient(circle at 35% 30%, #c9f2ff, #2f8fd0 45%, #0a2850 80%); }
+[data-theme-option=astral] .gem, [data-theme=astral] .look-open .gem { background: radial-gradient(circle at 35% 30%, #c9f2ff, #2f8fd0 45%, #0a2850 80%); }
 .theme-picker button[aria-pressed="true"] .gem { opacity: 1; box-shadow: 0 0 0 2px #111, 0 0 0 4px var(--gold), 0 0 0 5px #000, 0 0 12px rgba(255, 200, 90, .5); }
 .theme-picker button:hover .gem { opacity: 1; }
 
@@ -285,8 +286,9 @@ input[type=search], input[type=date] {
 .profile-main { display: contents; }
 #profile .hero, #profile .panel { margin: 0; }
 .profile-hero { order: 1; } #load-error { order: 2; margin: 0; } :is(#away, #expedition) { order: 2; margin: 0; }
-.profile-side { order: 3; min-width: 0; }
-#capes { order: 4; } #history { order: 5; } #activity { order: 6; } #minigames { order: 7; margin: 0; } #quests { order: 8; }
+/* Kolejność sekcji jest taka jak zakładek w menu; Gablota stoi przy Wyprawie, bo pelerynę można ustawić jako cel. */
+#capes { order: 3; } #quests { order: 4; } .profile-side { order: 5; min-width: 0; }
+#history { order: 6; } #activity { order: 7; } #minigames { order: 8; margin: 0; }
 @media (min-width: 1000px) {
   .profile-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
   .profile-layout .profile-main { display: grid; gap: 22px; min-width: 0; }
