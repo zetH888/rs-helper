@@ -1,5 +1,5 @@
 {
-  "updatedAtUtc": "2026-12-25T18:44:41.339080+00:00",
+  "updatedAtUtc": "2026-12-26T00:03:49.149939+00:00",
   "source": {
     "playerData": "https://secure.runescape.com/m=adventurers-log/api/v1/playerData/vicky%20y?includeSkills=true&includeQuests=true",
     "playerEvents": "https://secure.runescape.com/m=adventurers-log/api/v1/playerEvents/vicky%20y"
@@ -9,147 +9,147 @@
       "magic": {
         "level": 90,
         "fine_xp": 53581004,
-        "rank": 356028
+        "rank": 356169
       },
       "divination": {
         "level": 81,
         "fine_xp": 23310277,
-        "rank": 296130
+        "rank": 296251
       },
       "strength": {
         "level": 91,
         "fine_xp": 62807678,
-        "rank": 328915
+        "rank": 329047
       },
       "defence": {
         "level": 91,
         "fine_xp": 62807715,
-        "rank": 329696
+        "rank": 329845
       },
       "herblore": {
         "level": 80,
         "fine_xp": 20023942,
-        "rank": 352019
+        "rank": 352153
       },
       "hitpoints": {
         "level": 98,
         "fine_xp": 123106380,
-        "rank": 298395
+        "rank": 298527
       },
       "smithing": {
         "level": 80,
         "fine_xp": 20899038,
-        "rank": 388613
+        "rank": 388771
       },
       "dungeoneering": {
         "level": 69,
         "fine_xp": 6845108,
-        "rank": 402674
+        "rank": 402846
       },
       "ranged": {
         "level": 92,
         "fine_xp": 67042797,
-        "rank": 295577
+        "rank": 295708
       },
       "attack": {
         "level": 91,
         "fine_xp": 62807270,
-        "rank": 310208
+        "rank": 310343
       },
       "farming": {
         "level": 60,
         "fine_xp": 2749955,
-        "rank": 400783
+        "rank": 400937
       },
       "firemaking": {
         "level": 74,
         "fine_xp": 11059316,
-        "rank": 444146
+        "rank": 444334
       },
       "archaeology": {
         "level": 60,
         "fine_xp": 2960507,
-        "rank": 286175
+        "rank": 286289
       },
       "construction": {
         "level": 79,
         "fine_xp": 18491332,
-        "rank": 312380
+        "rank": 312507
       },
       "cooking": {
         "level": 67,
         "fine_xp": 5826179,
-        "rank": 522853
+        "rank": 523063
       },
       "hunter": {
         "level": 61,
         "fine_xp": 3028640,
-        "rank": 427764
+        "rank": 427933
       },
       "summoning": {
         "level": 78,
         "fine_xp": 16542797,
-        "rank": 316927
+        "rank": 317048
       },
       "slayer": {
         "level": 90,
         "fine_xp": 55193996,
-        "rank": 275658
+        "rank": 275771
       },
       "fletching": {
-        "level": 72,
-        "fine_xp": 9881693,
-        "rank": 458855
+        "level": 73,
+        "fine_xp": 10111693,
+        "rank": 456599
       },
       "fishing": {
         "level": 57,
         "fine_xp": 2106148,
-        "rank": 665309
+        "rank": 665575
       },
       "necromancy": {
         "level": 102,
         "fine_xp": 186420708,
-        "rank": 130048
+        "rank": 130082
       },
       "mining": {
         "level": 80,
         "fine_xp": 20141223,
-        "rank": 379146
+        "rank": 379299
       },
       "woodcutting": {
         "level": 81,
         "fine_xp": 22992960,
-        "rank": 406492
+        "rank": 406642
       },
       "prayer": {
         "level": 88,
         "fine_xp": 46220185,
-        "rank": 328084
+        "rank": 328226
       },
       "runecraft": {
         "level": 58,
         "fine_xp": 2358243,
-        "rank": 449578
+        "rank": 449755
       },
       "crafting": {
         "level": 81,
         "fine_xp": 22476512,
-        "rank": 353056
+        "rank": 353205
       },
       "agility": {
         "level": 90,
         "fine_xp": 57705884,
-        "rank": 244337
+        "rank": 244419
       },
       "invention": {
         "level": 64,
         "fine_xp": 60411608,
-        "rank": 247885
+        "rank": 247985
       },
       "thieving": {
         "level": 116,
         "fine_xp": 729555554,
-        "rank": 75572
+        "rank": 75587
       }
     },
     "quests": {
@@ -3106,6 +3106,12 @@
     "name": "Vicky_y",
     "events": [
       {
+        "date": "2026-12-25T22:34:11Z",
+        "details": "I levelled my Fletching skill, I am now level 73.",
+        "text": "Levelled up Fletching.",
+        "type": "rs_plog_levelup_count"
+      },
+      {
         "date": "2026-12-24T09:25:38Z",
         "details": "I levelled my Invention skill, I am now level 64.",
         "text": "Levelled up Invention.",
@@ -3218,20 +3224,14 @@
         "details": "I levelled my Magic skill, I am now level 89.",
         "text": "Levelled up Magic.",
         "type": "rs_plog_levelup_count"
-      },
-      {
-        "date": "2026-12-09T17:51:45Z",
-        "details": "I killed 21 Dagannoth Kings.",
-        "text": "I killed 21 Dagannoth Kings.",
-        "type": "rs_plog_npc_kill_count"
       }
     ]
   },
   "hiscores": {
     "overall": {
-      "rank": 286809,
-      "level": 2321,
-      "xp": 177935451
+      "rank": 286691,
+      "level": 2322,
+      "xp": 177958451
     },
     "activities": [
       {
@@ -3381,19 +3381,19 @@
       {
         "id": 26,
         "name": "RuneScore",
-        "rank": 274071,
+        "rank": 274168,
         "score": 4090
       },
       {
         "id": 27,
         "name": "Clue Scrolls (easy)",
-        "rank": 93763,
+        "rank": 93786,
         "score": 12
       },
       {
         "id": 28,
         "name": "Clue Scrolls (medium)",
-        "rank": 73651,
+        "rank": 73670,
         "score": 8
       },
       {
