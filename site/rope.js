@@ -1,7 +1,7 @@
 'use strict';
 
 // Przeciąganie liny: jeden wiersz na umiejętność, ikona w środku, paski na boki. Dokładne liczby po dotknięciu.
-// Używa tego pojedynek graczy i wyścig z własnym Duchem.
+// Używa tego pojedynek graczy i wyścig „Ty kontra Ty” (w kodzie: ghost).
 const openRopes = new Set();
 
 function ropeRow({ key, name, left, right, format, owners, detail }) {
@@ -52,7 +52,7 @@ function ropeHead(left, right) {
   return head;
 }
 
-/* ---------- Duch: własne tempo z poprzedniego, równie długiego okresu ---------- */
+/* ---------- Ty kontra Ty: własne tempo z poprzedniego, równie długiego okresu ---------- */
 
 // XP w danej chwili, z prostej między sąsiednimi odczytami. Przy zbyt dużej dziurze w historii nie zgadujemy.
 function xpAt(readings, time, value, maxGap) {
@@ -82,7 +82,7 @@ function ghostRace(player, days) {
   if (base === null || ghostBase === null || end === null) return null;
   const mine = Math.floor(end - base);
   const ghost = Math.floor(base - ghostBase);
-  // Po przerwie w grze Ducha nie ma i nic tego nie komentuje.
+  // Po przerwie w grze wyścigu nie ma i nic tego nie komentuje.
   if (mine < 1 || ghost < 1) return null;
   const line = (from, floor) => Array.from({ length: days + 1 }, (_, day) => {
     const xp = xpAt(player.readings, from + day * dayMs, total, maxGap);
@@ -103,7 +103,7 @@ function ghostChart(race, width) {
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('class', 'ghost-chart');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', `Wyścig z Duchem, ${race.days} dni. Ty ${formatXP(race.mine)} XP, Duch ${formatXP(race.ghost)} XP.`);
+  svg.setAttribute('aria-label', `Ty kontra Ty, ${race.days} dni. Teraz ${formatXP(race.mine)} XP, wcześniej ${formatXP(race.ghost)} XP.`);
   const add = (tag, attributes, text) => {
     const node = document.createElementNS(ns, tag);
     for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
@@ -126,8 +126,8 @@ function ghostChart(race, width) {
   const upper = label.mine < label.ghost ? 'mine' : 'ghost';
   const lower = upper === 'mine' ? 'ghost' : 'mine';
   if (label[lower] - label[upper] < 17) label[lower] = label[upper] + 30;
-  add('text', { x: width - pad.x, y: label.mine, 'text-anchor': 'end', class: 'ghost-label mine' }, `Ty ${formatXP(race.mine)} XP`);
-  add('text', { x: width - pad.x, y: label.ghost, 'text-anchor': 'end', class: 'ghost-label ghost' }, `Duch ${formatXP(race.ghost)} XP`);
+  add('text', { x: width - pad.x, y: label.mine, 'text-anchor': 'end', class: 'ghost-label mine' }, `Teraz ${formatXP(race.mine)} XP`);
+  add('text', { x: width - pad.x, y: label.ghost, 'text-anchor': 'end', class: 'ghost-label ghost' }, `Wcześniej ${formatXP(race.ghost)} XP`);
   add('text', { x: pad.x, y: height - 7, class: 'ghost-axis' }, 'start');
   add('text', { x: width - pad.x, y: height - 7, 'text-anchor': 'end', class: 'ghost-axis' }, `dzień ${race.days}`);
   return svg;
@@ -143,7 +143,7 @@ function ghostNodes(race, width) {
     if (best) box.append(skillLabel(best.name));
     const words = element('div');
     if (race.mine > race.ghost) words.append(element('strong', `Prowadzisz o ${formatXP(race.mine - race.ghost)} XP`));
-    else words.append(element('strong', `${best.name}: wygrywasz z Duchem`));
+    else words.append(element('strong', `${best.name}: szybciej niż wcześniej`));
     if (best) words.append(element('p', `${race.mine > race.ghost ? `Najwięcej w ${best.name}: ` : ''}${formatXP(best.mine)} XP zamiast ${formatXP(best.ghost)}`));
     box.append(words);
     nodes.push(box);
@@ -151,15 +151,15 @@ function ghostNodes(race, width) {
   const rows = [...race.skills].sort((a, b) => (b.mine > b.ghost) - (a.mine > a.ghost) || Math.max(b.mine, b.ghost) - Math.max(a.mine, a.ghost));
   const make = list => {
     const rope = element('ul', undefined, 'rope');
-    rope.append(...list.map(row => ropeRow({ key: `ghost:${row.name}`, name: row.name, left: row.mine, right: row.ghost, format: formatXP, owners: ['Ty', 'Duch'] })));
+    rope.append(...list.map(row => ropeRow({ key: `ghost:${row.name}`, name: row.name, left: row.mine, right: row.ghost, format: formatXP, owners: ['Teraz', 'Wcześniej'] })));
     return rope;
   };
-  nodes.push(ropeHead('Ty teraz', 'Duch'), make(rows.slice(0, 6)));
+  nodes.push(ropeHead('Teraz', 'Wcześniej'), make(rows.slice(0, 6)));
   if (rows.length > 6) {
     const more = element('details', undefined, 'rope-more');
     more.append(element('summary', `Pozostałe skille (${rows.length - 6})`), make(rows.slice(6)));
     nodes.push(more);
   }
-  nodes.push(element('p', `Duch to Twoje własne tempo z poprzedniego okresu: ${shortDate.format(race.earlier)} – ${shortDate.format(race.start)}. Ty: ${shortDate.format(race.start)} – ${shortDate.format(race.now)}.`, 'footnote'));
+  nodes.push(element('p', `Wcześniej: ${shortDate.format(race.earlier)} – ${shortDate.format(race.start)}. Teraz: ${shortDate.format(race.start)} – ${shortDate.format(race.now)}.`, 'footnote'));
   return nodes;
 }

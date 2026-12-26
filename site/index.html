@@ -70,18 +70,17 @@
   <header class="top"><div class="frame top-inner">
     <a class="brand" href="./" data-icon="logo" data-icon-size="34"><span class="brand-text">RS Helper</span></a>
     <a class="compare-link tab" href="#compare" aria-label="Porównaj graczy" title="Porównaj graczy" data-icon="swords"><span>Porównaj</span></a>
-    <div class="theme-picker" role="group" aria-label="Motyw kolorystyczny">
-      <button type="button" data-theme-option="gielinor" aria-label="Gielinor" aria-pressed="true" title="Gielinor: kamień i drewno"><span class="gem" aria-hidden="true"></span></button>
-      <button type="button" data-theme-option="astral" aria-label="Astral" aria-pressed="false" title="Astral: nocny kamień"><span class="gem" aria-hidden="true"></span></button>
-    </div>
+    <button type="button" class="tab look-open" id="look-open" aria-haspopup="dialog"><span class="gem" aria-hidden="true"></span>Wygląd</button>
     <nav id="profile-nav" aria-label="Sekcje profilu" hidden>
       <a class="tab" href="#profile" data-icon="hat">Profil</a>
+      <a class="tab" href="#expedition" data-icon="target">Wyprawa</a>
+      <a class="tab" href="#quests" data-icon="scroll">Questy</a>
       <a class="tab" href="#skills" data-icon="stats">Skille</a>
       <a class="tab" href="#history" data-icon="chart">Historia XP</a>
       <a class="tab" href="#activity" data-icon="book">Kronika</a>
       <a class="tab" href="#minigames" data-icon="trophy" hidden>Minigry</a>
-      <a class="tab" href="#quests" data-icon="scroll">Questy</a>
     </nav>
+    <button type="button" class="nav-more" id="nav-more" aria-label="Pokaż dalsze zakładki" hidden><span aria-hidden="true">›</span></button>
   </div></header>
   <main class="frame" id="main">
     <section id="lookup" class="hero lookup" aria-labelledby="lookup-title">
@@ -94,6 +93,7 @@
           <input type="search" name="nick" id="player-name" placeholder="np. Zezima" required autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="search" spellcheck="false" aria-describedby="lookup-source">
           <button type="submit" id="lookup-submit">Sprawdź w HiScores</button>
         </div>
+        <p class="lookup-game">Tylko postacie z RuneScape 3. Kont z Old School RuneScape tu nie ma.</p>
         <p id="lookup-source">Wynik otworzy się w oficjalnym rankingu RuneScape.</p>
         <p id="search-status" role="status"></p>
         <div id="search-help" class="search-help" hidden></div>
@@ -111,7 +111,10 @@
     <div id="lookup-loading" class="skeleton" aria-hidden="true" hidden></div>
     <section id="compare" hidden aria-labelledby="compare-title">
       <header class="hero">
-        <a href="#lookup" class="back-link">← Wyszukiwarka</a>
+        <nav class="back-links" aria-label="Powrót">
+          <a href="#profile" class="back-link" id="back-profile" hidden></a>
+          <a href="#lookup" class="back-link">← Wyszukiwarka</a>
+        </nav>
         <h1 id="compare-title" tabindex="-1">Porównaj</h1>
         <form id="compare-form">
           <div class="compare-fields">
@@ -170,7 +173,7 @@
         <p class="eyebrow">RuneScape 3 · Karta postaci</p>
         <h1 id="player" tabindex="-1">Vicky_y</h1>
         <ul class="hero-badges" id="hero-badges" aria-label="Combat level, ranga i konto"></ul>
-        <button type="button" class="metal-toggle" id="metal-toggle" aria-pressed="true" hidden></button>
+        <button type="button" class="metal-info" id="metal-info" aria-haspopup="dialog" hidden></button>
         <p class="stamp" id="snapshot">Wczytywanie danych z Jagex…</p>
       </div>
       <div class="hero-actions">
@@ -208,13 +211,35 @@
       <ul class="cape-row" id="cape-row"></ul>
       <button type="button" id="cape-all" aria-haspopup="dialog">Otwórz całą gablotę</button>
     </section>
+    <section class="panel quest-panel" id="quests" aria-labelledby="quest-title">
+      <div class="section-head">
+        <h2 id="quest-title" data-icon="scroll" data-icon-size="24">Lista questów</h2>
+        <span class="aside" id="quest-count"></span>
+      </div>
+      <p class="quest-cape" id="quest-cape" hidden></p>
+      <div class="quest-strip" id="quest-strip"></div>
+      <form id="quest-filters" class="filters" role="search" aria-label="Filtry questów">
+        <label class="query">Nazwa questa <input type="search" id="quest-search" placeholder="np. Plague’s End" autocomplete="off"></label>
+        <fieldset class="choices" id="quest-status"><legend>Pokaż</legend><div class="choice-items"><label><input type="radio" name="quest-status" value="TODO" checked><span>Do zrobienia</span></label><label><input type="radio" name="quest-status" value="READY"><span>Gotowe do startu</span></label><label><input type="radio" name="quest-status" value="STARTED"><span>W toku</span></label><label><input type="radio" name="quest-status" value="COMPLETED"><span>Ukończone</span></label><label><input type="radio" name="quest-status" value="all"><span>Wszystkie</span></label></div></fieldset>
+        <fieldset class="choices" id="quest-access"><legend>Dostęp</legend><div class="choice-items"><label><input type="radio" name="quest-access" value="all" checked><span>Members i F2P</span></label><label><input type="radio" name="quest-access" value="F2P"><span>Tylko F2P</span></label></div></fieldset>
+        <fieldset class="choices" id="quest-sort"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="quest-sort" value="readiness" checked><span id="quest-sort-main">Gotowość</span></label><label><input type="radio" name="quest-sort" value="unlocks"><span>Odblokowuje</span></label><label><input type="radio" name="quest-sort" value="name"><span>A–Z</span></label></div></fieldset>
+      </form>
+      <p class="footnote quest-account" id="quest-account" hidden></p>
+      <ul id="quest-list" class="quest-list" tabindex="-1" aria-label="Questy"></ul>
+      <div class="pagination">
+        <span id="result-count" role="status"></span>
+        <div><button type="button" id="previous" disabled>Poprzednie</button>
+        <button type="button" id="next" disabled>Następne</button></div>
+      </div>
+      <p class="footnote">* Kafelek „Questy ukończone” liczy questy tak jak gra. Lista obejmuje też miniquesty, podquesty i questy sezonowe. Quest Points pochodzą z łącznego wyniku podanego przez Jagex.</p>
+    </section>
     <section class="panel history-panel" id="history" aria-labelledby="history-title">
       <div class="section-head">
         <h2 id="history-title" data-icon="chart" data-icon-size="24">Historia XP</h2>
         <div class="history-controls" role="group" aria-label="Seria XP">
           <button type="button" id="history-total" aria-pressed="true">Total XP</button>
           <button type="button" id="history-pick" aria-haspopup="dialog" aria-controls="history-skills">Skille</button>
-          <button type="button" id="history-ghost" aria-pressed="false" title="Wyścig z własnym tempem z poprzedniego okresu" hidden>Duch</button>
+          <button type="button" id="history-ghost" aria-pressed="false" title="Wyścig z własnym tempem z poprzedniego okresu" hidden>Ty kontra Ty</button>
         </div>
       </div>
       <div class="history-controls history-range">
@@ -277,28 +302,6 @@
     <section class="panel minigames" id="minigames" aria-labelledby="minigames-title" hidden>
       <div class="section-head"><h2 id="minigames-title" data-icon="trophy" data-icon-size="24">Minigry i osiągnięcia</h2></div>
       <div id="minigame-body"></div>
-    </section>
-    <section class="panel quest-panel" id="quests" aria-labelledby="quest-title">
-      <div class="section-head">
-        <h2 id="quest-title" data-icon="scroll" data-icon-size="24">Lista questów</h2>
-        <span class="aside" id="quest-count"></span>
-      </div>
-      <p class="quest-cape" id="quest-cape" hidden></p>
-      <div class="quest-strip" id="quest-strip"></div>
-      <form id="quest-filters" class="filters" role="search" aria-label="Filtry questów">
-        <label class="query">Nazwa questa <input type="search" id="quest-search" placeholder="np. Plague’s End" autocomplete="off"></label>
-        <fieldset class="choices" id="quest-status"><legend>Pokaż</legend><div class="choice-items"><label><input type="radio" name="quest-status" value="TODO" checked><span>Do zrobienia</span></label><label><input type="radio" name="quest-status" value="READY"><span>Gotowe do startu</span></label><label><input type="radio" name="quest-status" value="STARTED"><span>W toku</span></label><label><input type="radio" name="quest-status" value="COMPLETED"><span>Ukończone</span></label><label><input type="radio" name="quest-status" value="all"><span>Wszystkie</span></label></div></fieldset>
-        <fieldset class="choices" id="quest-access"><legend>Dostęp</legend><div class="choice-items"><label><input type="radio" name="quest-access" value="all" checked><span>Members i F2P</span></label><label><input type="radio" name="quest-access" value="F2P"><span>Tylko F2P</span></label></div></fieldset>
-        <fieldset class="choices" id="quest-sort"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="quest-sort" value="readiness" checked><span id="quest-sort-main">Gotowość</span></label><label><input type="radio" name="quest-sort" value="unlocks"><span>Odblokowuje</span></label><label><input type="radio" name="quest-sort" value="name"><span>A–Z</span></label></div></fieldset>
-      </form>
-      <p class="footnote quest-account" id="quest-account" hidden></p>
-      <ul id="quest-list" class="quest-list" tabindex="-1" aria-label="Questy"></ul>
-      <div class="pagination">
-        <span id="result-count" role="status"></span>
-        <div><button type="button" id="previous" disabled>Poprzednie</button>
-        <button type="button" id="next" disabled>Następne</button></div>
-      </div>
-      <p class="footnote">* Kafelek „Questy ukończone” liczy questy tak jak gra. Lista obejmuje też miniquesty, podquesty i questy sezonowe. Quest Points pochodzą z łącznego wyniku podanego przez Jagex.</p>
     </section>
     </div>
     <aside class="profile-side" aria-label="Statystyki skilli">

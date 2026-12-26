@@ -513,14 +513,20 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#lookup")).to_be_hidden()
         gielinor = p.get_by_role("button", name="Gielinor")
         astral = p.get_by_role("button", name="Astral")
+        await p.locator("#look-open").click()
         await expect(gielinor).to_have_attribute("aria-pressed", "true")
         await astral.focus()
         await astral.press("Space")
         await expect(astral).to_have_attribute("aria-pressed", "true")
         await expect(gielinor).to_have_attribute("aria-pressed", "false")
+        await p.locator("#look-sheet .sheet-close").click()
+        await p.wait_for_function("!history.state?.sheet")
         await p.reload()
         await expect(p.locator("html")).to_have_attribute("data-theme", "astral")
+        await p.locator("#look-open").click()
         await expect(astral).to_have_attribute("aria-pressed", "true")
+        await p.locator("#look-sheet .sheet-close").click()
+        await p.wait_for_function("!history.state?.sheet")
         await expect(p.locator("#chapters > li")).to_have_count(3)
         await expect(p.locator("#skill-list li").first).to_contain_text("Attack")
         await p.set_viewport_size({"width": 320, "height": 844})
@@ -556,7 +562,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#compare-quests")).to_contain_text("Brak potwierdzonych")
         await p.locator('#quest-view label:has(input[value="all"])').click()
         await expect(self.row("quests", "Quest 0").locator("td").nth(1)).to_contain_text("Brak danych")
-        await p.locator(".back-link").click()
+        await p.locator('.back-link[href="#lookup"]').click()
         self.delays[NAMES[0]] = asyncio.Event()
         async def lookup(name):
             await p.locator("#player-name").fill(name)
@@ -792,7 +798,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         # Okno zdejmuje też swój wpis z historii; dopiero potem można iść dalej.
         await p.wait_for_function("!history.state?.sheet")
         # Powrót do wyszukiwarki zdejmuje pojedynek z adresu.
-        await p.locator(".back-link").click()
+        await p.locator('.back-link[href="#lookup"]').click()
         await expect(p).not_to_have_url(re.compile("vs="))
 
 
@@ -1188,12 +1194,12 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(picked).to_have_text(f"{NAMES[0]} vs {NAMES[2]}")
         self.assertEqual(sorted(self.calls), sorted(NAMES))
         # „Porównaj” w nagłówku wraca do ostatniego pojedynku razem z jego adresem.
-        await p.locator(".back-link").click()
+        await p.locator('.back-link[href="#lookup"]').click()
         await expect(p).not_to_have_url(re.compile("vs="))
         await p.locator(".compare-link").click()
         await expect(p).to_have_url(re.compile(r"\?vs=North%20Knight,Third%20Knight#compare$"))
         # „Porównaj z…” zaczyna od nowa, bez wyników poprzedniego pojedynku.
-        await p.locator(".back-link").click()
+        await p.locator('.back-link[href="#lookup"]').click()
         await p.locator("#profile-compare").click()
         await expect(p.locator("#compare-results")).to_be_hidden()
         await expect(p.locator("#nick-2")).to_be_focused()
@@ -1369,7 +1375,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(panel.locator(".patron")).to_contain_text("Arianwyn")
         step = await panel.locator(".expedition-now strong").text_content()
         # Wybór przetrwa przeładowanie; inny krok też.
-        await panel.get_by_role("button", name="Inny krok").click()
+        await panel.get_by_role("button", name="Wszystkie kroki").click()
         steps = panel.locator(".expedition-steps button")
         labels = await steps.all_text_contents()
         other = next((label for label in labels if label != step), step)
@@ -1395,7 +1401,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await pack.locator(".pack-list label").nth(1).click()
         await expect(pack).to_contain_text("Plecak gotowy")
         await pack.locator(".sheet-close").click()
-        await panel.get_by_role("button", name="Odłóż wyprawę").click()
+        await panel.get_by_role("button", name="Porzuć wyprawę").click()
         await expect(panel.locator("h2")).to_have_text("Dokąd teraz?")
 
     async def test_dialogs_keep_page_place_and_focus(self):
@@ -1472,12 +1478,17 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         # Rama z metalu ma wyłącznik, który przetrwa przeładowanie.
         card = p.locator("#player-card")
         await expect(card).to_have_attribute("data-metal", re.compile("."))
-        await p.locator("#metal-toggle").click()
+        await p.locator("#metal-info").click()
+        look = p.locator("#look-sheet")
+        await expect(look).to_contain_text("średniego poziomu skilli")
+        await look.get_by_role("button", name="Wyłącz ramę").click()
+        await expect(look.get_by_role("button", name="Włącz ramę")).to_be_focused()
         self.assertIsNone(await card.get_attribute("data-metal"))
         await p.reload()
-        await expect(p.locator("#metal-toggle")).to_have_attribute("aria-pressed", "false")
+        await expect(p.locator("#player")).to_have_text("North Knight")
+        await expect(p.locator("#metal-info")).to_be_hidden()
         self.assertIsNone(await card.get_attribute("data-metal"))
-        # Duch: ostatnie 7 dni kontra poprzednie 7 dni tego samego gracza.
+        # Ty kontra Ty: ostatnie 7 dni kontra poprzednie 7 dni tego samego gracza.
         snap = self.snapshots[NAMES[0]]
         xp = {k.title(): v["fine_xp"] / 10 for k, v in snap["playerData"]["skills"].items()}
         snap["history"] = []
@@ -1487,12 +1498,60 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.reload()
         await p.locator("#history-ghost").click()
         ghost = p.locator("#ghost")
-        await expect(ghost).to_contain_text("Ty 7,0k XP")
-        await expect(ghost).to_contain_text("Duch 21,0k XP")
+        await expect(ghost).to_contain_text("Teraz 7,0k XP")
+        await expect(ghost).to_contain_text("Wcześniej 21,0k XP")
         await expect(p.locator("#history-plot")).to_be_hidden()
         await p.locator("#history-total").click()
         await expect(ghost).to_be_hidden()
         await expect(p.locator("#history-plot")).to_be_visible()
+
+    async def test_menu_order_look_and_way_back_from_duel(self):
+        p = self.page
+        await p.set_viewport_size({"width": 390, "height": 844})
+        await p.goto(self.url + "?nick=North%20Knight")
+        await expect(p.locator("#player")).to_have_text("North Knight")
+        # Zakładki idą w tej samej kolejności co sekcje na stronie.
+        order = await p.evaluate("""() => navLinks.filter(link => !link.hidden && link.hash !== '#profile')
+            .map(link => navTarget(link).getBoundingClientRect().top)""")
+        self.assertEqual(order, sorted(order))
+        self.assertEqual([name.strip() for name in await p.locator("#profile-nav a").all_text_contents()][:4], ["Profil", "Wyprawa", "Questy", "Skille"])
+        # Strzałka odsłania dalsze zakładki i znika na końcu paska.
+        more = p.locator("#nav-more")
+        await expect(more).to_be_visible()
+        for _ in range(3):
+            if await more.is_visible():
+                await more.click()
+                await p.wait_for_timeout(700)
+        await expect(more).to_be_hidden()
+        await expect(p.locator('#profile-nav a[href="#activity"]')).to_be_in_viewport(ratio=1)
+        # „Wygląd” zbiera motywy; wybór przetrwa przeładowanie.
+        await p.locator("#look-open").click()
+        await p.locator("#look-sheet").get_by_role("button", name="Astral").click()
+        await p.wait_for_function("document.documentElement.dataset.theme === 'astral'")
+        await p.reload()
+        await expect(p.locator("#player")).to_have_text("North Knight")
+        self.assertEqual(await p.evaluate("document.documentElement.dataset.theme"), "astral")
+        # „Porównaj” w nagłówku wpisuje oglądaną postać, a link prowadzi z powrotem do niej.
+        await p.locator(".compare-link").click()
+        await expect(p.locator("#nick-1")).to_have_value("North Knight")
+        await expect(p.locator("#nick-2")).to_be_focused()
+        await p.locator("#nick-2").fill("Second Miner")
+        await p.locator('#compare-form button[type="submit"]').click()
+        await expect(p.locator(".duel-score")).to_be_visible()
+        await p.get_by_role("link", name="← Profil North Knight").click()
+        await expect(p.locator("#player-card")).to_be_in_viewport()
+        await expect(p).to_have_url(re.compile(r"\?nick=North[+ %20]*Knight#profile$"))
+        # Peleryna z Gabloty staje się wyprawą.
+        await p.locator("#cape-all").click()
+        goal = p.locator("#cape-sheet .cape-goal").first
+        name = (await goal.get_attribute("aria-label")).split(": ", 1)[1]
+        await goal.click()
+        await expect(p.locator("#expedition-title")).to_be_in_viewport()
+        await expect(p.locator("#expedition")).to_have_attribute("data-state", "active")
+        await expect(p.locator("#expedition-title")).to_contain_text(name.split(":")[0])
+        await p.wait_for_function("!history.state?.sheet")
+        await p.locator("#cape-all").click()
+        await expect(p.locator("#cape-sheet .cape-current")).to_have_count(1)
 
     async def test_new_views_fit_phone(self):
         p = self.page
@@ -1502,7 +1561,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.locator(".expedition-choice, .expedition-leave").first.click()
         await p.locator("#chat-log > summary").click()
         self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-        for opener in ["#cape-all", "#skill-list li:nth-child(8) .skill-open", "#skill-list li:nth-child(16) .skill-open", "#quest-list > li:nth-child(5) .quest-open"]:
+        for opener in ["#look-open", "#cape-all", "#skill-list li:nth-child(8) .skill-open", "#skill-list li:nth-child(16) .skill-open", "#quest-list > li:nth-child(5) .quest-open"]:
             await p.locator(opener).click()
             sheet = p.locator("dialog[open]")
             self.assertTrue(await sheet.locator(".sheet-body").evaluate("e => e.scrollWidth <= e.clientWidth"), opener)

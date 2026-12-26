@@ -33,7 +33,7 @@ function createHistoryView() {
     }));
   }
 
-  // Duch jest tylko na życzenie i tylko wtedy, gdy historia obejmuje dwa równe okresy, a w ostatnim przybyło XP.
+  // Wyścig „Ty kontra Ty” jest tylko na życzenie i tylko wtedy, gdy historia obejmuje dwa równe okresy, a w ostatnim przybyło XP.
   let ghostOn = false;
   let ghostDays = 7;
   let currentPlayer = null;

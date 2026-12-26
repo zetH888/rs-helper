@@ -16,6 +16,7 @@ function navigate() {
   comparingNow = comparing;
   document.body.classList.toggle('comparing', comparing);
   get('compare').hidden = !comparing;
+  markBackLink();
   if (comparing) {
     if (prefillFocus) resetDuel();
     else if (slots.length) {
@@ -63,11 +64,20 @@ window.addEventListener('popstate', () => {
   // Po popstate przeglądarka sama przenosi fokus do kotwicy, więc widok zmieniamy chwilę później.
   setTimeout(moveToView);
 });
-get('profile-compare').addEventListener('click', () => {
+function prefillDuel() {
   compareInputs.forEach((input, i) => { input.value = i ? '' : get('player').textContent; });
   markDuelists();
   prefillFocus = true;
+}
+get('profile-compare').addEventListener('click', () => {
+  prefillDuel();
   location.hash = 'compare';
+});
+// „Porównaj” w nagłówku też zaczyna od oglądanej postaci, chyba że była w ostatnim pojedynku: wtedy wraca do niego.
+document.querySelector('.compare-link').addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (location.hash === '#compare' || get('profile').hidden) return;
+  if (!slots.some(slot => nickKey(slot.name) === nickKey(get('player').textContent))) prefillDuel();
 });
 
 // Link do pojedynku: ?vs=Nick1,Nick2[,Nick3]#compare otwiera od razu gotowe porównanie.

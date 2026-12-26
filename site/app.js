@@ -416,8 +416,16 @@ function display(snapshot) {
     revealData(get('profile'));
   }
   shownReading = reading;
+  markBackLink();
 }
 let shownReading = '';
+
+// W porównaniu link prowadzi z powrotem do postaci, którą gracz oglądał. Bez wczytanego profilu nie ma dokąd wracać.
+function markBackLink() {
+  const link = get('back-profile');
+  link.hidden = get('profile').hidden;
+  link.textContent = `← Profil ${get('player').textContent}`;
+}
 
 // Poziom bojowy (liczony z poziomów) i ranga ogólna (gdy Worker ją podał) obok nicku, jak nad głową w grze.
 function renderHeroBadges(current, unranked, account) {
@@ -743,12 +751,8 @@ for (const button of viewButtons) {
 }
 // Motyw podstawowy i Astral; wybór jest zapamiętany.
 const themeColors = { gielinor: '#14120f', astral: '#0c1720' };
-const themeButtons = document.querySelectorAll('[data-theme-option]');
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  for (const button of themeButtons) {
-    button.setAttribute('aria-pressed', String(button.dataset.themeOption === theme));
-  }
   document.querySelector('meta[name="theme-color"]').content = themeColors[theme];
 }
 // Wybór stylu z czasów, gdy strona miała też wygląd Old School.
@@ -756,17 +760,45 @@ try { localStorage.removeItem('rs-helper:style'); } catch {}
 let savedTheme;
 try { savedTheme = localStorage.getItem('rs-helper:theme'); } catch {}
 applyTheme(savedTheme === 'astral' ? 'astral' : 'gielinor');
-for (const button of themeButtons) {
-  button.addEventListener('click', () => {
-    const theme = button.dataset.themeOption;
-    try { localStorage.setItem('rs-helper:theme', theme); } catch {}
-    if (theme === document.documentElement.dataset.theme) return;
-    changeSkin(button, () => {
-      applyTheme(theme);
-      if (!get('profile').hidden) historyView.render();
-    });
+
+// Okno „Wygląd”: kolory strony i rama karty postaci, czyli wszystko, co nie zmienia danych.
+const themeNames = { gielinor: ['Gielinor', 'kamień i drewno'], astral: ['Astral', 'nocny kamień'] };
+let lookSheet;
+function pickTheme(button, theme) {
+  try { localStorage.setItem('rs-helper:theme', theme); } catch {}
+  if (theme === document.documentElement.dataset.theme) return;
+  changeSkin(button, () => {
+    applyTheme(theme);
+    for (const other of lookSheet.body.querySelectorAll('[data-theme-option]')) other.setAttribute('aria-pressed', String(other === button));
+    if (!get('profile').hidden) historyView.render();
   });
 }
+function renderLook() {
+  const themes = element('div', undefined, 'theme-picker');
+  themes.setAttribute('role', 'group');
+  themes.setAttribute('aria-label', 'Kolory strony');
+  themes.append(...Object.entries(themeNames).map(([theme, [name, note]]) => {
+    const button = actionButton('', () => pickTheme(button, theme), '');
+    const text = element('span');
+    text.append(element('b', name), element('small', note));
+    const gem = element('span', undefined, 'gem');
+    gem.setAttribute('aria-hidden', 'true');
+    button.append(gem, text);
+    button.dataset.themeOption = theme;
+    button.setAttribute('aria-pressed', String(theme === document.documentElement.dataset.theme));
+    return button;
+  }));
+  const metal = !get('profile').hidden && profilePlayer ? metalSettings(profilePlayer) : [];
+  lookSheet.body.replaceChildren(element('h3', 'Kolory strony'), themes, ...metal);
+}
+function openLook() {
+  lookSheet ??= createSheet('look-sheet', 'Zamknij Wygląd');
+  lookSheet.title.textContent = 'Wygląd';
+  renderLook();
+  openSheet(lookSheet);
+}
+get('look-open').addEventListener('click', openLook);
+get('metal-info').addEventListener('click', openLook);
 // Bladożółty dymek jak w grze. Elementy z data-tip pokazują go po najechaniu, fokusie
 // i dotknięciu; elementy z title dostają go po dotknięciu, bo ekrany dotykowe nie mają kursora.
 const touchTip = element('div', undefined, 'touch-tip');
@@ -879,6 +911,9 @@ let shownTab = null;
 // a zmiana sekcji w trakcie tylko przekierowuje rozpęd, bez szarpnięcia.
 function createTabStrip(nav) {
   const returnDelay = 1400;
+  // Po strzałce zostaje czas na przeczytanie odsłoniętych zakładek.
+  const readDelay = 6000;
+  let paused = 0;
   const stiffness = 130;
   const damping = 17;
   let tab = null;
@@ -937,14 +972,28 @@ function createTabStrip(nav) {
     before = performance.now();
     frame = requestAnimationFrame(step);
   }
-  function returnLater() {
+  function returnLater(delay = returnDelay) {
     clearTimeout(timer);
     timer = setTimeout(() => {
       // Kto chodzi po zakładkach klawiaturą, temu pasek nie ucieka spod fokusu.
       if (nav.querySelector(':focus-visible')) returnLater();
       else centre();
-    }, returnDelay);
+    }, delay);
   }
+  // Strzałka na końcu paska mówi, że dalej są kolejne zakładki, i do nich przesuwa.
+  const more = get('nav-more');
+  function markEnds() {
+    nav.toggleAttribute('data-scrolled', nav.scrollLeft > 4);
+    nav.toggleAttribute('data-end', nav.scrollLeft > 4 && nav.scrollLeft >= range() - 4);
+    more.hidden = nav.hidden || range() <= 4 || nav.scrollLeft >= range() - 4;
+  }
+  new ResizeObserver(markEnds).observe(nav);
+  more.addEventListener('click', () => {
+    stop();
+    nav.scrollTo({ left: nav.scrollLeft + nav.clientWidth * .7, behavior: smoothScroll() });
+    paused = performance.now() + readDelay;
+    returnLater(readDelay);
+  });
   nav.addEventListener('touchstart', () => {
     touching = true;
     clearTimeout(timer);
@@ -958,14 +1007,13 @@ function createTabStrip(nav) {
   }
   nav.addEventListener('wheel', stop, { passive: true });
   nav.addEventListener('scroll', () => {
-    nav.toggleAttribute('data-scrolled', nav.scrollLeft > 4);
-    nav.toggleAttribute('data-end', nav.scrollLeft > 4 && nav.scrollLeft >= range() - 4);
+    markEnds();
     // Własny ruch pomijamy; każde inne przewinięcie (także rozpęd po puszczeniu palca) odsuwa powrót.
     if (frame || Math.abs(nav.scrollLeft - written) < 2) return;
-    if (!touching) returnLater();
+    if (!touching) returnLater(Math.max(returnDelay, paused - performance.now()));
   }, { passive: true });
   window.addEventListener('resize', centre, { passive: true });
-  return { follow(next) { tab = next; centre(); } };
+  return { follow(next) { tab = next; markEnds(); centre(); } };
 }
 const tabStrip = createTabStrip(get('profile-nav'));
 function markCurrentSection() {
@@ -999,7 +1047,6 @@ if (api) {
   get('lookup-source').textContent = 'Wyszukaj gracza w publicznych danych RuneScape.';
 }
 get('cape-all').addEventListener('click', openCapes);
-get('metal-toggle').addEventListener('click', toggleMetal);
 get('away-close').addEventListener('click', closeAway);
 const historyView = createHistoryView();
 const questView = createQuestView();
