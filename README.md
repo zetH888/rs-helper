@@ -31,7 +31,14 @@ Testy interfejsu korzystają z kontrolowanych odpowiedzi API. Uruchom `python te
 
 ## Members czy F2P
 
-API Jagexu nie podaje, czy postać ma teraz Members. Wpisy w dzienniku gry powstają jednak [tylko u graczy z aktywnym Members](https://developer.runescape.com/platform/modules/adventurers-log/player-events.html), więc `site/membership.js` patrzy na datę najnowszego wpisu. Wpis z ostatnich 30 dni oznacza Members. „Raczej F2P” to postać, której XP rośnie bez wpisów od ponad 30 dni, albo taka bez żadnych wpisów i bez rozpoczętych questów dla Members. W pozostałych przypadkach strona pisze „nie wiadomo”. Wygaśnięcia Members nie widać od razu, a gracz z Members może mieć w grze wyłączony dziennik.
+API Jagexu nie podaje, czy postać ma teraz Members. Dokumentacja mówi, że wpisy w dzienniku gry powstają [tylko z aktywnym Members](https://developer.runescape.com/platform/modules/adventurers-log/player-events.html), ale sprawdzenie klanów F2P 26.12.2026 pokazało świeże wpisy także u kont grających za darmo. Dlatego `site/membership.js` patrzy na skille i questy dla Members:
+
+- **Members:** w ostatnich 30 dniach awans lub XP w skillu dla Members ponad [limit darmowych kont](https://rs.runescape.com/news/19771-what-happens-at-the-end-of-the-free-membership-trial) (poziom 5, a w Construction, Archaeology i Necromancy 20) albo ukończony quest dla Members.
+- **raczej Members:** postać ma takie skille lub questy i niedawno grała, ale robiła tylko rzeczy dostępne dla każdego.
+- **raczej F2P:** wszystkie skille dla Members mieszczą się w darmowym limicie i żaden quest dla Members nie jest ukończony.
+- **nie wiadomo:** postać miała kiedyś Members, ale dawno nie grała.
+
+Postępy z darmowego okresu próbnego (2–12.12.2026) nie liczą się jako dowód. Świeżo kupionego Members nie widać, dopóki postać nie zrobi czegoś tylko dla Members.
 
 Lista questów ma filtr „Tylko F2P”. U postaci „raczej F2P” włącza się sam, a wybór gracza zostaje zapamiętany w przeglądarce dla każdego nicku.
 
