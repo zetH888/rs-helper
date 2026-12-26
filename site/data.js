@@ -187,7 +187,8 @@ function questRecords(raw) {
 
 // Dimension of Disaster można powtarzać, a Jagex pokazuje wtedy jej części jako nieukończone, choć Quest Points i Quest Cape zostają.
 // O ukończeniu świadczy więc nadwyżka QP nad sumą z ukończonych questów. Suma bywa rozjechana o 1–2 QP nawet bez powtórki,
-// stąd próg 3 QP i zapas 1 QP. Komplet QP oznacza, że każdy quest z punktami jest ukończony.
+// stąd próg 3 QP i zapas 1 QP. Stare darmowe konta też mają nadwyżkę, więc bez żadnego ukończonego questa dla Members
+// powtórki nie zakładamy. Komplet QP oznacza, że każdy quest z punktami jest ukończony.
 function playerQuests(player) {
   const records = questRecords(player.quests);
   const points = list => list.reduce((sum, [, quest]) => sum + (quest.qp ?? 0), 0);
@@ -196,7 +197,8 @@ function playerQuests(player) {
   if (!open.length || !finite(qp)) return records;
   const surplus = qp - points([...records].filter(([, quest]) => quest.status === 'COMPLETED'));
   const replay = open.filter(([, quest]) => /^Dimension of Disaster\b/.test(quest.title));
-  const settled = max > 0 && qp >= max ? open : surplus >= 3 && surplus >= points(replay) - 1 ? replay : [];
+  const everMember = [...records.values()].some(quest => quest.members && quest.status === 'COMPLETED');
+  const settled = max > 0 && qp >= max ? open : everMember && surplus >= 3 && surplus >= points(replay) - 1 ? replay : [];
   for (const [id, quest] of settled) records.set(id, { ...quest, status: 'COMPLETED' });
   return records;
 }

@@ -1651,39 +1651,47 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         name = NAMES[0]
         snap = self.snapshots[name]
         at = lambda days: (END - timedelta(days=days)).isoformat()
-        event = lambda days: {"date": at(days), "type": "rs_plog_xp_milestone", "text": "2000000XP in Mining", "details": ""}
+        event = lambda days, skill="Mining": {"date": at(days), "type": "rs_plog_xp_milestone", "text": f"2000000XP in {skill}", "details": ""}
+        capped = {**dict.fromkeys(["agility", "herblore", "thieving", "slayer", "farming", "hunter", "summoning", "divination", "invention"], 5),
+                  **dict.fromkeys(["construction", "archaeology", "necromancy"], 20)}
         titles = {"members": "Members Quest", "free": "Free Quest"}
         quest = lambda kind, status="NOT_STARTED": {"title": titles[kind], "status": status, "qp": 1, "eligible": True, "members": kind == "members"}
-        history = snap["history"]
         account = p.locator("#quest-account")
         rows = p.locator("#quest-list .quest-words b")
 
-        async def show(events, history, member_status="NOT_STARTED"):
-            snap["playerEvents"] = {"name": name, "events": [event(days) for days in events]}
-            snap["history"] = history
+        async def show(events, member_status="NOT_STARTED", trained=()):
+            for skill, cap in capped.items():
+                snap["playerData"]["skills"][skill] = {"level": 40 if skill in trained else cap, "fine_xp": 400_000 if skill in trained else 40_000}
+            snap["playerEvents"] = {"name": name, "events": events}
+            snap["history"] = []
             snap["playerData"]["quests"] = {"1": quest("members", member_status), "2": quest("free")}
             await p.goto(self.url)
             await p.evaluate("Object.keys(localStorage).filter(k => k.includes('observations')).forEach(k => localStorage.removeItem(k))")
             await p.goto(self.url + "?nick=North%20Knight")
             await expect(p.locator("#player")).to_have_text(name)
 
-        # Świeży wpis w dzienniku mają tylko gracze z Members.
-        await show([29, 40], history)
+        # Okres próbny z grudnia 2026 przesuwamy daleko wstecz, żeby daty z testu go nie dotykały.
+        await p.add_init_script("addEventListener('DOMContentLoaded', () => { freeTrial[0] = freeTrial[1] = 0; })")
+        # Postęp ponad darmowy limit albo ukończony quest dla Members jest dowodem.
+        await show([event(2, "Slayer")], trained=["slayer"])
         await expect(account).to_contain_text("Konto: Members.")
         await expect(p.locator("#hero-badges")).to_contain_text("KontoMembers")
         await expect(rows).to_have_count(2)
-        # XP rośnie, a dziennik milczy od miesiąca: filtr F2P włącza się sam.
-        await show([31], history)
-        await expect(account).to_contain_text("raczej F2P")
-        await expect(rows).to_have_text(["Free Quest"])
-        # Stary wpis i brak przyrostów niczego nie dowodzą.
-        await show([31], [])
+        await show([{"date": at(3), "type": "rs_plog_quest", "text": "Quest complete: Members Quest", "details": ""}], "COMPLETED")
+        await expect(account).to_contain_text("Konto: Members.")
+        # Skille dla Members i świeży wpis, ale nic tylko dla Members: domysł. Stary wpis nie mówi nic.
+        await show([event(2)], trained=["slayer"])
+        await expect(account).to_contain_text("raczej Members")
+        await show([event(31, "Slayer")], trained=["slayer"])
         await expect(account).to_contain_text("nie wiadomo")
         await expect(rows).to_have_count(2)
-        # Pusty dziennik: rozstrzyga, czy postać ruszyła jakikolwiek quest dla Members.
-        await show([], [], "COMPLETED")
+        await show([], "COMPLETED")
         await expect(account).to_contain_text("nie wiadomo")
-        await show([], [])
+        # Darmowe konto też miewa świeże wpisy; poznajemy je po skillach w darmowym limicie.
+        await show([event(2)], "STARTED")
+        await expect(account).to_contain_text("raczej F2P")
+        await expect(rows).to_have_text(["Free Quest"])
+        await show([])
         await expect(account).to_contain_text("raczej F2P")
         await expect(p.locator("#quest-cape")).to_contain_text("Free Quest")
         # Szukany quest dla Members jest o jedno kliknięcie, a wybór gracza zostaje na następną wizytę.
