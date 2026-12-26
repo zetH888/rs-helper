@@ -6,6 +6,9 @@
    1. Motywy i zmienne
    Gielinor: okna z gry RS3, grafit z brązową ramką i złote nagłówki.
    Astral: granat jak w RuneMetrics, stalowa ramka i błękitne wykresy.
+   Każda barwa ma jedno zadanie w obu motywach:
+   złoto = nagłówki, wybrana opcja i główny przycisk; zieleń = zysk, ukończone, możesz zacząć;
+   czerwień = strata lub błąd; błękit = rywal w pojedynku; reszta w barwie motywu.
    ========================================================================== */
 :root {
   color-scheme: dark;
@@ -17,23 +20,23 @@
   --control-line: #6b5d48;
   --muted: #b8ad99;
   --ink: #ece5d6;
-  --accent: #f0b13c;
+  --accent: #e8b84a;
   --on-accent: #2a1800;
-  --chart: #f2b33d;
+  --chart: #e8b84a;
   --heading: "Cinzel Variable", Georgia, serif;
   --body: "Segoe UI", "Open Sans", Roboto, "Helvetica Neue", Arial, sans-serif;
   --positive: #8fe05a;
   --negative: #ff7f6b;
   --gold: #e8b84a;
-  --title: #e8b85c;
-  --orange: #ff981f;
-  --yellow: #ffd75e;
+  --title: #e8b84a;
+  --orange: #e8b84a;
+  --yellow: #f6d68a;
   --value: #f3e6c4;
-  --link: #ffb43a;
-  /* Questy w kolorach dziennika z gry: nierozpoczęty, w toku, ukończony. */
-  --idle: #ff4b3a;
-  --started: #ffe14a;
-  --done: #58e05a;
+  --link: #e3d3ae;
+  /* Questy: nierozpoczęty jest neutralny (to nie błąd), w toku złoty, ukończony zielony. */
+  --idle: #978a74;
+  --started: #e8b84a;
+  --done: #8fe05a;
   --tied: #8a7d66;
   --radius: 2px;
   --pad-y: 22px;
@@ -54,22 +57,24 @@
   --top-2: #0e0d0c;
   --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.75' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .55 0 0 0 0 .45 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   --glow: rgba(240, 177, 60, .10);
-  /* Przyciski: pomarańczowe złoto dla wybranych, łupek dla zwykłych. */
-  --btn-1: #3e5868;
-  --btn-2: #263843;
-  --btn-line: #7fa3b8;
-  --btn-ink: #e2eef5;
+  /* Przyciski: pełne złoto tylko dla głównej akcji, reszta w barwie okna. */
+  --bar-1: #7d6032;
+  --bar-2: #cfa254;
+  --btn-1: #38332c;
+  --btn-2: #25211c;
+  --btn-line: #7a6a50;
+  --btn-ink: #ece5d6;
   --on-1: #ffcf5a;
   --on-2: #e08a12;
   --on-line: #ffe7a0;
   --on-ink: #2a1800;
   --tip-bg: rgba(12, 11, 10, .96);
   --tip-ink: #ece5d6;
-  --chat-time: #9aa6ae;
-  --chat-level: #ff981f;
-  --chat-quest: #ffd75e;
-  --chat-kill: #ff7f6b;
-  --chat-welcome: #7fd0ff;
+  --chat-time: #a89d8a;
+  --chat-level: #e8b84a;
+  --chat-quest: #ece5d6;
+  --chat-kill: #ece5d6;
+  --chat-welcome: #b8ad99;
   font-family: var(--body);
   font-size: 16px;
   color: var(--ink);
@@ -84,13 +89,20 @@
   --control-line: #5d8199;
   --muted: #a9c0cf;
   --ink: #e4f0f7;
-  --accent: #e0b54a;
+  --accent: #e8b84a;
   --chart: #4fc6ec;
   --positive: #8fe05a;
-  --title: #e0b54a;
+  --title: #e8b84a;
   --value: #cde6f5;
   --link: #8fd8ff;
   --tied: #5d8199;
+  --idle: #7f9fb2;
+  --chat-time: #9ab2c1;
+  --chat-quest: #e4f0f7;
+  --chat-kill: #e4f0f7;
+  --bar-1: #1f7fb0;
+  --bar-2: #6fd8f5;
+  --btn-line: #5d8199;
   --frame: #3b5668;
   --frame-hi: #9fc0d4;
   --frame-lo: #0b141b;
@@ -110,7 +122,7 @@
   --btn-2: #1c303c;
   --tip-bg: rgba(7, 14, 20, .96);
   --tip-ink: #e4f0f7;
-  --chat-welcome: #8fe05a;
+  --chat-welcome: #a9c0cf;
 }
 
 /* ==========================================================================
@@ -140,7 +152,7 @@ details .timeline { margin-top: 6px; }
   color: var(--ink); background: linear-gradient(var(--head-2), var(--inset)); border-color: var(--inset-line);
   font: 600 .84rem var(--body); text-transform: none; letter-spacing: 0;
 }
-.chat-filters button[aria-pressed=true] { color: var(--positive); background: linear-gradient(var(--head-1), var(--head-2)); border-color: var(--inset-line); box-shadow: inset 0 2px 0 var(--orange); }
+.chat-filters button[aria-pressed=true] { color: var(--yellow); background: linear-gradient(var(--head-1), var(--head-2)); border-color: var(--inset-line); box-shadow: inset 0 2px 0 var(--orange); }
 
 /* ==========================================================================
    12a. Oprawa w stylu RuneScape 3: pasek, okna z ramką, przyciski
@@ -154,8 +166,7 @@ body {
 h1, h2 { font-family: var(--heading); }
 h1 { color: #fff3d6; font-weight: 700; letter-spacing: .01em; text-shadow: 2px 2px 0 #000, 0 0 22px color-mix(in srgb, var(--gold) 30%, transparent); }
 h2 { display: flex; align-items: center; gap: 10px; color: var(--title); font-weight: 700; letter-spacing: .03em; font-size: clamp(1.2rem, 3vw, 1.45rem); text-shadow: 1px 1px 0 #000; }
-.eyebrow { color: var(--orange); font-family: var(--heading); letter-spacing: .14em; text-shadow: 1px 1px 0 #000; }
-[data-theme="astral"] .eyebrow { color: var(--chart); }
+.eyebrow { color: var(--muted); font-family: var(--heading); letter-spacing: .14em; text-shadow: 1px 1px 0 #000; }
 a { color: var(--link); }
 
 /* Pasek górny: ciemny z ornamentem, zakładki jak tabliczki w RS3. */
@@ -179,7 +190,7 @@ a { color: var(--link); }
 .tab[aria-current], body.comparing .compare-link {
   color: var(--yellow); border-color: var(--frame-hi);
   background: linear-gradient(color-mix(in srgb, var(--orange) 28%, var(--head-1)), var(--head-2));
-  box-shadow: inset 0 -2px 0 var(--orange), 0 0 0 1px #000, 0 0 12px rgba(255, 152, 31, .25);
+  box-shadow: inset 0 -2px 0 var(--orange), 0 0 0 1px #000, 0 0 12px color-mix(in srgb, var(--gold) 20%, transparent);
 }
 nav { gap: 4px; }
 .compare-link { padding-inline: 12px; }
@@ -231,15 +242,20 @@ body.comparing .compare-link { display: inline-flex; }
 .section-head { align-items: center; }
 .aside { color: var(--muted); }
 
-/* Przyciski: łupkowe zwykłe, pomarańczowo-złote wybrane, napisy kapitalikami. */
+/* Przyciski: zwykłe w barwie okna, wybrane ze złotą ramką, główna akcja pełna; napisy kapitalikami. */
 button, .choice-items span {
   border: 1px solid var(--btn-line); border-radius: 3px; color: var(--btn-ink);
   background: linear-gradient(var(--btn-1), var(--btn-2)); box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, .15);
   font: 600 .8rem var(--heading); letter-spacing: .05em; text-transform: uppercase; text-shadow: 1px 1px 0 #000;
 }
-button:hover:not(:disabled), .choice-items label:hover span { border-color: #cfe3ee; filter: brightness(1.12); }
+button:hover:not(:disabled), .choice-items label:hover span { border-color: var(--frame-hi); filter: brightness(1.12); }
 button:active:not(:disabled) { filter: brightness(.92); }
 .choice-items input:checked + span, .history-controls button[aria-pressed=true], .history-skill-grid button[aria-pressed=true],
+.view-group button[aria-pressed=true], .skill-step[aria-pressed=true], .pack-awake[aria-pressed=true] {
+  color: var(--yellow); border-color: var(--gold);
+  background: linear-gradient(color-mix(in srgb, var(--gold) 24%, var(--head-1)), color-mix(in srgb, var(--gold) 12%, var(--head-2)));
+  box-shadow: 0 0 0 1px #000, inset 0 -2px 0 var(--gold);
+}
 .lookup .player-search button, .compare-fields button, #profile-compare {
   color: var(--on-ink); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-line); text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
 }
@@ -259,24 +275,20 @@ input[type=search], input[type=date] {
 .stats dd, .verdict-score b, .history-summary strong {
   color: var(--value); font-family: var(--heading); font-weight: 700; text-shadow: 1px 1px 0 #000;
 }
-/* Paski postępu: zielone, błyszczące, w ciemnym rowku. */
+/* Paski postępu: w barwie motywu, błyszczące, w ciemnym rowku; pełny jest złoty. */
 .meter { height: 10px; border-radius: 2px; background: #0a0a09; border: 1px solid #000; box-shadow: inset 0 0 0 1px var(--inset-line); }
-.meter > span {
+.meter > span, .skill-meter > span {
   border-radius: 1px;
-  background: linear-gradient(rgba(255, 255, 255, .35), transparent 45%, rgba(0, 0, 0, .25)), linear-gradient(90deg, #3c9a1e, #7fdc4a);
+  background: linear-gradient(rgba(255, 255, 255, .35), transparent 45%, rgba(0, 0, 0, .25)), linear-gradient(90deg, var(--bar-1), var(--bar-2));
 }
-.skill-meter > span { background: linear-gradient(rgba(255, 255, 255, .35), transparent 45%, rgba(0, 0, 0, .25)), linear-gradient(90deg, #3c9a1e, #7fdc4a); }
 .skill-meter[data-full] > span { background: linear-gradient(rgba(255, 255, 255, .4), transparent 45%, rgba(0, 0, 0, .2)), linear-gradient(90deg, #c07a10, #ffd75e); }
-[data-theme="astral"] :is(.meter, .skill-meter):not([data-full]) > span {
-  background: linear-gradient(rgba(255, 255, 255, .35), transparent 45%, rgba(0, 0, 0, .25)), linear-gradient(90deg, #1f7fb0, #6fd8f5);
-}
 
 /* Dymek jak w RS3: ciemny, z cienką ramką i pomarańczowym tytułem. */
 .touch-tip {
   padding: 7px 10px; border: 1px solid var(--frame-hi); border-radius: 2px; background: var(--tip-bg); color: var(--tip-ink);
   box-shadow: 0 0 0 1px #000, 0 6px 18px rgba(0, 0, 0, .6); font-size: .84rem; line-height: 1.45; pointer-events: none;
 }
-.touch-tip::first-line { color: var(--orange); font-weight: 700; }
+.touch-tip::first-line { color: var(--title); font-weight: 700; }
 
 /* ==========================================================================
    12b. Profil: karta postaci, układ z zakładką statystyk z boku
@@ -319,7 +331,6 @@ input[type=search], input[type=date] {
 .view-group button, .view-group button:first-child, .view-group button:last-child {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin: 0; border-radius: 3px;
 }
-.view-group button[aria-pressed=true] { color: var(--on-ink); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-line); text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
 #skills h2 { font-size: 1.2rem; }
 .skill-grid[data-view=classic] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .skill-grid[data-view=classic] .skill-card {
@@ -331,10 +342,10 @@ input[type=search], input[type=date] {
 .skill-grid[data-view=classic] .skill-card-head { min-width: 0; gap: 4px; }
 .skill-grid[data-view=classic] .skill-label { gap: 0; }
 .skill-grid[data-view=classic] .skill-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skill-grid[data-view=classic] .skill-level { color: var(--yellow); font: 700 1.05rem var(--body); text-shadow: 1px 1px 0 #000; }
+.skill-grid[data-view=classic] .skill-level { color: var(--value); font: 700 1.05rem var(--body); text-shadow: 1px 1px 0 #000; }
 .skill-grid[data-view=classic] .skill-card[data-maxed] .skill-level { color: var(--gold); }
 .skill-grid[data-view=classic] .skill-meter { display: block; height: 4px; margin: 0; border-width: 0; box-shadow: none; }
-.skill-hint { margin: 10px 0 0; color: var(--orange); font-size: .82rem; text-align: center; }
+.skill-hint { margin: 10px 0 0; color: var(--muted); font-size: .82rem; text-align: center; }
 .hint-touch { display: none; }
 @media (hover: none) { .hint-touch { display: inline; } .hint-hover { display: none; } }
 
@@ -374,23 +385,22 @@ input[type=search], input[type=date] {
   border: 1px solid var(--on-line); border-radius: 3px; color: var(--on-ink); background: linear-gradient(var(--on-1), var(--on-2));
   box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, .35); font: 700 .95rem var(--heading); letter-spacing: .04em; text-transform: none; text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
 }
-.skill-step[aria-pressed=true], .pack-awake[aria-pressed=true] { color: var(--on-ink); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-line); text-shadow: none; }
 .sheet { border-color: var(--frame-hi); background: linear-gradient(var(--win-1), var(--win-2)); box-shadow: 0 0 0 1px #000, 0 10px 40px #000; }
 .sheet-head { background: linear-gradient(var(--head-1), var(--head-2)); }
 /* Droga jako gwiazdozbiór. */
-.route-map { background: radial-gradient(circle at 80% 40%, #1a2450, #070a1c 75%); }
-.route-done { stroke: #e8c25a; }
-.route-ahead { stroke: #7f8cc4; stroke-dasharray: 4 4; }
-.route-star { fill: #ffd75e; }
-.route-next { fill: #10240f; stroke: #8fe05a; stroke-width: 2.4; }
-.route-goal-star { fill: #ffb43a; stroke: #fff0c0; stroke-width: .8; }
-.route-label { fill: #eef1ff; } .route-count { fill: #ffd75e; }
-/* Metal zamiast brązu w ramie karty postaci. */
-#player-card[data-metal] { --frame: var(--metal-lo); --frame-hi: var(--metal-hi); border-color: var(--metal-hi); box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--metal-lo), 0 0 0 4px #000, 0 0 22px -4px var(--metal-hi), inset 0 0 0 1px var(--frame-lo); }
-#player-card[data-metal]::before { inset: -4px; }
+.route-map { background: radial-gradient(circle at 80% 40%, var(--sky-1), var(--sky-2) 75%); }
+.route-done { stroke: var(--star); }
+.route-ahead { stroke: var(--dim); stroke-dasharray: 4 4; }
+.route-star { fill: var(--star); }
+.route-next { fill: #10240f; stroke: var(--go); stroke-width: 2.4; }
+.route-goal-star { fill: var(--star); stroke: #fff0c0; stroke-width: .8; }
+.route-label { fill: var(--sky-ink); } .route-count { fill: var(--star); }
+/* Metal postaci widać w narożnikach ramy, pierścieniu i plakietce, bez świecenia całego okna. */
+#player-card[data-metal] { --frame-hi: var(--metal-hi); }
 #player-card[data-metal] .crest { box-shadow: 0 0 0 4px #1a1a1a, 0 0 0 7px var(--metal-hi), 0 0 0 8px var(--metal-lo), 0 0 0 9px #000, 0 0 26px 6px var(--glow); }
 
 /* Questy na nocnym niebie. */
-:root { --sky-1: #22306b; --sky-2: #0a0e24; --sky-label: #0a0e24; --sky-ink: #eef1ff; --star: #ffd75e; --go: #8fe05a; --dim: #8492cc; --goal-shape: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
+:root { --sky-1: #37312a; --sky-2: #11100e; --sky-label: #11100e; --sky-ink: #ece5d6; --star: #e8b84a; --go: #8fe05a; --dim: #8f8470; --goal-shape: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
+[data-theme="astral"] { --sky-1: #1f3f55; --sky-2: #09121a; --sky-label: #09121a; --sky-ink: #e4f0f7; --dim: #7396ab; }
 .route-sky { background: radial-gradient(90% 50% at 50% 0, var(--sky-1), transparent), radial-gradient(1px 1px at 12% 18%, #fff, transparent 2px), radial-gradient(1px 1px at 78% 31%, #fff9, transparent 2px), radial-gradient(1px 1px at 34% 57%, #fff9, transparent 2px), radial-gradient(1px 1px at 91% 72%, #fff, transparent 2px), var(--sky-2); }
 .quest-sigil .goal { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--star) 50%, transparent)); }
