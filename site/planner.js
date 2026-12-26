@@ -134,7 +134,9 @@ function questSteps(player, unlocks, tier, count = 3) {
   const byEase = (a, b) => difficultyRank(a.difficulty) - difficultyRank(b.difficulty) ||
     Number(Boolean(a.members)) - Number(Boolean(b.members)) || (b.qp ?? 0) - (a.qp ?? 0);
   const byUnlocks = (a, b) => (b.unlocks ?? 0) - (a.unlocks ?? 0) || byEase(a, b);
-  return ready.sort(tier === 'fresh' ? byEase : byUnlocks).slice(0, count);
+  // Graczowi F2P polecamy questy, które naprawdę może zacząć; gdy takich nie ma, zostają wszystkie.
+  const free = isFreeAccount(player) ? ready.filter(quest => quest.members === false) : [];
+  return (free.length ? free : ready).sort(tier === 'fresh' ? byEase : byUnlocks).slice(0, count);
 }
 
 /* ---------- Wspólne elementy ---------- */

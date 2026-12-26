@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl" data-style="rs3" data-theme="gielinor">
+<html lang="pl" data-theme="gielinor">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,12 +26,11 @@
   <link rel="preload" href="./fonts/cinzel-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/cinzel-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css?v=etap3">
-  <link rel="stylesheet" href="./skin-rs3.css?v=etap3" id="skin-rs3">
-  <link rel="stylesheet" href="./skin-classic.css?v=etap3" id="skin-classic" media="not all">
+  <link rel="stylesheet" href="./skin-rs3.css?v=etap3">
   <link rel="stylesheet" href="./responsive.css?v=etap3">
   <link rel="stylesheet" href="./motion.css?v=etap3">
-  <!-- Styl i motyw z poprzedniej wizyty ustawiamy przed pierwszym malowaniem, żeby nic nie mignęło. -->
-  <script>var r=document.documentElement;try{var s=localStorage.getItem('rs-helper:style'),t=localStorage.getItem('rs-helper:theme');var q=location.search,b=/[?&]vs=/.test(q)?'duel':/[?&]demo=1/.test(q)&&location.hash!=='#lookup'?'demo':/[?&]nick=/.test(q)?'nick':'';if(b)r.dataset.boot=b;if(t==='astral')r.dataset.theme='astral';if(localStorage.getItem('rs-helper:side')==='off'&&location.hash!=='#skills')r.dataset.side='off';if(s==='classic'){r.dataset.style='classic';document.getElementById('skin-rs3').media='not all';document.getElementById('skin-classic').media='all';['latin','latin-ext'].forEach(function(n){var f=document.createElement('link');f.rel='preload';f.as='font';f.type='font/woff2';f.crossOrigin='';f.href='./fonts/alegreya-'+n+'-wght-normal.woff2';document.head.appendChild(f)})}}catch(e){}</script>
+  <!-- Motyw z poprzedniej wizyty ustawiamy przed pierwszym malowaniem, żeby nic nie mignęło. -->
+  <script>var r=document.documentElement;try{var t=localStorage.getItem('rs-helper:theme');var q=location.search,b=/[?&]vs=/.test(q)?'duel':/[?&]demo=1/.test(q)&&location.hash!=='#lookup'?'demo':/[?&]nick=/.test(q)?'nick':'';if(b)r.dataset.boot=b;if(t==='astral')r.dataset.theme='astral';if(localStorage.getItem('rs-helper:side')==='off'&&location.hash!=='#skills')r.dataset.side='off';}catch(e){}</script>
   <!-- Dane gracza z linku pobieramy od razu, równolegle ze skryptami. earlyFetch w data.js odbiera gotową odpowiedź. -->
   <script>(function(){try{var b=document.documentElement.dataset.boot,p=new URLSearchParams(location.search),e=window.earlyResponses={};
     function get(u,c){e[u]=fetch(u,{cache:c});e[u].catch(function(){})}
@@ -59,6 +58,7 @@
   <script src="./quest-card.js?v=etap3" defer></script>
   <script src="./capes.js?v=etap3" defer></script>
   <script src="./chronicle.js?v=etap3" defer></script>
+  <script src="./membership.js?v=etap3" defer></script>
   <script src="./rope.js?v=etap3" defer></script>
   <script src="./recent.js?v=etap3" defer></script>
   <script src="./app.js?v=etap3" defer></script>
@@ -70,10 +70,6 @@
   <header class="top"><div class="frame top-inner">
     <a class="brand" href="./" data-icon="logo" data-icon-size="34"><span class="brand-text">RS Helper</span></a>
     <a class="compare-link tab" href="#compare" aria-label="Porównaj graczy" title="Porównaj graczy" data-icon="swords"><span>Porównaj</span></a>
-    <div class="style-picker" role="group" aria-label="Styl strony">
-      <button type="button" data-style-option="rs3" aria-pressed="true" aria-label="RS3: styl RuneScape 3" title="Styl RuneScape 3">RS3</button>
-      <button type="button" data-style-option="classic" aria-pressed="false" aria-label="OSRS: styl Old School" title="Styl Old School">OSRS</button>
-    </div>
     <div class="theme-picker" role="group" aria-label="Motyw kolorystyczny">
       <button type="button" data-theme-option="gielinor" aria-label="Gielinor" aria-pressed="true" title="Gielinor: kamień i drewno"><span class="gem" aria-hidden="true"></span></button>
       <button type="button" data-theme-option="astral" aria-label="Astral" aria-pressed="false" title="Astral: nocny kamień"><span class="gem" aria-hidden="true"></span></button>
@@ -170,11 +166,10 @@
     <div class="profile-main">
     <section class="hero profile-hero" id="player-card" aria-labelledby="player">
       <div class="crest" aria-hidden="true"><span id="crest-letter">V</span></div>
-      <div class="avatar" data-icon="adventurer" data-icon-size="96" aria-hidden="true"></div>
       <div class="hero-text">
         <p class="eyebrow">RuneScape 3 · Karta postaci</p>
         <h1 id="player" tabindex="-1">Vicky_y</h1>
-        <ul class="hero-badges" id="hero-badges" aria-label="Combat level i ranga"></ul>
+        <ul class="hero-badges" id="hero-badges" aria-label="Combat level, ranga i konto"></ul>
         <button type="button" class="metal-toggle" id="metal-toggle" aria-pressed="true" hidden></button>
         <p class="stamp" id="snapshot">Wczytywanie danych z Jagex…</p>
       </div>
@@ -194,7 +189,7 @@
     <section class="panel away" id="away" aria-labelledby="away-title" hidden>
       <span id="away-firework" data-icon="firework" data-icon-size="40" aria-hidden="true"></span>
       <div class="away-text">
-        <h2 id="away-title"><span class="voice-rs3">Gdy Cię nie było…</span><span class="voice-classic">Witaj z powrotem w Gielinorze.</span></h2>
+        <h2 id="away-title">Gdy Cię nie było…</h2>
         <div id="away-body"></div>
       </div>
       <button type="button" id="away-close" class="sheet-close" aria-label="Schowaj podsumowanie">×</button>
@@ -293,8 +288,10 @@
       <form id="quest-filters" class="filters" role="search" aria-label="Filtry questów">
         <label class="query">Nazwa questa <input type="search" id="quest-search" placeholder="np. Plague’s End" autocomplete="off"></label>
         <fieldset class="choices" id="quest-status"><legend>Pokaż</legend><div class="choice-items"><label><input type="radio" name="quest-status" value="TODO" checked><span>Do zrobienia</span></label><label><input type="radio" name="quest-status" value="READY"><span>Gotowe do startu</span></label><label><input type="radio" name="quest-status" value="STARTED"><span>W toku</span></label><label><input type="radio" name="quest-status" value="COMPLETED"><span>Ukończone</span></label><label><input type="radio" name="quest-status" value="all"><span>Wszystkie</span></label></div></fieldset>
+        <fieldset class="choices" id="quest-access"><legend>Dostęp</legend><div class="choice-items"><label><input type="radio" name="quest-access" value="all" checked><span>Members i F2P</span></label><label><input type="radio" name="quest-access" value="F2P"><span>Tylko F2P</span></label></div></fieldset>
         <fieldset class="choices" id="quest-sort"><legend>Kolejność</legend><div class="choice-items"><label><input type="radio" name="quest-sort" value="readiness" checked><span id="quest-sort-main">Gotowość</span></label><label><input type="radio" name="quest-sort" value="unlocks"><span>Odblokowuje</span></label><label><input type="radio" name="quest-sort" value="name"><span>A–Z</span></label></div></fieldset>
       </form>
+      <p class="footnote quest-account" id="quest-account" hidden></p>
       <ul id="quest-list" class="quest-list" tabindex="-1" aria-label="Questy"></ul>
       <div class="pagination">
         <span id="result-count" role="status"></span>

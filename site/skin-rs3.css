@@ -1,7 +1,6 @@
 /* ==========================================================================
    Styl RuneScape 3: okna z gry, RuneMetrics, malowane ikony
    ========================================================================== */
-[data-style="rs3"] .icon-classic, .avatar, .skill-base, .voice-classic, .route-goal-cross { display: none; }
 
 /* ==========================================================================
    1. Motywy i zmienne
@@ -241,7 +240,7 @@ button, .choice-items span {
 button:hover:not(:disabled), .choice-items label:hover span { border-color: #cfe3ee; filter: brightness(1.12); }
 button:active:not(:disabled) { filter: brightness(.92); }
 .choice-items input:checked + span, .history-controls button[aria-pressed=true], .history-skill-grid button[aria-pressed=true],
-.style-picker button[aria-pressed=true], .lookup .player-search button, .compare-fields button, #profile-compare {
+.lookup .player-search button, .compare-fields button, #profile-compare {
   color: var(--on-ink); background: linear-gradient(var(--on-1), var(--on-2)); border-color: var(--on-line); text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
 }
 .history-controls button { border-radius: 3px; }

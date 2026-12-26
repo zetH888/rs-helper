@@ -1,4 +1,4 @@
-/* RS Helper: wspólny układ. Wygląd dają skin-rs3.css albo skin-classic.css,
+/* RS Helper: wspólny układ. Wygląd daje skin-rs3.css,
    a responsive.css na końcu dopasowuje całość do szerokości ekranu. */
 @font-face {
   font-family: 'Cinzel Variable';
@@ -108,9 +108,6 @@ nav a:hover, nav a:focus-visible { color: var(--accent); }
 }
 .compare-link:hover { color: var(--accent); background: var(--surface); }
 .compare-link svg { width: 21px; height: 21px; }
-/* Wybór stylu: RuneScape 3 albo Old School. Wygląd przycisków daje aktywny styl. */
-.style-picker { display: inline-flex; gap: 3px; }
-.style-picker button { min-height: 40px; padding: 4px 10px; white-space: nowrap; }
 .theme-picker {
   display: inline-flex;
   gap: 3px;
@@ -340,6 +337,8 @@ td:first-child { overflow-wrap: anywhere; }
 
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 17px; }
 .filters label { display: grid; gap: 4px; color: var(--muted); font-size: .8rem; }
+/* Pod filtrami: skąd strona wie, czy to konto Members. */
+.quest-account { margin: -6px 0 12px; }
 .filters .query { flex: 1 1 260px; }
 .filters .check { display: flex; align-items: center; gap: 7px; min-height: 42px; margin-left: 4px; }
 
@@ -570,10 +569,10 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 
 /* ==========================================================================
    15. Wyprawa, karta umiejętności, Plecak, Kronika, Gablota, metal i Duch
-   Kolory bierze z aktywnego stylu: --inset w RS3 albo --well w Old School.
+   Kolory bierze ze skin-rs3.css.
    ========================================================================== */
 :is(.expedition, .away, .capes, .sheet, .near-levels, #compare-skills, #compare-tie-table, .ghost, .chapters) {
-  --box: var(--inset, var(--well)); --box-line: var(--inset-line, var(--well-hi));
+  --box: var(--inset); --box-line: var(--inset-line);
 }
 :is(.primary, .button-link) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-align: center; text-decoration: none; }
 
@@ -700,7 +699,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .expedition-done { color: var(--positive); font: 700 1.3rem var(--heading); }
 
 /* Karta questa. */
-/* Barwy nieba i mapy (--sky-*, --star, --go, --dim) ustawiają style RS3 i Old School. */
+/* Barwy nieba i mapy (--sky-*, --star, --go, --dim) ustawia skin-rs3.css. */
 .quest-list { margin: 0; padding: 0; list-style: none; color: var(--sky-ink); background: radial-gradient(120% 60% at 80% 0, var(--sky-1), var(--sky-2) 75%); outline: 0; }
 .quest-list li + li { border-top: 1px solid color-mix(in srgb, var(--dim) 28%, transparent); }
 .quest-empty { padding: 18px 16px; }
