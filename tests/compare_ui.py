@@ -497,17 +497,12 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await tiles.nth(7).locator(".skill-open").focus()
         await expect(p.locator(".touch-tip")).to_contain_text("Herblore")
         await expect(p.locator(".touch-tip")).to_contain_text("XP:")
-        # Dwa style: RS3 domyślnie, Old School po wyborze; wybór przetrwa przeładowanie.
-        self.assertEqual(await p.evaluate("document.documentElement.dataset.style"), "rs3")
-        await expect(tiles.first.locator(".skill-base")).to_be_hidden()
-        await p.get_by_role("button", name="Styl Old School").click()
-        await expect(p.locator("html")).to_have_attribute("data-style", "classic")
-        await expect(p.locator("#skin-classic")).to_have_attribute("media", "all")
-        await expect(p.locator("#skin-rs3")).to_have_attribute("media", "not all")
+        # Jest jeden styl; zapisany kiedyś wybór Old School niczego nie zmienia i znika z pamięci.
+        await expect(p.locator(".style-picker")).to_have_count(0)
+        await p.evaluate("localStorage.setItem('rs-helper:style', 'classic')")
         await p.reload()
-        await expect(p.locator("html")).to_have_attribute("data-style", "classic")
-        await expect(p.get_by_role("button", name="Styl Old School")).to_have_attribute("aria-pressed", "true")
-        await expect(p.locator("#skill-list li").first.locator(".skill-base")).to_be_visible()
+        await expect(tiles).to_have_count(29)
+        self.assertIsNone(await p.evaluate("localStorage.getItem('rs-helper:style')"))
         await expect(p.locator("html")).to_have_attribute("data-theme", "astral")
 
     async def test_profile_slow_partial_and_races(self):
@@ -846,13 +841,11 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(p.locator("#player")).to_have_text("Vicky_y")
         # Link do sekcji działa po wczytaniu danych, a zakładki mieszczą się w jednym rzędzie.
         await expect(p.locator("#quests h2")).to_be_in_viewport()
-        for style in ["Styl Old School", "Styl RuneScape 3"]:
-            await p.get_by_role("button", name=style).click()
-            for width in [900, 1100, 1220, 1280, 1600]:
-                await p.set_viewport_size({"width": width, "height": 900})
-                rows = await p.locator("#profile-nav a:visible").evaluate_all("a => new Set(a.map(e => e.offsetTop)).size")
-                self.assertEqual(rows, 1, (style, width))
-                self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"), (style, width))
+        for width in [900, 1100, 1220, 1280, 1600]:
+            await p.set_viewport_size({"width": width, "height": 900})
+            rows = await p.locator("#profile-nav a:visible").evaluate_all("a => new Set(a.map(e => e.offsetTop)).size")
+            self.assertEqual(rows, 1, width)
+            self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"), width)
         await p.set_viewport_size({"width": 390, "height": 844})
         await p.locator("#quests").scroll_into_view_if_needed()
         await p.evaluate("document.getElementById('quests').scrollIntoView()")
@@ -893,19 +886,17 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         # Wiersz listy questów pod paskiem: nad nim zmienia się układ, a on ma zostać w miejscu.
         row_top = "document.querySelectorAll('#quest-list > li')[2].getBoundingClientRect().top"
         await expect(tab).to_have_attribute("aria-expanded", "true")
-        for style in ["Styl Old School", "Styl RuneScape 3"]:
-            await p.evaluate("scrollTo(0, 0)")
-            await p.get_by_role("button", name=style).click()
-            await p.evaluate("document.querySelectorAll('#quest-list > li')[2].scrollIntoView()")
-            await p.wait_for_timeout(200)
-            before = await p.evaluate(row_top)
-            for shown in [False, True]:
-                # Kliknięcie Playwrighta samo przewija stronę, więc klikamy z poziomu strony.
-                await tab.evaluate("link => link.click()")
-                await expect(panel).to_be_visible(visible=shown)
-                await expect(tab).to_have_attribute("aria-expanded", str(shown).lower())
-                await p.wait_for_timeout(300)
-                self.assertAlmostEqual(await p.evaluate(row_top), before, delta=2, msg=(style, shown))
+        await p.evaluate("scrollTo(0, 0)")
+        await p.evaluate("document.querySelectorAll('#quest-list > li')[2].scrollIntoView()")
+        await p.wait_for_timeout(200)
+        before = await p.evaluate(row_top)
+        for shown in [False, True]:
+            # Kliknięcie Playwrighta samo przewija stronę, więc klikamy z poziomu strony.
+            await tab.evaluate("link => link.click()")
+            await expect(panel).to_be_visible(visible=shown)
+            await expect(tab).to_have_attribute("aria-expanded", str(shown).lower())
+            await p.wait_for_timeout(300)
+            self.assertAlmostEqual(await p.evaluate(row_top), before, delta=2, msg=shown)
         # Wybór zostaje po przeładowaniu, ale link prosto do skilli pokazuje panel.
         await tab.click()
         await p.reload()
@@ -1324,46 +1315,42 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.set_viewport_size({"width": 320, "height": 640})
         await p.goto(self.url + "?vs=" + ",".join(wide) + "#compare")
         await expect(p.locator(".duel-score")).to_be_visible()
-        for style in ["Styl Old School", "Styl RuneScape 3"]:
-            await p.get_by_role("button", name=style).click()
-            self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"), style)
-            tallest = await p.locator(".verdict-facts dd").evaluate_all("d => Math.max(...d.map(e => e.offsetHeight))")
-            self.assertLess(tallest, 70, style)
+        self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        tallest = await p.locator(".verdict-facts dd").evaluate_all("d => Math.max(...d.map(e => e.offsetHeight))")
+        self.assertLess(tallest, 70)
 
     async def test_touch_tip_quest_jump_and_pagination(self):
         context = await self.browser.new_context(viewport={"width": 393, "height": 760}, has_touch=True, is_mobile=True,
                                                  reduced_motion="reduce")
         p = await context.new_page()
         p.on("pageerror", lambda error: self.errors.append(str(error)))
-        for style in ["rs3", "classic"]:
-            await p.goto(self.url)
-            await p.evaluate("style => localStorage.setItem('rs-helper:style', style)", style)
-            await p.goto(self.url + "?demo=1#profile")
-            await expect(p.locator("#player")).to_have_text("Vicky_y")
-            # Dotknięcie kafelka otwiera kartę umiejętności, a „Wstecz” telefonu ją zamyka i zostaje na profilu.
-            tiles = p.locator("#skill-list .skill-open")
-            sheet = p.locator("#skill-sheet")
-            await tiles.nth(1).tap()
-            await expect(sheet).to_contain_text("Constitution")
-            await expect(p.locator(".touch-tip")).to_be_hidden()
-            await p.go_back()
-            await expect(sheet).to_be_hidden()
-            await expect(p.locator("#player")).to_be_visible()
-            await tiles.nth(2).tap()
-            await expect(sheet).to_contain_text("Mining")
-            await sheet.locator(".sheet-close").tap()
-            await expect(sheet).to_be_hidden()
-            # Quest z podpowiedzi otwiera kartę w miejscu, bez przewijania listy i zmiany filtrów.
-            await expect(p.locator("#quest-cape")).to_contain_text("odblokowuje")
-            await p.locator("#quest-cape button").tap()
-            card = p.locator("#quest-sheet")
-            await expect(card.locator(".quest-chips")).to_contain_text("odblokowuje")
-            await p.go_back()
-            await expect(card).to_be_hidden()
-            await expect(p.locator("#quest-search")).to_have_value("")
-            await p.locator("#next").tap()
-            await expect(p.locator("#previous")).to_be_enabled()
-            self.assertLess(await p.locator("#quest-list > li").first.evaluate("e => e.getBoundingClientRect().top"), 200)
+        await p.goto(self.url)
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        # Dotknięcie kafelka otwiera kartę umiejętności, a „Wstecz” telefonu ją zamyka i zostaje na profilu.
+        tiles = p.locator("#skill-list .skill-open")
+        sheet = p.locator("#skill-sheet")
+        await tiles.nth(1).tap()
+        await expect(sheet).to_contain_text("Constitution")
+        await expect(p.locator(".touch-tip")).to_be_hidden()
+        await p.go_back()
+        await expect(sheet).to_be_hidden()
+        await expect(p.locator("#player")).to_be_visible()
+        await tiles.nth(2).tap()
+        await expect(sheet).to_contain_text("Mining")
+        await sheet.locator(".sheet-close").tap()
+        await expect(sheet).to_be_hidden()
+        # Quest z podpowiedzi otwiera kartę w miejscu, bez przewijania listy i zmiany filtrów.
+        await expect(p.locator("#quest-cape")).to_contain_text("odblokowuje")
+        await p.locator("#quest-cape button").tap()
+        card = p.locator("#quest-sheet")
+        await expect(card.locator(".quest-chips")).to_contain_text("odblokowuje")
+        await p.go_back()
+        await expect(card).to_be_hidden()
+        await expect(p.locator("#quest-search")).to_have_value("")
+        await p.locator("#next").tap()
+        await expect(p.locator("#previous")).to_be_enabled()
+        self.assertLess(await p.locator("#quest-list > li").first.evaluate("e => e.getBoundingClientRect().top"), 200)
         await context.close()
 
     async def test_expedition_patron_backpack_and_memory(self):
@@ -1507,22 +1494,20 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(ghost).to_be_hidden()
         await expect(p.locator("#history-plot")).to_be_visible()
 
-    async def test_new_views_fit_phone_in_every_style(self):
+    async def test_new_views_fit_phone(self):
         p = self.page
         await p.set_viewport_size({"width": 320, "height": 700})
-        for style in ["rs3", "classic"]:
-            await p.evaluate("style => localStorage.setItem('rs-helper:style', style)", style)
-            await p.goto(self.url + "?demo=1#profile")
-            await expect(p.locator("#player")).to_have_text("Vicky_y")
-            await p.locator(".expedition-choice, .expedition-leave").first.click()
-            await p.locator("#chat-log > summary").click()
-            self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"), style)
-            for opener in ["#cape-all", "#skill-list li:nth-child(8) .skill-open", "#skill-list li:nth-child(16) .skill-open", "#quest-list > li:nth-child(5) .quest-open"]:
-                await p.locator(opener).click()
-                sheet = p.locator("dialog[open]")
-                self.assertTrue(await sheet.locator(".sheet-body").evaluate("e => e.scrollWidth <= e.clientWidth"), (style, opener))
-                await sheet.locator(".sheet-close").click()
-                await expect(sheet).to_have_count(0)
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        await p.locator(".expedition-choice, .expedition-leave").first.click()
+        await p.locator("#chat-log > summary").click()
+        self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        for opener in ["#cape-all", "#skill-list li:nth-child(8) .skill-open", "#skill-list li:nth-child(16) .skill-open", "#quest-list > li:nth-child(5) .quest-open"]:
+            await p.locator(opener).click()
+            sheet = p.locator("dialog[open]")
+            self.assertTrue(await sheet.locator(".sheet-body").evaluate("e => e.scrollWidth <= e.clientWidth"), opener)
+            await sheet.locator(".sheet-close").click()
+            await expect(sheet).to_have_count(0)
 
     async def test_motion_ends_with_real_values_and_respects_reduced_motion(self):
         leftovers = ".chart-spark"
@@ -1590,19 +1575,71 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         p = self.page
         spilled = """[...document.querySelectorAll('#quest-list .quest-open')]
             .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)"""
-        for style in ["rs3", "classic"]:
-            await p.evaluate("style => localStorage.setItem('rs-helper:style', style)", style)
-            await p.goto(self.url + "?demo=1#profile")
-            await expect(p.locator("#player")).to_have_text("Vicky_y")
-            await expect(p.locator("#quest-list .quest-unlocks").first).to_be_attached()
-            for width in [320, 390, 700, 1000, 1280]:
-                await p.set_viewport_size({"width": width, "height": 900})
-                for status in ["TODO", "COMPLETED", "all"]:
-                    await p.locator(f"[name=quest-status][value={status}]").evaluate("e => e.click()")
-                    for sort in ["unlocks", "name"]:
-                        await p.locator(f"[name=quest-sort][value={sort}]").evaluate("e => e.click()")
-                        self.assertEqual(await p.evaluate(spilled), [], (style, width, status, sort))
-                self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"), (style, width))
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator("#player")).to_have_text("Vicky_y")
+        await expect(p.locator("#quest-list .quest-unlocks").first).to_be_attached()
+        for width in [320, 390, 700, 1000, 1280]:
+            await p.set_viewport_size({"width": width, "height": 900})
+            for status in ["TODO", "COMPLETED", "all"]:
+                await p.locator(f"[name=quest-status][value={status}]").evaluate("e => e.click()")
+                for sort in ["unlocks", "name"]:
+                    await p.locator(f"[name=quest-sort][value={sort}]").evaluate("e => e.click()")
+                    self.assertEqual(await p.evaluate(spilled), [], (width, status, sort))
+            self.assertTrue(await p.evaluate("document.documentElement.scrollWidth <= innerWidth"), width)
+
+    async def test_account_type_and_free_quests(self):
+        p = self.page
+        name = NAMES[0]
+        snap = self.snapshots[name]
+        at = lambda days: (END - timedelta(days=days)).isoformat()
+        event = lambda days: {"date": at(days), "type": "rs_plog_xp_milestone", "text": "2000000XP in Mining", "details": ""}
+        titles = {"members": "Members Quest", "free": "Free Quest"}
+        quest = lambda kind, status="NOT_STARTED": {"title": titles[kind], "status": status, "qp": 1, "eligible": True, "members": kind == "members"}
+        history = snap["history"]
+        account = p.locator("#quest-account")
+        rows = p.locator("#quest-list .quest-words b")
+
+        async def show(events, history, member_status="NOT_STARTED"):
+            snap["playerEvents"] = {"name": name, "events": [event(days) for days in events]}
+            snap["history"] = history
+            snap["playerData"]["quests"] = {"1": quest("members", member_status), "2": quest("free")}
+            await p.goto(self.url)
+            await p.evaluate("Object.keys(localStorage).filter(k => k.includes('observations')).forEach(k => localStorage.removeItem(k))")
+            await p.goto(self.url + "?nick=North%20Knight")
+            await expect(p.locator("#player")).to_have_text(name)
+
+        # Świeży wpis w dzienniku mają tylko gracze z Members.
+        await show([29, 40], history)
+        await expect(account).to_contain_text("Konto: Members.")
+        await expect(p.locator("#hero-badges")).to_contain_text("KontoMembers")
+        await expect(rows).to_have_count(2)
+        # XP rośnie, a dziennik milczy od miesiąca: filtr F2P włącza się sam.
+        await show([31], history)
+        await expect(account).to_contain_text("raczej F2P")
+        await expect(rows).to_have_text(["Free Quest"])
+        # Stary wpis i brak przyrostów niczego nie dowodzą.
+        await show([31], [])
+        await expect(account).to_contain_text("nie wiadomo")
+        await expect(rows).to_have_count(2)
+        # Pusty dziennik: rozstrzyga, czy postać ruszyła jakikolwiek quest dla Members.
+        await show([], [], "COMPLETED")
+        await expect(account).to_contain_text("nie wiadomo")
+        await show([], [])
+        await expect(account).to_contain_text("raczej F2P")
+        await expect(p.locator("#quest-cape")).to_contain_text("Free Quest")
+        # Szukany quest dla Members jest o jedno kliknięcie, a wybór gracza zostaje na następną wizytę.
+        await p.locator("#quest-search").fill("members")
+        await expect(p.locator("#quest-list")).to_contain_text("i „Tylko F2P”")
+        await p.locator(".quest-elsewhere").click()
+        await expect(rows).to_have_text(["Members Quest"])
+        await p.locator("#quest-search").fill("")
+        await p.get_by_text("Tylko F2P", exact=True).click()
+        await expect(rows).to_have_text(["Free Quest"])
+        await p.get_by_text("Members i F2P", exact=True).click()
+        await expect(rows).to_have_count(2)
+        await p.reload()
+        await expect(account).to_contain_text("raczej F2P")
+        await expect(rows).to_have_count(2)
 
     async def test_recent_players(self):
         p = self.page

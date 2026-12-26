@@ -1,7 +1,7 @@
 /* ==========================================================================
    13. Responsywność (od najszerszych ekranów do najwęższych)
    ========================================================================== */
-/* Linki-przyciski w kartach mają co najmniej 24 px wysokości (WCAG 2.2), w obu stylach. */
+/* Linki-przyciski w kartach mają co najmniej 24 px wysokości (WCAG 2.2). */
 .quest-cape .insight-link, .quest-cape .insight-link:hover:not(:disabled) { min-height: 24px; padding-block: 4px; }
 .gain-sort { min-height: 28px; }
 /* Rozwijane „Starsze wpisy” i link w stopce też mają wygodne pole dotyku. */
@@ -18,7 +18,7 @@
   #profile-nav .tab svg, #profile-nav .tab canvas { display: none; }
   #profile-nav .tab { padding-inline: 10px; }
   .compare-link { order: 2; }
-  .style-picker, .theme-picker { order: 3; }
+  .theme-picker { order: 3; }
 }
 
 /* Pasek sekcji zostaje pod ręką podczas czytania. Gdy sekcje mają własny rząd, logo i przełączniki
@@ -55,7 +55,7 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 }
 
 @media (max-width: 380px) {
-  /* Najwęższe telefony: przyciski widoku umiejętności bez ikon, żeby napisy się zmieściły w stylu OSRS. */
+  /* Najwęższe telefony: przyciski widoku umiejętności bez ikon, żeby napisy się zmieściły. */
   .view-group button, .view-group button:first-child, .view-group button:last-child { gap: 4px; padding-inline: 4px; font-size: .78rem; }
   .view-group button svg { display: none; }
 }
@@ -80,8 +80,6 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
   .top-inner { column-gap: 10px; }
   /* Karta postaci: awatar obok nicka, liczniki 2 × 2. */
   .profile-hero { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 18px 16px; }
-  .avatar { width: 76px; height: 92px; }
-  .avatar svg { width: 70px; height: 86px; }
   .crest { width: 66px; height: 66px; margin: 4px; }
   .crest span { font-size: 2rem; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -104,7 +102,6 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
   .compare-link { padding-inline: 8px; gap: 5px; }
   .compare-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .brand-text { font-size: 1.05rem; }
-  [data-style="classic"] .brand { padding-inline: 6px 10px; }
   .theme-picker button { width: 38px; min-height: 40px; }
   .gem { width: 22px; height: 22px; }
   #history-skills { margin: auto auto max(8px, env(safe-area-inset-bottom)); }
@@ -143,7 +140,7 @@ body:not(.comparing):has(#profile-nav:not([hidden])) .top { position: sticky; to
 /* Otwarte okno zatrzymuje stronę pod spodem. Miejsce na pasek przewijania jest stałe, więc układ nie skacze. */
 html { scrollbar-gutter: stable; }
 html:has(dialog[open]) { overflow: hidden; }
-/* Style ustawiają panelom position: relative; okno ma zostać na ekranie, a nie na początku strony. */
+/* Arkusz ustawia panelom position: relative; okno ma zostać na ekranie, a nie na początku strony. */
 dialog#history-skills { position: fixed; overscroll-behavior: contain; }
 :is(#history-skills, .share-dialog) .section-head button, button.sheet-close { min-width: 44px; min-height: 44px; font: 400 1.6rem/1 system-ui, sans-serif; }
 input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -202,7 +199,7 @@ input[type=date]:focus-within { outline: 2px solid var(--accent); outline-offset
 }
 @media (max-width: 480px) {
   /* Kapitaliki RS3 są szerokie: trzy przyciski pod nickiem mieszczą się w jednej linii. */
-  html[data-style=rs3] .hero-actions button { padding-inline: 3px; font-size: .68rem; letter-spacing: 0; }
+  .hero-actions button { padding-inline: 3px; font-size: .68rem; letter-spacing: 0; }
 }
 #cape-row { grid-template-columns: repeat(auto-fit, minmax(min(92px, calc((100% - 16px) / 3)), 1fr)); }
 @media (max-width: 400px) {

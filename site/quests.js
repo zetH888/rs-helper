@@ -110,7 +110,8 @@ function createQuestView() {
     const query = searchKey(get('quest-search').value);
     const filter = filters[choice('quest-status')] ?? filters.TODO;
     const sort = choice('quest-sort');
-    const matches = quests.filter(quest => searchKey(quest.title).includes(query) && filter(quest));
+    const matches = quests.filter(quest => searchKey(quest.title).includes(query) && filter(quest) &&
+      (choice('quest-access') !== 'F2P' || quest.members === false));
     const opens = quest => unlocks?.get(quest.id) ?? 0;
     // W tej samej gotowości najpierw to, czego wymaga Quest Cape, a potem to, co otwiera najwięcej questów.
     // Przy samych gotowych questach gotowość niczego nie rozróżnia, więc zastępuje ją trudność.
@@ -134,10 +135,11 @@ function createQuestView() {
       const query = searchKey(get('quest-search').value);
       const elsewhere = query ? quests.filter(quest => searchKey(quest.title).includes(query)).length : 0;
       const active = document.querySelector('#quest-status input:checked');
-      cell.append(elsewhere ? `Nic w filtrze „${active.nextElementSibling.textContent}”.` : 'Brak questów pasujących do filtrów.');
+      cell.append(elsewhere ? `Nic w filtrze „${active.nextElementSibling.textContent}”${choice('quest-access') === 'F2P' ? ' i „Tylko F2P”' : ''}.` : 'Brak questów pasujących do filtrów.');
       // Szukany quest bywa już ukończony, a lista domyślnie takie chowa.
       if (elsewhere) cell.append(document.createElement('br'), actionButton(`Pokaż ${plural(elsewhere, ['wynik', 'wyniki', 'wyników'])} ze wszystkich questów`, () => {
         document.querySelector('#quest-status input[value=all]').checked = true;
+        document.querySelector('#quest-access input[value=all]').checked = true;
         currentPage = 0;
         renderQuestList();
         get('quest-search').focus({ preventScroll: true });
@@ -153,12 +155,13 @@ function createQuestView() {
   }
 
   get('quest-filters').addEventListener('submit', event => event.preventDefault());
-  for (const [id, event] of [['quest-search', 'input'], ['quest-status', 'change'], ['quest-sort', 'change']]) {
+  for (const [id, event] of [['quest-search', 'input'], ['quest-status', 'change'], ['quest-access', 'change'], ['quest-sort', 'change']]) {
     get(id).addEventListener(event, () => {
       currentPage = 0;
       renderQuestList();
     });
   }
+  get('quest-access').addEventListener('change', () => saveQuestAccess(currentPlayer, choice('quest-access')));
   for (const [id, direction] of [['previous', -1], ['next', 1]]) {
     get(id).addEventListener('click', () => {
       currentPage += direction;
@@ -177,6 +180,9 @@ function createQuestView() {
       quests = [...player.quests].map(([id, quest]) => ({ ...quest, id }))
         .sort((a, b) => alphabet.compare(a.title, b.title));
       get('quests').hidden = !quests.length;
+      document.querySelector(`#quest-access input[value=${questAccess(player)}]`).checked = true;
+      get('quest-account').hidden = false;
+      get('quest-account').replaceChildren(element('b', `Konto: ${accountNames[player.account.kind]}.`), ` ${accountReason(player.account)}`);
       renderQuestStats();
       if (!finite(player.current.completed)) get('completed').textContent = 'Brak danych';
       renderQuestList();

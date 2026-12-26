@@ -1,6 +1,6 @@
 'use strict';
 
-// Udostępnianie: obrazek 1200 × 630 (karta postaci albo wynik pojedynku) w barwach aktywnego stylu
+// Udostępnianie: obrazek 1200 × 630 (karta postaci albo wynik pojedynku) w barwach aktywnego motywu
 // i link, który otwiera to samo u kolegi. Wszystko rysuje przeglądarka, bez serwera.
 const shareSize = { width: 1200, height: 630 };
 let shareDialog;
@@ -13,23 +13,21 @@ function shareUrl(params, hash = '') {
   return location.origin + location.pathname + (query ? '?' + query : '') + (hash ? '#' + hash : '');
 }
 
-// Barwy z arkusza aktywnego stylu i motywu, żeby obrazek wyglądał jak strona, z której go zrobiono.
+// Barwy z aktywnego motywu, żeby obrazek wyglądał jak strona, z której go zrobiono.
 function sharePalette() {
   const css = getComputedStyle(document.documentElement);
   const read = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
-  const classic = document.documentElement.dataset.style === 'classic';
   return {
-    classic,
     bg: read('--bg', '#0b0a09'),
-    panel: classic ? read('--leather', '#3a2f24') : read('--win-1', '#201e1b'),
-    panel2: classic ? read('--leather-2', '#2f261d') : read('--win-2', '#141311'),
+    panel: read('--win-1', '#201e1b'),
+    panel2: read('--win-2', '#141311'),
     tile1: read('--tile-1', '#26241f'),
     tile2: read('--tile-2', '#171614'),
-    maxTile: classic ? read('--tile-max-1', '#6b5420') : '#3a2e14',
-    frameHi: classic ? read('--stone-hi', '#8a8070') : read('--frame-hi', '#b8935a'),
-    frameLo: classic ? read('--stone-lo', '#2a251f') : read('--frame', '#5b4a32'),
+    maxTile: '#3a2e14',
+    frameHi: read('--frame-hi', '#b8935a'),
+    frameLo: read('--frame', '#5b4a32'),
     line: read('--line', '#3a352d'),
-    title: classic ? read('--yellow', '#ffe14a') : read('--title', '#e8b85c'),
+    title: read('--title', '#e8b85c'),
     gold: read('--gold', '#e8b84a'),
     ink: read('--ink', '#ece5d6'),
     muted: read('--muted', '#b8ad99'),
@@ -95,7 +93,7 @@ const draw = {
     ctx.fillStyle = fill;
     ctx.fillRect(x, y, w, h);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = p.classic ? p.frameLo : p.line;
+    ctx.strokeStyle = p.line;
     ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
     if (highlight) {
       ctx.strokeStyle = p.gold;
@@ -118,12 +116,10 @@ const draw = {
     ctx.fillText(value, x, y);
     return ctx.measureText(value).width;
   },
-  icon(ctx, sprite, name, x, y, size, classic) {
+  icon(ctx, sprite, name, x, y, size) {
     const index = skillNames.indexOf(name);
     if (!sprite || index < 0) return;
-    ctx.imageSmoothingEnabled = !classic;
     ctx.drawImage(sprite, index * 24, 0, 24, 24, x, y, size, size);
-    ctx.imageSmoothingEnabled = true;
   },
   footer(ctx, p, link, note) {
     const { width, height } = shareSize;
@@ -195,7 +191,7 @@ function profileShare(player, skills) {
         const cape = level != null && level >= capeLevel;
         const max = level != null && level >= skillCap(skill);
         draw.tile(ctx, p, x, y, tileW, tileH, max);
-        draw.icon(ctx, sprite, skill, x + 8, y + 7, 32, p.classic);
+        draw.icon(ctx, sprite, skill, x + 8, y + 7, 32);
         draw.text(ctx, level == null ? '—' : number.format(level), x + tileW - 12, y + 33,
           { font: `800 25px ${p.heading}`, color: cape ? p.gold : p.title, align: 'right' });
         const rankValue = current.ranks?.[skill];
@@ -309,7 +305,7 @@ async function openShare(share) {
     const url = URL.createObjectURL(blob);
     ui.image.src = url;
     for (const button of [ui.download, ui.copyImage, ui.native]) button.disabled = false;
-    ui.status.textContent = 'Gotowe. Obrazek ma barwy stylu, który teraz oglądasz.';
+    ui.status.textContent = 'Gotowe. Obrazek ma barwy motywu, który teraz oglądasz.';
   } catch {
     if (job === shareJob) ui.status.textContent = 'Nie udało się narysować obrazka. Link nadal działa.';
   }

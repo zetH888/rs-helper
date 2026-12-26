@@ -13,7 +13,6 @@ ROUTES = {
     "/index.html": (SITE / "index.html", "text/html; charset=utf-8"),
     "/style.css": (SITE / "style.css", "text/css; charset=utf-8"),
     "/skin-rs3.css": (SITE / "skin-rs3.css", "text/css; charset=utf-8"),
-    "/skin-classic.css": (SITE / "skin-classic.css", "text/css; charset=utf-8"),
     "/responsive.css": (SITE / "responsive.css", "text/css; charset=utf-8"),
     "/motion.css": (SITE / "motion.css", "text/css; charset=utf-8"),
     "/motion.js": (SITE / "motion.js", "text/javascript; charset=utf-8"),
@@ -34,6 +33,7 @@ ROUTES = {
     "/quest-card.js": (SITE / "quest-card.js", "text/javascript; charset=utf-8"),
     "/capes.js": (SITE / "capes.js", "text/javascript; charset=utf-8"),
     "/chronicle.js": (SITE / "chronicle.js", "text/javascript; charset=utf-8"),
+    "/membership.js": (SITE / "membership.js", "text/javascript; charset=utf-8"),
     "/recent.js": (SITE / "recent.js", "text/javascript; charset=utf-8"),
     "/rope.js": (SITE / "rope.js", "text/javascript; charset=utf-8"),
     "/insights.js": (SITE / "insights.js", "text/javascript; charset=utf-8"),
@@ -61,7 +61,7 @@ class SiteHandler(BaseHTTPRequestHandler):
             route = (SITE.parent / path.lstrip("/"), "application/json; charset=utf-8")
             if not route[0].is_file():
                 route = None
-        if re.fullmatch(r"/fonts/(?:alegreya|cinzel)-latin(?:-ext)?-wght-normal\.woff2", path):
+        if re.fullmatch(r"/fonts/cinzel-latin(?:-ext)?-wght-normal\.woff2", path):
             route = (SITE / path.lstrip("/"), "font/woff2")
         if re.fullmatch(r"/capes/[a-z]+(?:-master)?\.webp", path) and (SITE / path.lstrip("/")).is_file():
             route = (SITE / path.lstrip("/"), "image/webp")

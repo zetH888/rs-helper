@@ -274,7 +274,7 @@ function questNeeds(quest, id, player, catalog) {
   return nodes;
 }
 
-/* ---------- Mapa drogi: w RS3 gwiazdozbiór, w Old School mapa skarbów ---------- */
+/* ---------- Mapa drogi: gwiazdozbiór ---------- */
 
 // Układ drogi od dołu (gotowe do startu) do celu na górze. edges: tylko najkrótsze połączenia, bo resztę widać po drodze.
 function routeLayout({ title: root, steps }, name, catalog, perRow) {

@@ -2,14 +2,11 @@
 
 // Animacje przejść i danych. Każdą część można wyłączyć osobno; strona działa wtedy tak samo, tylko bez ruchu.
 const motionParts = {
-  views: true, // przesuwanie widoków, koło przy zmianie stylu, kafelek rosnący w okno
+  views: true, // przesuwanie widoków, koło przy zmianie motywu, kafelek rosnący w okno
   data: true, // liczby i paski rosną od zera, wykres się rysuje, listy się pojawiają
 };
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const canMove = part => motionParts[part] && !calmMotion.matches && !document.hidden;
-const inOldSchool = () => document.documentElement.dataset.style === 'classic';
-// Styl Old School rusza się skokami, jak gra w 2007 roku; RS3 płynnie.
-const pace = (smooth, steps = 6) => inOldSchool() ? `steps(${steps}, end)` : smooth;
 const play = (node, frames, options) => node.animate(frames, { fill: 'backwards', duration: 300, easing: 'ease-out', ...options });
 const isOnScreen = node => {
   const box = node.getBoundingClientRect();
@@ -120,10 +117,10 @@ function movePart(node, delay) {
   if (node.matches(movingParts.chart)) drawLine(node, delay);
   else if (node.matches(movingParts.number)) countUp(node, delay);
   else if (node.matches(movingParts.bar)) {
-    if (node.style.width) play(node, [{ width: '0%' }, { width: node.style.width }], { delay, duration: 850, easing: pace('cubic-bezier(.2, .8, .2, 1)', 8) });
+    if (node.style.width) play(node, [{ width: '0%' }, { width: node.style.width }], { delay, duration: 850, easing: 'cubic-bezier(.2, .8, .2, 1)' });
   } else {
     play(node, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
-      { delay, duration: 320, easing: pace('ease-out', 4) });
+      { delay, duration: 320, easing: 'ease-out' });
   }
 }
 
@@ -149,8 +146,7 @@ function countUp(node, delay) {
   const step = now => {
     // Strona wpisała w międzyczasie nową wartość, więc licznik ustępuje.
     if (text.data !== written) return;
-    let part = round === dataRound ? Math.min(1, Math.max(0, (now - start) / 900)) : 1;
-    if (inOldSchool()) part = Math.floor(part * 12) / 12;
+    const part = round === dataRound ? Math.min(1, Math.max(0, (now - start) / 900)) : 1;
     written = text.data = part >= 1 ? goal : number.show(number.value * (1 - (1 - part) ** 3));
     if (part < 1) requestAnimationFrame(step);
   };
@@ -181,7 +177,7 @@ function drawLine(canvas, delay = 0) {
       else dot.animate([{ opacity: 1 }, { opacity: 0, scale: 2.4 }], { duration: 420 }).finished.catch(() => {}).finally(() => dot.remove());
       return;
     }
-    part = inOldSchool() ? Math.floor(part * 24) / 24 : part < .5 ? 2 * part * part : 1 - (2 - 2 * part) ** 2 / 2;
+    part = part < .5 ? 2 * part * part : 1 - (2 - 2 * part) ** 2 / 2;
     const x = from + (to - from) * part;
     const next = Math.max(1, coords.findIndex(point => point.x >= x));
     const [a, b] = [coords[next - 1], coords[next]];

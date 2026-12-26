@@ -117,7 +117,7 @@ function questPlan(expedition, player, catalog) {
   return {
     ...expedition, ready, levels, steps: [...ready, ...levels, ...blocked], left: quests.length, done: route.done,
     finished: byTitle.get(expedition.root).record.status === 'COMPLETED',
-    goalLabel: byTitle.get(expedition.root).record.title,
+    goalLabel: byTitle.get(expedition.root).record.title, members: byTitle.get(expedition.root).record.members,
     checks: [...conditions, ...route.unknown.map(title => `${title}: Jagex nie podaje, czy masz to za sobą.`), ...(expedition.checks ?? [])],
     patron: known ? patron : null, line: known ? expedition.lines[quests.length <= 3 ? 1 : 0] : '',
   };
@@ -182,7 +182,9 @@ function openQuestPlans(context) {
   return questExpeditions.map(expedition => questPlan(expedition, context.player, context.catalog)).filter(plan => plan && !plan.finished)
     // Najbliższa droga na górze, a cel od kogoś, kogo gracz zna, dostaje pierwszeństwo.
     .map(plan => ({ plan, cost: plan.left + plan.levels.reduce((sum, step) => sum + Math.max(0, step.target - step.from) / 5, 0) - (plan.patron ? 4 : 0)
-      + (hardFights.has(plan.id) && !(context.player.current.combat >= hardFights.get(plan.id)) ? 100 : 0) }))
+      + (hardFights.has(plan.id) && !(context.player.current.combat >= hardFights.get(plan.id)) ? 100 : 0)
+      // Wyprawy dla Members zostają na liście, bo F2P to tylko domysł, ale schodzą na dół.
+      + (isFreeAccount(context.player) && plan.members ? 1000 : 0) }))
     .sort((a, b) => a.cost - b.cost).map(({ plan }) => plan);
 }
 
@@ -192,7 +194,7 @@ function suggestedSkill({ player, skills, catalog }) {
   if (catalog) {
     const counts = new Map();
     for (const [title, { record }] of profileTitles(player, catalog)) {
-      if (record.status === 'COMPLETED' || !countsForQuestCape(record)) continue;
+      if (record.status === 'COMPLETED' || !countsForQuestCape(record) || isFreeAccount(player) && record.members) continue;
       for (const { name, target } of missingLevels(catalog.quests[title], player)) {
         if (name === 'QP') continue;
         const key = `${name}:${target}`;
@@ -320,7 +322,7 @@ function renderChoices(context, body) {
   body.replaceChildren(...nodes);
 }
 
-// Rysunek drogi: ukończone questy, kroki na dziś i cel. W RS3 to gwiazdozbiór, w Old School szlak na mapie skarbów.
+// Rysunek drogi: ukończone questy, kroki na dziś i cel. Wygląda jak gwiazdozbiór.
 // Jest ozdobą, więc czytnik ekranu go pomija, a następny krok zawsze stoi obok zwykłym tekstem.
 function routeMap(plan) {
   if (plan.left < 1 || plan.id === 'quest-cape') return null;
@@ -353,7 +355,6 @@ function routeMap(plan) {
       make('text', { x: 240, y: rows[i] + (rows[i] > 100 ? 20 : -12), 'text-anchor': 'middle', class: 'route-label' }, short(step.title)));
   });
   svg.append(make('path', { d: 'M318 58l4 9.5 10 .8-7.700 6.500 2.500 9.900-8.800-5.400-8.800 5.400 2.500-9.900-7.700-6.500 10-.8z', class: 'route-goal-star' }),
-    make('path', { d: 'M309 63l18 18M327 63l-18 18', class: 'route-goal-cross' }),
     make('text', { x: 346, y: 94, 'text-anchor': 'end', class: 'route-label' },
       // Gdy przed celem nie ma innych podpisów, pełna nazwa ma dość miejsca.
       short(plan.goalLabel, rows.length ? 24 : 40)));
