@@ -1437,7 +1437,9 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await p.evaluate("openQuestCard([...profilePlayer.quests.entries()].find(([, q]) => q.title === 'Catapult Construction')[0])")
         pack = p.locator("#quest-sheet")
         await expect(pack.locator(".pack-list li")).to_have_count(2)
-        await pack.locator(".pack-list label").first.click()
+        # Ikona z gry stoi w polu do odhaczania i nie przeszkadza w dotknięciu.
+        await expect(pack.locator(".pack-slot img").first).to_have_js_property("complete", True)
+        await pack.locator(".pack-slot").first.click()
         await expect(pack).to_contain_text("Spakowane: 1 z 2")
         await expect(pack.get_by_role("link", name="Otwórz poradnik na Wiki")).to_have_attribute(
             "href", re.compile(r"^https://runescape\.wiki/"))
@@ -1452,6 +1454,21 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await pack.locator(".sheet-close").click()
         await panel.get_by_role("button", name="Porzuć wyprawę").click()
         await expect(panel.locator("h2")).to_have_text("Dokąd teraz?")
+
+    async def test_pack_works_without_item_icons(self):
+        p = self.page
+        await p.route("**/data/quest-item-icons.json", lambda route: route.abort())
+        await p.goto(self.url + "?demo=1#profile")
+        await expect(p.locator(".skill-open")).to_have_count(29)
+        await p.evaluate("""() => {
+          const [id, quest] = [...profilePlayer.quests].find(([, q]) => q.title === 'Family Crest');
+          quest.status = 'NOT_STARTED';
+          openQuestCard(id);
+        }""")
+        pack = p.locator("#quest-sheet")
+        await expect(pack.locator(".pack-slot[data-icons='0']").first).to_be_visible()
+        await pack.locator(".pack-list label").first.click()
+        await expect(pack).to_contain_text("Spakowane: 1 z")
 
     async def test_dialogs_keep_page_place_and_focus(self):
         p = self.page

@@ -24,6 +24,7 @@ ROUTES = {
     "/history.js": (SITE / "history.js", "text/javascript; charset=utf-8"),
     "/quest-requirements.js": (SITE / "quest-requirements.js", "text/javascript; charset=utf-8"),
     "/data/quest-requirements.json": (SITE.parent / "data/quest-requirements.json", "application/json; charset=utf-8"),
+    "/data/quest-item-icons.json": (SITE.parent / "data/quest-item-icons.json", "application/json; charset=utf-8"),
     "/quests.js": (SITE / "quests.js", "text/javascript; charset=utf-8"),
     "/hiscores.js": (SITE / "hiscores.js", "text/javascript; charset=utf-8"),
     "/share.js": (SITE / "share.js", "text/javascript; charset=utf-8"),
@@ -63,7 +64,7 @@ class SiteHandler(BaseHTTPRequestHandler):
                 route = None
         if re.fullmatch(r"/fonts/cinzel-latin(?:-ext)?-wght-normal\.woff2", path):
             route = (SITE / path.lstrip("/"), "font/woff2")
-        if re.fullmatch(r"/capes/[a-z]+(?:-master)?\.webp", path) and (SITE / path.lstrip("/")).is_file():
+        if re.fullmatch(r"/(?:capes|items)/[a-z0-9-]+\.webp", path) and (SITE / path.lstrip("/")).is_file():
             route = (SITE / path.lstrip("/"), "image/webp")
         if route is None:
             self.send_error(HTTPStatus.NOT_FOUND)

@@ -236,7 +236,7 @@ function renderQuestCard(player, catalog) {
   guide.target = '_blank';
   guide.rel = 'noopener';
   nodes.push(guide);
-  if (nodes.some(node => node.matches('.pack-list'))) nodes.push(element('p', 'Nazwy przedmiotów są po angielsku, jak w grze. Źródło list: RuneScape Wiki, CC BY-NC-SA 3.0.', 'footnote'));
+  if (nodes.some(node => node.matches('.pack-list'))) nodes.push(element('p', 'Nazwy przedmiotów są po angielsku, jak w grze. Źródło list: RuneScape Wiki, CC BY-NC-SA 3.0. Ikony przedmiotów: Jagex.', 'footnote'));
   body.replaceChildren(...nodes);
 }
 
@@ -474,6 +474,31 @@ function levelRings(levels) {
   return list;
 }
 
+// Ikony przedmiotów z gry (źródło: RuneScape Wiki) leżą w site/items/. Bez nich lista działa dalej, z samymi kwadracikami.
+let itemIconsRequest;
+function loadItemIcons() {
+  itemIconsRequest ??= fetch('./data/quest-item-icons.json', { signal: AbortSignal.timeout(10000) })
+    .then(response => response.ok ? response.json() : Promise.reject(new Error('Item icons unavailable')))
+    .catch(() => {
+      itemIconsRequest = undefined;
+      return {};
+    });
+  return itemIconsRequest;
+}
+
+// Ikona staje w polu do odhaczania. Pozycja z kilkoma przedmiotami pokazuje najwyżej cztery.
+function fillSlot(slot, names = []) {
+  const count = () => { slot.dataset.icons = slot.querySelectorAll('img').length; };
+  slot.append(...names.map(name => {
+    const icon = element('img');
+    icon.alt = '';
+    icon.addEventListener('error', () => { icon.remove(); count(); });
+    icon.src = `./items/${name}.webp`;
+    return icon;
+  }));
+  count();
+}
+
 function packNodes(items, questId, name) {
   const ticks = new Set(loadTicks(name)[questId] ?? []);
   const list = element('ul', undefined, 'pack-list');
@@ -483,6 +508,7 @@ function packNodes(items, questId, name) {
     const done = list.querySelectorAll('input:checked').length;
     count.textContent = done === items.length ? 'Plecak gotowy. Powodzenia!' : `Spakowane: ${done} z ${items.length}`;
   };
+  const slots = [];
   list.append(...items.map(text => {
     const { name: label, note, parts } = packItem(text);
     const item = element('li');
@@ -495,11 +521,15 @@ function packNodes(items, questId, name) {
     words.append(element('b', label));
     if (note) words.append(element('small', note));
     words.append(...parts.map(part => element('small', `• ${part.replace(/^or /, 'albo ')}`)));
-    field.append(box, words);
+    const slot = element('span', undefined, 'pack-slot');
+    slot.append(box);
+    slots.push([slot, text]);
+    field.append(slot, words);
     item.append(field);
     return item;
   }));
   update();
+  loadItemIcons().then(icons => slots.forEach(([slot, text]) => fillSlot(slot, icons[text])));
   return [list, count];
 }
 

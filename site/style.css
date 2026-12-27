@@ -761,10 +761,22 @@ button.need-row:hover:not(:disabled) { border-color: var(--frame-hi, var(--stone
 }
 @media (prefers-reduced-motion: reduce) { .route-orb { animation: none; } }
 .pack-list { display: grid; gap: 6px; }
-.pack-list label { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--box-line); background: var(--box); cursor: pointer; }
+.pack-list label { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 54px; padding: 4px 12px 4px 5px; border: 1px solid var(--box-line); background: var(--box); cursor: pointer; }
+.pack-slot { position: relative; display: grid; grid-template: 1fr / 1fr; place-items: center; width: 44px; height: 44px; }
+.pack-slot > * { grid-area: 1 / 1; }
+.pack-slot img { max-width: 34px; max-height: 34px; pointer-events: none; }
+.pack-slot[data-icons="2"] img { max-width: 27px; max-height: 27px; place-self: start; margin: 3px; }
+.pack-slot[data-icons="2"] img:last-child { place-self: end; }
+.pack-slot:is([data-icons="3"], [data-icons="4"]) img { max-width: 19px; max-height: 19px; place-self: start; margin: 3px; }
+.pack-slot:is([data-icons="3"], [data-icons="4"]) img:nth-of-type(2n) { justify-self: end; }
+.pack-slot:is([data-icons="3"], [data-icons="4"]) img:nth-of-type(n+3) { align-self: end; }
 .pack-list input { appearance: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0; border: 2px solid var(--frame-hi, var(--stone-hi)); background: transparent; cursor: pointer; }
 .pack-list input:checked { border-color: var(--positive); }
 .pack-list input:checked::after { content: "✓"; color: var(--positive); font: 700 1.1rem/1 system-ui, sans-serif; }
+/* Z ikoną całe pole jest kwadracikiem: po odhaczeniu obrazek przygasa, a na nim staje duży znak. */
+.pack-slot:has(img) input { width: 44px; height: 44px; }
+.pack-slot:has(:checked) img { opacity: .45; }
+.pack-slot:has(img) input:checked::after { z-index: 1; font-size: 1.7rem; }
 .pack-list b { font-weight: 600; overflow-wrap: anywhere; }
 .pack-list label:has(:checked) b { color: var(--muted); }
 .pack-list small { display: block; color: var(--muted); line-height: 1.35; }
