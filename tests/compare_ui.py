@@ -292,6 +292,54 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await expect(card).to_be_hidden()
         await expect(name).to_be_focused()
 
+    async def test_quest_card_lists_all_requirements(self):
+        """Requirements stoją na karcie zawsze: spełnione, brakujące i te, których strona nie zna."""
+        p = self.page
+        snap = copy.deepcopy(SAMPLE)
+        data = snap["playerData"]
+        data["name"] = "Needy"
+        data["skills"]["mining"].update(level=39, fine_xp=372240)
+        for quest in data["quests"].values():
+            quest.update(status="NOT_STARTED", eligible=False)
+            if quest["title"] in ("Family Crest", "Shield of Arrav", "Cook's Assistant"):
+                quest["status"] = {"Family Crest": "STARTED"}.get(quest["title"], "COMPLETED")
+        self.snapshots["Needy"] = snap
+        await p.goto(self.url + "?nick=Needy")
+        await expect(p.locator("#player")).to_have_text("Needy")
+        card = p.locator("#quest-sheet")
+        rows = card.locator(".need-row")
+
+        async def show(title):
+            await p.evaluate("title => openQuestCard([...profilePlayer.quests].find(([, q]) => q.title === title)[0])", title)
+            await expect(rows.or_(card.locator(".need-none")).first).to_be_visible()
+
+        async def close():
+            await card.locator(".sheet-close").click()
+            await expect(card).to_be_hidden()
+            # Zamknięcie cofa historię; karta otwarta wcześniej niż to cofnięcie od razu by zniknęła.
+            await p.wait_for_function("!history.state?.sheet")
+
+        async def met(text):
+            return await rows.filter(has_text=text).get_attribute("data-met")
+
+        await show("Family Crest")
+        await expect(rows).to_have_count(4)
+        self.assertEqual([await met(name) for name in ["Crafting 40", "Smithing 40", "Mining 40"]], ["true", "true", "false"])
+        await expect(rows.filter(has_text="Mining 40")).to_contain_text("masz 39")
+        await close()
+        await show("The Temple at Senntisten")
+        self.assertEqual(await met("125 Kudos"), "unknown")
+        await close()
+        # Quest z listy otwiera się w tym samym oknie.
+        await show("Heroes' Quest")
+        self.assertEqual([await met("Shield of Arrav"), await met("Dragon Slayer")], ["true", "false"])
+        await expect(rows.filter(has_text="Quest Points 56")).to_have_count(1)
+        await rows.filter(has_text="Dragon Slayer").click()
+        await expect(card.locator("h2")).to_have_text("Dragon Slayer")
+        await close()
+        await show("Cook's Assistant")
+        await expect(card.locator(".need-none")).to_have_text("Ten quest nie wymaga żadnych poziomów ani innych questów.")
+
     async def test_quest_card_long_route_done_quest_and_failed_catalog(self):
         p = self.page
         snap = copy.deepcopy(SAMPLE)
@@ -990,7 +1038,8 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         await sleeps.locator(".quest-open").click()
         card = p.locator("#quest-sheet")
         await expect(card).to_contain_text("Defender of Varrock")
-        await expect(card).not_to_contain_text("Tears of Guthix")
+        await expect(card.locator(".need-row").filter(has_text="Tears of Guthix")).to_have_attribute("data-met", "true")
+        await expect(card.locator(".route-sky")).not_to_contain_text("Tears of Guthix")
         snap["playerData"]["qp"] = 6
         snap["playerData"]["quests"] = {"81": quest("Tears of Guthix", "COMPLETED", 1), "534": quest("All Souls' Eve", "NOT_STARTED", 0)}
         await p.reload()
@@ -1049,7 +1098,7 @@ class WebTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(items[0], {"name": "Ring of charos (a)", "note": "", "parts": ["or 5,000 coins"]})
         self.assertEqual(items[1]["note"], "wystarczy ten z tool belt, można zdobyć w trakcie questa")
         self.assertIn("will not work", items[2]["note"])
-        self.assertEqual(items[3], {"items": ["For the ritual\n- 4 light sources"], "checks": ["125 Kudos"]})
+        self.assertEqual(items[3], {"items": ["For the ritual\n- 4 light sources"], "checks": [], "conditions": ["125 Kudos"]})
 
     async def test_boss_kills_share_one_polish_entry(self):
         p = self.page

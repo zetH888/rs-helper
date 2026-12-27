@@ -38,14 +38,15 @@ const packFixes = {
 
 const packNote = /^(To|For|Note|These items|Items|Certain|Obtainable|Can be|All of these|Store all|Enough|Runes, depending)\b|following$|will also need$/i;
 
-// Dzieli wymagania z katalogu na rzeczy do odhaczenia i warunki do sprawdzenia w grze.
+// Dzieli opisy z katalogu na rzeczy do odhaczenia, uwagi o nich (checks) i warunki inne niż przedmioty (conditions).
 // Pozycja z listą pod spodem (warianty albo części) zostaje w całości, bo jej nagłówek sam niczego nie mówi.
 function packList(title, entry) {
   const items = [];
   const checks = [];
+  const conditions = [];
   for (const text of entry?.manual ?? []) {
     const item = text.match(/^Przedmioty — (.+)$/s)?.[1];
-    if (!item) checks.push(text);
+    if (!item) conditions.push(text);
     // Tego gracz nie zabiera ze sobą: dostaje to w trakcie albo dopiero przy powtórce.
     else if (/^(Obtained during|After starting a new replay|Items marked with)\b/.test(item)) continue;
     else if (item.includes('\n')) items.push(item);
@@ -53,7 +54,7 @@ function packList(title, entry) {
     else items.push(item);
   }
   const fix = packFixes[title];
-  return { items: fix?.items ?? items, checks: [...checks.filter(text => !fix || !text.match(packNote)), ...(fix?.checks ?? [])] };
+  return { items: fix?.items ?? items, checks: [...checks.filter(text => !fix || !text.match(packNote)), ...(fix?.checks ?? [])], conditions };
 }
 
 // „Limestone (limestone bricks will not work)”: nazwa osobno, uwaga mniejszym drukiem pod nią.
@@ -200,19 +201,23 @@ function renderQuestCard(player, catalog) {
   const entry = catalog?.quests[title];
   const todo = quest.status !== 'COMPLETED';
   if (!todo) nodes.push(element('p', questVerdict(quest), 'skill-sentence'));
-  else if (catalog === undefined) nodes.push(element('p', 'Wczytuję wymagania…', 'footnote'));
+  if (catalog === undefined) nodes.push(element('p', 'Wczytuję wymagania…', 'footnote'));
   else if (!catalog) {
     nodes.push(element('p', 'Nie udało się wczytać wymagań.'), actionButton('Spróbuj ponownie', () => showQuestCard({ ...questCardState }), ''));
   } else if (!entry) nodes.push(element('p', 'Tego questa nie ma w katalogu. Sprawdź go na Wiki.'));
-  else nodes.push(...questNeeds(quest, id, player, catalog));
+  else {
+    const requirements = questRequirements(title, quest, player, catalog);
+    if (todo) {
+      const [verdict, ...path] = questNeeds(quest, id, player, catalog);
+      nodes.push(verdict, ...requirements, ...path);
+    } else nodes.push(...requirements);
+  }
 
   if (todo && entry) {
     const { items, checks } = packList(title, entry);
-    const route = questRoute(title, player, catalog);
-    const conditions = [...checks.filter(text => !conditionMet(text, player, catalog)),
-      ...entry.levels?.filter(options => options.some(([name]) => !finite(ownLevel(name, player))) && !options.some(([name, target]) => ownLevel(name, player) >= target))
-        .map(options => `${options.map(([name, target]) => `${name} ${target}`).join(' albo ')}: brak danych gracza.`) ?? [],
-      ...route.unknown.map(name => `${name.replace(/ \(quest\)$/, '')}: Jagex nie podaje, czy masz to za sobą.`)];
+    // Wymagania samego questa stoją wyżej; tu zostają uwagi o przedmiotach i niepewne pozycje z dalszej drogi.
+    const conditions = [...checks, ...questRoute(title, player, catalog).unknown.filter(name => !entry.requires?.includes(name))
+      .map(name => `${plainTitle(name)}: Jagex nie podaje, czy masz to za sobą.`)];
     if (conditions.length) {
       section('Sprawdź w grze');
       const list = element('ul', undefined, 'pack-checks');
@@ -256,7 +261,7 @@ const routeOrder = steps => [...steps.filter(step => step.ready).sort((a, b) => 
 
 function questNeeds(quest, id, player, catalog) {
   const path = questPath({ ...quest, id }, player, catalog);
-  const { steps, levels, title } = path;
+  const { steps, levels } = path;
   const verdict = element('p', questVerdict(quest, steps.length, levels.length), 'skill-sentence');
   if (!steps.some(step => step.id === questCardState.pick)) questCardState.pick = routeOrder(steps)[0]?.id ?? null;
   const nodes = [verdict];
@@ -269,7 +274,89 @@ function questNeeds(quest, id, player, catalog) {
   }
   if (levels.length) {
     nodes.push(element('h3', 'Brakujące poziomy'), levelRings(levels));
-    if (catalog.quests[title].levels?.some(options => options.some(([name, target]) => ownLevel(name, player) >= target))) nodes.push(element('p', 'Pozostałe poziomy do tego questa już masz.', 'footnote'));
+  }
+  return nodes;
+}
+
+/* ---------- Requirements: wszystko, czego quest wymaga, także to, co gracz już ma ---------- */
+
+const plainTitle = title => title.replace(/ \(quest\)$/, '');
+
+// Jedno wymaganie: znak, nazwa i stan słowami, żeby kolor nie był jedyną wskazówką. met: null, gdy strona tego nie wie.
+function needRow(met, name, state, { icon, open } = {}) {
+  const item = element('li');
+  const row = open ? actionButton('', open, 'need-row') : element('div', undefined, 'need-row');
+  row.dataset.met = met === null ? 'unknown' : String(met);
+  const mark = element('i', met === null ? '?' : met ? '✓' : '');
+  mark.setAttribute('aria-hidden', 'true');
+  const words = element('span');
+  words.append(element('b', name));
+  const detail = element('small', state);
+  words.append(detail);
+  // Przy skillu z przodu stoi jego ikona, a znak schodzi do stanu, więc na telefonie mieszczą się dwa w rzędzie.
+  if (icon) detail.prepend(mark);
+  row.append(icon ?? mark, words);
+  item.append(row);
+  return item;
+}
+
+function levelNeed(options, player, completed) {
+  const known = options.map(([name, target, boost]) => ({ name, target, boost, own: ownLevel(name, player) }));
+  const gap = ({ own, target }) => finite(own) ? target - own : Infinity;
+  const best = known.reduce((a, b) => gap(b) < gap(a) ? b : a);
+  const { name, target, boost, own } = best;
+  const met = completed || (gap(best) <= 0 ? true : known.every(option => finite(option.own)) ? false : null);
+  const state = [finite(own) ? `masz ${number.format(own)}` : 'brak danych gracza'];
+  if (met === false && boost) state.push('możliwy boost');
+  const others = known.filter(option => option !== best);
+  if (others.length) state.push(`albo ${others.map(option => `${option.name} ${option.target}`).join(', ')}`);
+  if (name === 'QP') return needRow(met, `Quest Points ${number.format(target)}`, state.join(' · '), { icon: element('b', 'QP') });
+  const icon = skillLabel(name);
+  icon.querySelector('.skill-name').remove();
+  const row = needRow(met, `${name} ${target}`, state.join(' · '), { icon, open: () => openSkillCard(name, target) });
+  if (others.length) row.className = 'need-wide';
+  return row;
+}
+
+function questNeed(title, player, catalog, partial = false) {
+  const found = profileTitles(player, catalog).get(title);
+  const status = found?.record.status;
+  if (status === 'COMPLETED' || provenByLater(title, player, catalog)) {
+    return needRow(true, found?.record.title ?? plainTitle(title), 'ukończony', { open: found && (() => followQuest(found.id)) });
+  }
+  if (!knownStatus(status)) return needRow(null, plainTitle(title), 'Jagex nie podaje, czy masz to za sobą');
+  const state = [status === 'STARTED' ? 'w toku' : 'nierozpoczęty', partial && 'wystarczy ukończyć część'].filter(Boolean).join(' · ');
+  // Przy rozpoczętym queście nie widać, czy potrzebna część jest już zrobiona.
+  return needRow(partial && status === 'STARTED' ? null : false, found.record.title, state, { open: () => followQuest(found.id) });
+}
+
+function questRequirements(title, quest, player, catalog) {
+  const entry = catalog.quests[title];
+  const completed = quest.status === 'COMPLETED';
+  const quests = new Map((entry.requires ?? []).map(name => [name, false]));
+  const others = [];
+  for (const text of packList(title, entry).conditions) {
+    const [, kind, name] = text.match(/^(Częściowe|Pełne) ukończenie — (.+)$/) ?? [];
+    if (name) { if (!quests.has(name)) quests.set(name, kind === 'Częściowe'); }
+    else if (text === 'Szczegóły wymagań są na stronie questa.') others.push(needRow(null, 'Pełna lista wymagań jest tylko na Wiki', 'otwórz poradnik'));
+    else {
+      const met = completed || conditionMet(text, player, catalog);
+      others.push(needRow(met || null, text, met ? 'spełnione' : 'sprawdź w grze'));
+    }
+  }
+  const groups = [
+    ['Skille', (entry.levels ?? []).map(options => levelNeed(options, player, completed)), 'need-list need-skills'],
+    ['Questy', [...quests].map(([name, partial]) => questNeed(name, player, catalog, partial)), 'need-list'],
+    ['Inne', others, 'need-list'],
+  ].filter(([, rows]) => rows.length);
+  const nodes = [element('h3', 'Requirements')];
+  if (!groups.length) nodes.push(element('p', 'Ten quest nie wymaga żadnych poziomów ani innych questów.', 'need-none'));
+  for (const [name, rows, style] of groups) {
+    const group = element('div', undefined, 'need-group');
+    const list = element('ul', undefined, style);
+    list.append(...rows);
+    group.append(element('h4', name), list);
+    nodes.push(group);
   }
   return nodes;
 }
